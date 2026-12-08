@@ -1172,5 +1172,13 @@
     <string name="search_history_favorite">즐겨찾기에 추가: %1$s</string>
     <string name="search_history_unfavorite">즐겨찾기에서 제거: %1$s</string>
     <string name="search_history_write_failed">검색 기록을 저장하지 못했습니다.</string>
+    <string name="player_intro_skip_badge">%1$ds</string>
+    <string name="player_intro_skip_button">인트로 건너뛰기, %1$d초</string>
+    <string name="player_intro_skip_title">인트로 건너뛰기</string>
+    <string name="player_intro_skip_hint">다음 재생부터 적용됩니다. 0초는 끔.</string>
+    <string name="player_intro_skip_seconds">초</string>
+    <string name="player_intro_skip_decrease">1초 줄이기</string>
+    <string name="player_intro_skip_increase">1초 늘리기</string>
+    <string name="player_intro_skip_save_failed">저장하지 못했습니다. 다시 시도하세요.</string>
 </resources>
 

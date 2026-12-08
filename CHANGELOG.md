@@ -11,6 +11,13 @@ When bumping `versionName`, add a new section for the release version and summar
 - 简体中文：暂无。
 - 繁體中文：暫無。
 
+## [1.15.0] - 2026-12-08
+
+- English: Set how many seconds to skip at the beginning of a video from the seconds button beside screen rotation. The default is 0; saved resume positions still take priority.
+- 한국어: 화면 회전 버튼 옆에서 인트로를 건너뛸 초를 설정할 수 있습니다. 기본값은 0초이며, 이어보기 위치는 그대로 유지됩니다.
+- 简体中文：可通过屏幕旋转按钮旁的秒数按钮设置跳过片头的时长。默认为 0 秒，继续播放位置优先。
+- 繁體中文：可透過螢幕旋轉按鈕旁的秒數按鈕設定跳過片頭的時長。預設為 0 秒，接續播放的位置優先。
+
 ## [1.14.3] - 2026-11-28
 
 - English: Random sort now works with Favorites only in Explore.

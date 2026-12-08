@@ -1170,4 +1170,12 @@
     <string name="search_history_favorite">收藏搜尋詞：%1$s</string>
     <string name="search_history_unfavorite">取消收藏搜尋詞：%1$s</string>
     <string name="search_history_write_failed">無法儲存搜尋記錄。</string>
+    <string name="player_intro_skip_badge">%1$ds</string>
+    <string name="player_intro_skip_button">跳過片頭，%1$d 秒</string>
+    <string name="player_intro_skip_title">跳過片頭</string>
+    <string name="player_intro_skip_hint">下次播放時生效。設為 0 秒可關閉。</string>
+    <string name="player_intro_skip_seconds">秒</string>
+    <string name="player_intro_skip_decrease">減少 1 秒</string>
+    <string name="player_intro_skip_increase">增加 1 秒</string>
+    <string name="player_intro_skip_save_failed">儲存失敗，請重試。</string>
 </resources>

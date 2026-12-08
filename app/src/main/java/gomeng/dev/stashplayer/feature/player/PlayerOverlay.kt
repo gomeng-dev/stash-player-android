@@ -80,6 +80,7 @@ fun PlayerOverlay(
         durationMs = state.durationMs,
         playbackSpeed = state.playbackSpeed,
         playbackOrientationMode = state.playbackOrientationMode,
+        introSkipSeconds = state.introSkipSeconds,
         aspectRatioMode = state.aspectRatioMode,
         hudText = state.hudText,
         seekPreview = state.seekPreview,
@@ -123,6 +124,7 @@ fun PlayerOverlay(
         onEnterPictureInPicture = callbacks.onEnterPictureInPicture,
         onCycleSpeed = callbacks.onCycleSpeed,
         onTogglePlaybackOrientationMode = callbacks.onTogglePlaybackOrientationMode,
+        onSaveIntroSkipSeconds = callbacks.onSaveIntroSkipSeconds,
         onCycleAspectRatio = callbacks.onCycleAspectRatio,
         onSelectPlaybackSpeed = callbacks.onSelectPlaybackSpeed,
         onSelectAspectRatioMode = callbacks.onSelectAspectRatioMode,
@@ -160,6 +162,7 @@ fun PlayerOverlay(
     durationMs: Long,
     playbackSpeed: Float,
     playbackOrientationMode: PlaybackOrientationMode,
+    introSkipSeconds: Int,
     aspectRatioMode: AspectRatioMode,
     hudText: String?,
     seekPreview: PlayerSeekPreview?,
@@ -203,6 +206,7 @@ fun PlayerOverlay(
     onEnterPictureInPicture: () -> Unit,
     onCycleSpeed: () -> Unit,
     onTogglePlaybackOrientationMode: () -> Unit,
+    onSaveIntroSkipSeconds: suspend (Int) -> Unit,
     onCycleAspectRatio: () -> Unit,
     onSelectPlaybackSpeed: (Float) -> Unit,
     onSelectAspectRatioMode: (AspectRatioMode) -> Unit,
@@ -246,6 +250,8 @@ fun PlayerOverlay(
     var sliderDragging by remember { mutableStateOf(false) }
     var sliderPreviewFraction by remember { mutableFloatStateOf(0f) }
     var activePlaybackOptionSheet by remember { mutableStateOf<PlayerSeparatedPlaybackOptionSheet?>(null) }
+    var introSkipSheetOpen by remember { mutableStateOf(false) }
+    val playbackOptionsOpen = activePlaybackOptionSheet != null || introSkipSheetOpen
     val sliderFraction = if (sliderDragging) sliderPreviewFraction else playbackFraction
     val displayedPositionMs = if (sliderDragging && durationMs > 0L) {
         (sliderFraction * durationMs).roundToLong()
@@ -254,7 +260,7 @@ fun PlayerOverlay(
     }
     val backAction = resolvePlayerBackAction(
         playlistDrawerOpen = false,
-        playbackOptionsOpen = activePlaybackOptionSheet != null,
+        playbackOptionsOpen = playbackOptionsOpen,
     )
     val visibilityPolicy = resolvePlayerOverlayVisibilityPolicy(
         controlsVisible = controlsVisible,
@@ -278,8 +284,8 @@ fun PlayerOverlay(
         )
     }
 
-    LaunchedEffect(activePlaybackOptionSheet) {
-        onPlayerGestureSuspendedByModalSurfaceChanged(activePlaybackOptionSheet != null)
+    LaunchedEffect(playbackOptionsOpen) {
+        onPlayerGestureSuspendedByModalSurfaceChanged(playbackOptionsOpen)
     }
 
     val transportState = resolvePlayerOverlayTransportUiState(
@@ -299,7 +305,10 @@ fun PlayerOverlay(
         enabled = backAction == PlayerBackAction.DismissPlaybackOptions,
     ) {
         when (backAction) {
-            PlayerBackAction.DismissPlaybackOptions -> activePlaybackOptionSheet = null
+            PlayerBackAction.DismissPlaybackOptions -> {
+                activePlaybackOptionSheet = null
+                introSkipSheetOpen = false
+            }
             PlayerBackAction.DismissPlaylistDrawer -> Unit
             PlayerBackAction.DismissDebugSurface,
             PlayerBackAction.HideControls,
@@ -331,6 +340,7 @@ fun PlayerOverlay(
                 playlistItemCount = playlistItems.size,
                 playbackSpeed = playbackSpeed,
                 playbackOrientationMode = playbackOrientationMode,
+                introSkipSeconds = introSkipSeconds,
                 shuffleEnabled = shuffleEnabled,
                 canShuffleQueue = canShuffleQueue,
                 quickActions = if (visibilityPolicy.showQuickActions) quickActions else emptyList(),
@@ -340,6 +350,7 @@ fun PlayerOverlay(
                 onOpenStreamOptions = { activePlaybackOptionSheet = PlayerSeparatedPlaybackOptionSheet.Stream },
                 onOpenSpeedOptions = { activePlaybackOptionSheet = PlayerSeparatedPlaybackOptionSheet.Speed },
                 onTogglePlaybackOrientationMode = onTogglePlaybackOrientationMode,
+                onOpenIntroSkip = { introSkipSheetOpen = true },
                 onTogglePlaybackMode = onSelectShuffleEnabled,
                 onOpenPlaylistDrawer = onOpenPlaylistDrawer,
                 onExitPlayer = onExitPlayer,
@@ -475,6 +486,13 @@ fun PlayerOverlay(
         }
     }
 
+    if (introSkipSheetOpen) {
+        PlayerIntroSkipSheet(
+            seconds = introSkipSeconds,
+            onDismiss = { introSkipSheetOpen = false },
+            onSave = onSaveIntroSkipSeconds,
+        )
+    }
     activePlaybackOptionSheet?.let { sheet ->
         PlayerPlaybackOptionsSheet(
             sheet = sheet,

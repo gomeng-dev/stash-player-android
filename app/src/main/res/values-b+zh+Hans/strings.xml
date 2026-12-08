@@ -462,7 +462,7 @@
     <string name="settings_api_key_label">手持者000</string>
     <string name="settings_save_in_progress">保存...</string>
     <string name="settings_save_complete">已保存</string>
-    <string name="settings_save_button">节省</string>
+    <string name="settings_save_button">保存</string>
     <string name="settings_connection_testing">正在检查连接...</string>
     <string name="settings_connection_success">已连接：Stash %1$s</string>
     <string name="settings_connection_failed">连接失败</string>
@@ -1170,4 +1170,12 @@
     <string name="search_history_favorite">收藏搜索词：%1$s</string>
     <string name="search_history_unfavorite">取消收藏搜索词：%1$s</string>
     <string name="search_history_write_failed">无法保存搜索记录。</string>
+    <string name="player_intro_skip_badge">%1$ds</string>
+    <string name="player_intro_skip_button">跳过片头，%1$d 秒</string>
+    <string name="player_intro_skip_title">跳过片头</string>
+    <string name="player_intro_skip_hint">下次播放时生效。设为 0 秒可关闭。</string>
+    <string name="player_intro_skip_seconds">秒</string>
+    <string name="player_intro_skip_decrease">减少 1 秒</string>
+    <string name="player_intro_skip_increase">增加 1 秒</string>
+    <string name="player_intro_skip_save_failed">保存失败，请重试。</string>
 </resources>

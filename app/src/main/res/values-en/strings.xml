@@ -1171,4 +1171,12 @@
     <string name="search_history_favorite">Favorite search: %1$s</string>
     <string name="search_history_unfavorite">Unfavorite search: %1$s</string>
     <string name="search_history_write_failed">Could not save search history.</string>
+    <string name="player_intro_skip_badge">%1$ds</string>
+    <string name="player_intro_skip_button">Skip intro (seconds): %1$d</string>
+    <string name="player_intro_skip_title">Skip intro</string>
+    <string name="player_intro_skip_hint">Applies to new playback. 0 seconds turns it off.</string>
+    <string name="player_intro_skip_seconds">Seconds</string>
+    <string name="player_intro_skip_decrease">Decrease by 1 second</string>
+    <string name="player_intro_skip_increase">Increase by 1 second</string>
+    <string name="player_intro_skip_save_failed">Could not save. Try again.</string>
 </resources>

@@ -168,6 +168,7 @@ import gomeng.dev.stashplayer.core.player.PlayerWatchPageController
 import gomeng.dev.stashplayer.core.player.StashTagResourceGenerationTerminalAction
 import gomeng.dev.stashplayer.core.player.resolvePlayerPlaylistDrawerPresentationPolicy
 import gomeng.dev.stashplayer.core.player.resolvePlayerPresentationOverlayAlpha
+import gomeng.dev.stashplayer.core.player.resolvePlayerOpeningPositionMs
 import gomeng.dev.stashplayer.core.player.resolvePlayerResumeStartPositionMs
 import gomeng.dev.stashplayer.core.player.sanitizePlaybackErrorText
 import gomeng.dev.stashplayer.core.player.shouldAutoHidePlayerControls
@@ -293,6 +294,7 @@ fun PlayerRoute(
         initial = StashSettingsRepository.DEFAULT_BACKGROUND_PLAYBACK_ENABLED,
     )
     val resumePlaybackEnabled by settingsRepository.resumePlaybackEnabled.collectAsState(initial = null)
+    val introSkipSeconds by settingsRepository.introSkipSeconds.collectAsState(initial = null)
     val pictureInPictureEnabled by settingsRepository.pictureInPictureEnabled.collectAsState(
         initial = StashSettingsRepository.DEFAULT_PICTURE_IN_PICTURE_ENABLED,
     )
@@ -353,6 +355,7 @@ fun PlayerRoute(
     }
 
     val resumeEnabled = resumePlaybackEnabled
+    val savedIntroSkipSeconds = introSkipSeconds
     when {
         loadError != null -> PlayerActionMessage(
             message = stashString(R.string.auto_kr_0471, loadError),
@@ -361,7 +364,7 @@ fun PlayerRoute(
             secondaryActionLabel = stashString(R.string.auto_kr_0270),
             onSecondaryAction = onOpenSettings,
         )
-        stream == null || resumeEnabled == null -> PlayerLoadingMessage(stashString(R.string.auto_kr_0472))
+        stream == null || resumeEnabled == null || savedIntroSkipSeconds == null -> PlayerLoadingMessage(stashString(R.string.auto_kr_0472))
         else -> RealPlayerRoute(
             sceneId = sceneId,
             stream = stream!!,
@@ -394,6 +397,7 @@ fun PlayerRoute(
             onPlaylistDrawerOpen = onPlaylistDrawerOpen,
             resumePlaylistPositionMs = resumePlaylistPositionMs,
             resumeEnabled = resumeEnabled,
+            introSkipSeconds = savedIntroSkipSeconds,
             onSavePlaylist = onSavePlaylist,
             onPlaylistCheckpoint = onPlaylistCheckpoint,
         )
@@ -433,6 +437,7 @@ private fun RealPlayerRoute(
     onPlaylistDrawerOpen: suspend (String, Int) -> Unit,
     resumePlaylistPositionMs: Long?,
     resumeEnabled: Boolean,
+    introSkipSeconds: Int,
     onSavePlaylist: (suspend (PlayerPlaybackQueue, Long) -> Boolean)?,
     onPlaylistCheckpoint: ((Long) -> Unit)?,
 ) {
@@ -583,7 +588,10 @@ private fun RealPlayerRoute(
             resumeEnabled = resumeEnabled,
         )
     }
-    var positionMs by remember(stream) { mutableLongStateOf(resolvedResumeStartPositionMs) }
+    val openingPositionMs = remember(stream) {
+        resolvePlayerOpeningPositionMs(resolvedResumeStartPositionMs, introSkipSeconds, stream.durationSeconds)
+    }
+    var positionMs by remember(stream) { mutableLongStateOf(openingPositionMs) }
     var durationMs by remember { mutableLongStateOf(0L) }
     var isPlaying by remember { mutableStateOf(false) }
     var playbackStatus by remember(stream) { mutableStateOf(PlayerPlaybackUiStatus.Loading) }
@@ -795,7 +803,7 @@ private fun RealPlayerRoute(
             if (shouldShowResumePrompt) {
                 null
             } else {
-                resolvedResumeStartPositionMs
+                openingPositionMs
             },
         )
     }
@@ -1172,7 +1180,9 @@ private fun RealPlayerRoute(
         seekPreview,
         hudText,
         lastControlInteractionAtMs,
+        playerGesturesSuspendedByModalSurface,
     ) {
+        if (playerGesturesSuspendedByModalSurface) return@LaunchedEffect
         delay(PLAYER_CONTROLS_AUTO_HIDE_MS)
         val elapsedSinceInteractionMs = System.currentTimeMillis() - lastControlInteractionAtMs
         if (
@@ -1251,7 +1261,10 @@ private fun RealPlayerRoute(
             )
         ) {
             repeatedFromSceneId = sceneId
-            controller.seekTo(0L, resumePlayback = true)
+            controller.seekTo(
+                resolvePlayerOpeningPositionMs(0L, introSkipSeconds, durationMs / 1000.0),
+                resumePlayback = true,
+            )
             playbackStatus = PlayerPlaybackUiStatus.Loading
         }
     }
@@ -1820,6 +1833,7 @@ private fun RealPlayerRoute(
         durationMs = durationMs,
         playbackSpeed = playbackSpeed,
         playbackOrientationMode = playbackOrientationMode,
+        introSkipSeconds = introSkipSeconds,
         aspectRatioMode = aspectRatioMode,
         hudText = hudText,
         seekPreview = seekPreview,
@@ -1917,6 +1931,10 @@ private fun RealPlayerRoute(
                 settingsRepository.setPlaybackOrientationMode(nextMode)
             }
             hudText = playerPlaybackOrientationHudText(nextMode)
+        },
+        onSaveIntroSkipSeconds = { seconds ->
+            settingsRepository.setIntroSkipSeconds(seconds)
+            markPlayerInteraction()
         },
         onCycleAspectRatio = {
             markPlayerInteraction()

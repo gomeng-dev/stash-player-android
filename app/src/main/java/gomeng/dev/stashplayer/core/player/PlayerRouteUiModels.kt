@@ -42,6 +42,21 @@ fun resolvePlayerResumeStartPositionMs(
     }
 }
 
+fun resolvePlayerOpeningPositionMs(
+    resumePositionMs: Long,
+    introSkipSeconds: Int,
+    durationSeconds: Double?,
+): Long {
+    if (resumePositionMs > 0L) return resumePositionMs
+    return if (introSkipSeconds > 0 && durationSeconds != null && durationSeconds.isFinite() &&
+        introSkipSeconds < durationSeconds
+    ) {
+        introSkipSeconds * 1000L
+    } else {
+        0L
+    }
+}
+
 fun shouldPromptForPlayerResumePosition(
     startPositionMs: Long,
     durationSeconds: Double? = null,

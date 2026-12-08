@@ -75,6 +75,7 @@ fun PlayerTopControls(
     playlistItemCount: Int,
     playbackSpeed: Float,
     playbackOrientationMode: PlaybackOrientationMode,
+    introSkipSeconds: Int,
     shuffleEnabled: Boolean,
     canShuffleQueue: Boolean,
     quickActions: List<PlayerOverlayQuickActionState>,
@@ -84,6 +85,7 @@ fun PlayerTopControls(
     onOpenStreamOptions: () -> Unit,
     onOpenSpeedOptions: () -> Unit,
     onTogglePlaybackOrientationMode: () -> Unit,
+    onOpenIntroSkip: () -> Unit,
     onTogglePlaybackMode: (Boolean) -> Unit,
     onOpenPlaylistDrawer: () -> Unit,
     onExitPlayer: () -> Unit,
@@ -230,6 +232,11 @@ fun PlayerTopControls(
                     tint = if (playbackOrientationMode != PlaybackOrientationMode.Off) StashColors.Primary else Color.White,
                 )
             }
+            PlayerTopPillButton(
+                label = stashString(R.string.player_intro_skip_badge, introSkipSeconds),
+                contentDescription = stashString(R.string.player_intro_skip_button, introSkipSeconds),
+                onClick = onOpenIntroSkip,
+            )
         }
     }
 }
@@ -258,7 +265,7 @@ private fun PlayerTopPillButton(
     contentDescription: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    icon: @Composable () -> Unit,
+    icon: (@Composable () -> Unit)? = null,
 ) {
     Button(
         onClick = onClick,
@@ -277,10 +284,10 @@ private fun PlayerTopPillButton(
         border = BorderStroke(1.dp, StashColors.PlayerChromeBorder),
         contentPadding = PaddingValues(horizontal = StashPlayerYoutubeVisualTokens.TopChromePillHorizontalPaddingDp.dp, vertical = 0.dp),
     ) {
-        icon()
+        icon?.invoke()
         Text(
             text = label,
-            modifier = Modifier.padding(start = 4.dp),
+            modifier = Modifier.padding(start = if (icon != null) 4.dp else 0.dp),
             style = MaterialTheme.typography.labelLarge,
         )
     }

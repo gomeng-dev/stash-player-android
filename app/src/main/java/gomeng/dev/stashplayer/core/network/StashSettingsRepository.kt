@@ -156,6 +156,10 @@ class StashSettingsRepository(private val context: Context) {
         prefs[Keys.ResumePlaybackEnabled] ?: DEFAULT_RESUME_PLAYBACK_ENABLED
     }
 
+    val introSkipSeconds: Flow<Int> = context.stashSettingsDataStore.data.map { prefs ->
+        prefs[Keys.IntroSkipSeconds]?.coerceAtLeast(0) ?: 0
+    }
+
     val pictureInPictureEnabled: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
         prefs[Keys.PictureInPictureEnabled] ?: DEFAULT_PICTURE_IN_PICTURE_ENABLED
     }
@@ -322,6 +326,13 @@ class StashSettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setIntroSkipSeconds(seconds: Int) {
+        require(seconds >= 0)
+        context.stashSettingsDataStore.edit { prefs ->
+            prefs[Keys.IntroSkipSeconds] = seconds
+        }
+    }
+
     suspend fun setPictureInPictureEnabled(enabled: Boolean) {
         context.stashSettingsDataStore.edit { prefs ->
             prefs[Keys.PictureInPictureEnabled] = enabled
@@ -436,6 +447,7 @@ class StashSettingsRepository(private val context: Context) {
         val FastPlaybackHoldSpeed = stringPreferencesKey("fast_playback_hold_speed")
         val BackgroundPlaybackEnabled = booleanPreferencesKey("background_playback_enabled")
         val ResumePlaybackEnabled = booleanPreferencesKey("resume_playback_enabled")
+        val IntroSkipSeconds = intPreferencesKey("intro_skip_seconds")
         val PictureInPictureEnabled = booleanPreferencesKey("picture_in_picture_enabled")
         val ShortsMaxDurationSeconds = intPreferencesKey("shorts_max_duration_seconds")
         val PlaybackOrientationMode = stringPreferencesKey("playback_orientation_mode")
