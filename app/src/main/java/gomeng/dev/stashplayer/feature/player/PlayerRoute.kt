@@ -956,7 +956,6 @@ private fun RealPlayerRoute(
             playWhenReady = true,
             requestHeaders = activeCandidate.requestHeaders,
         )
-        controller.resumePlaybackIfDesired(true)
     }
 
     fun tryNextPlaybackSource(startPositionMs: Long) {
@@ -1040,6 +1039,7 @@ private fun RealPlayerRoute(
                 shouldPausePlayerForLifecycleStop(backgroundPlaybackEnabled) &&
                 activity?.isInPictureInPictureMode != true
             ) {
+                seekPreviewState = PlayerSeekPreviewController.cleanupTransientSeekState(seekPreviewState)
                 controller.pause()
             }
         }
@@ -1329,21 +1329,13 @@ private fun RealPlayerRoute(
             state = seekPreviewState,
             targetPositionMs = targetPositionMs,
             durationMs = durationMs,
-            wasPlaying = controller.player.isPlaying,
-            playWhenReady = controller.player.playWhenReady,
-            isBuffering = controller.player.playbackState == Player.STATE_BUFFERING,
+            playbackRequested = controller.playbackRequested,
             nowMs = System.currentTimeMillis(),
         )
         seekPreviewState = update.state
         resumeSaveState = PlayerResumeSyncPolicy.markSeekForResumeSave(resumeSaveState, update.markResumeSaveAtMs)
-        update.seekRequest?.let { request ->
-            controller.seekTo(
-                request.targetPositionMs,
-                resumePlayback = request.resumePlayback,
-                exact = request.exact,
-            )
-        }
-        positionMs = update.displayPositionMs
+        controller.seekTo(update.targetPositionMs, resumePlayback = update.resumePlayback)
+        positionMs = update.targetPositionMs
     }
     val seekBy: (Long) -> Unit = { deltaMs ->
         val basePositionMs = controller.player.currentPosition.coerceAtLeast(0L)
@@ -1356,29 +1348,11 @@ private fun RealPlayerRoute(
         val update = PlayerSeekPreviewController.updatePreview(
             state = seekPreviewState,
             preview = preview,
-            durationMs = durationMs,
-            wasPlaying = controller.player.isPlaying,
-            playWhenReady = controller.player.playWhenReady,
-            isBuffering = controller.player.playbackState == Player.STATE_BUFFERING,
-            nowMs = System.currentTimeMillis(),
+            playbackRequested = controller.playbackRequested,
         )
         seekPreviewState = update.state
-        update.seekRequest?.let { request ->
-            if (update.holdPlayback) {
-                controller.holdPlaybackForSeekPreview()
-            }
-            controller.seekTo(
-                request.targetPositionMs,
-                resumePlayback = request.resumePlayback,
-                exact = request.exact,
-            )
-        }
-        update.markResumeSaveAtMs?.let { seekAtMs ->
-            resumeSaveState = PlayerResumeSyncPolicy.markSeekForResumeSave(resumeSaveState, seekAtMs)
-        }
-        update.displayPositionMs?.let { targetPositionMs ->
-            positionMs = targetPositionMs
-        }
+        if (update.holdPlayback) controller.pause()
+        controller.resumePlaybackIfDesired(update.resumeCancelledPreview)
     }
     val selectRatingStep: (Int) -> Unit = selectRatingStep@{ ratingStep ->
         markPlayerInteraction()

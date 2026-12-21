@@ -11,6 +11,13 @@ When bumping `versionName`, add a new section for the release version and summar
 - 简体中文：暂无。
 - 繁體中文：暫無。
 
+## [1.15.1] - 2026-12-21
+
+- English: Fixed video freezing while audio continued after a seek in MPEG-TS videos with widely spaced keyframes. Dragging now updates the preview and seeks once on release. Double-tap still moves by 10 seconds.
+- 한국어: 키프레임 간격이 긴 MPEG-TS 영상에서 탐색 후 소리만 나오고 화면이 멈추던 문제를 수정했습니다. 드래그 중에는 미리보기만 갱신하고 손을 떼면 선택한 위치로 한 번 이동합니다. 두 번 탭하면 기존처럼 10초씩 이동합니다.
+- 简体中文：修复了关键帧间隔较长的 MPEG-TS 视频在跳转后画面停住、声音继续播放的问题。拖动时仅更新预览，松手后再跳转到所选位置。双击仍可前进或后退 10 秒。
+- 繁體中文：修正關鍵影格間隔較長的 MPEG-TS 影片在跳轉後畫面停住、聲音持續播放的問題。拖曳時只更新預覽，放開後再跳轉到選定位置。點兩下仍可前進或倒退 10 秒。
+
 ## [1.15.0] - 2026-12-08
 
 - English: Set how many seconds to skip at the beginning of a video from the seconds button beside screen rotation. The default is 0; saved resume positions still take priority.

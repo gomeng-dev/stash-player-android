@@ -7,7 +7,7 @@ private const val MIB_BYTES = 1024L * 1024L
 /**
  * Forward-buffer and disk-cache policy for the active video player.
  *
- * The player already performs warm seeks while dragging. This policy makes the currently watched stream
+ * This policy makes the currently watched stream
  * keep a larger forward buffer and persist fetched media chunks in the app cache so repeat/nearby seeks
  * do not immediately go back to the network.
  */

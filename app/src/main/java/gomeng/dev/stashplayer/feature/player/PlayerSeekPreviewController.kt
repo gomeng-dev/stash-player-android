@@ -3,43 +3,25 @@ package gomeng.dev.stashplayer.feature.player
 import gomeng.dev.stashplayer.core.player.coerceSeekRequestPosition
 import gomeng.dev.stashplayer.core.player.shouldClearPendingSeekWatch
 import gomeng.dev.stashplayer.core.player.shouldFallbackAfterSeekReset
-import gomeng.dev.stashplayer.core.player.shouldHoldPlaybackForSeekPreview
-import gomeng.dev.stashplayer.core.player.shouldResumePlaybackAfterSeekRelease
-import gomeng.dev.stashplayer.core.player.shouldResumePlaybackForSeekPreview
-import gomeng.dev.stashplayer.core.player.shouldWarmSeekPreview
-import gomeng.dev.stashplayer.core.player.updatedSeekPreviewResumeIntent
 
-/**
- * Pure state holder for seek preview/warm-seek bookkeeping that used to live directly in PlayerRoute.
- */
 data class PlayerSeekPreviewControllerState(
     val preview: PlayerSeekPreview? = null,
     val resumeAfterPreview: Boolean = false,
-    val lastWarmSeekTargetMs: Long? = null,
-    val lastWarmSeekAtMs: Long = 0L,
     val pendingSeekTargetMs: Long? = null,
     val pendingSeekStartedAtMs: Long = 0L,
 )
 
-data class PlayerSeekRequest(
-    val targetPositionMs: Long,
-    val resumePlayback: Boolean,
-    val exact: Boolean,
-)
-
 data class PlayerSeekPreviewUpdate(
     val state: PlayerSeekPreviewControllerState,
-    val seekRequest: PlayerSeekRequest? = null,
     val holdPlayback: Boolean = false,
-    val markResumeSaveAtMs: Long? = null,
-    val displayPositionMs: Long? = null,
+    val resumeCancelledPreview: Boolean = false,
 )
 
 data class PlayerSeekReleaseUpdate(
     val state: PlayerSeekPreviewControllerState,
-    val seekRequest: PlayerSeekRequest? = null,
+    val targetPositionMs: Long,
+    val resumePlayback: Boolean,
     val markResumeSaveAtMs: Long,
-    val displayPositionMs: Long,
 )
 
 sealed interface PlayerPendingSeekAction {
@@ -57,67 +39,21 @@ object PlayerSeekPreviewController {
     fun updatePreview(
         state: PlayerSeekPreviewControllerState,
         preview: PlayerSeekPreview?,
-        durationMs: Long,
-        wasPlaying: Boolean,
-        playWhenReady: Boolean,
-        isBuffering: Boolean,
-        nowMs: Long,
+        playbackRequested: Boolean,
     ): PlayerSeekPreviewUpdate {
         if (preview == null) {
             return PlayerSeekPreviewUpdate(
-                state = state.copy(
-                    preview = null,
-                    resumeAfterPreview = false,
-                ),
+                state = state.copy(preview = null, resumeAfterPreview = false),
+                resumeCancelledPreview = state.preview != null && state.resumeAfterPreview,
             )
         }
-
-        val isStartingPreview = state.preview == null
-        val resumeAfterPreview = updatedSeekPreviewResumeIntent(
-            currentResumeIntent = state.resumeAfterPreview,
-            isStartingPreview = isStartingPreview,
-            wasPlaying = wasPlaying,
-            playWhenReady = playWhenReady,
-            isBuffering = isBuffering,
-        )
-        val warmedTargetMs = coerceSeekRequestPosition(preview.targetPositionMs, durationMs)
-        val warmAllowed = shouldWarmSeekPreview(
-            lastWarmTargetMs = state.lastWarmSeekTargetMs,
-            lastWarmAtMs = state.lastWarmSeekAtMs,
-            targetPositionMs = warmedTargetMs,
-            nowMs = nowMs,
-        )
-        val baseState = state.copy(
-            preview = preview,
-            resumeAfterPreview = resumeAfterPreview,
-        )
-        if (!warmAllowed) {
-            return PlayerSeekPreviewUpdate(state = baseState)
-        }
-
-        val shouldHoldPlayback = shouldHoldPlaybackForSeekPreview(
-            wasPlaying = wasPlaying,
-            playWhenReady = playWhenReady,
-            isBuffering = isBuffering,
-        )
-        val shouldResume = shouldResumePlaybackForSeekPreview(
-            wasPlaying = wasPlaying,
-            playWhenReady = playWhenReady,
-            isBuffering = isBuffering,
-        )
+        val starting = state.preview == null
         return PlayerSeekPreviewUpdate(
-            state = baseState.copy(
-                lastWarmSeekTargetMs = warmedTargetMs,
-                lastWarmSeekAtMs = nowMs,
+            state = state.copy(
+                preview = preview,
+                resumeAfterPreview = if (starting) playbackRequested else state.resumeAfterPreview,
             ),
-            seekRequest = PlayerSeekRequest(
-                targetPositionMs = warmedTargetMs,
-                resumePlayback = shouldResume,
-                exact = false,
-            ),
-            holdPlayback = shouldHoldPlayback,
-            markResumeSaveAtMs = nowMs,
-            displayPositionMs = warmedTargetMs,
+            holdPlayback = starting && playbackRequested,
         )
     }
 
@@ -125,32 +61,18 @@ object PlayerSeekPreviewController {
         state: PlayerSeekPreviewControllerState,
         targetPositionMs: Long,
         durationMs: Long,
-        wasPlaying: Boolean,
-        playWhenReady: Boolean,
-        isBuffering: Boolean,
+        playbackRequested: Boolean,
         nowMs: Long,
     ): PlayerSeekReleaseUpdate {
-        val isSeekPreviewRelease = state.preview != null
-        val shouldResume = shouldResumePlaybackAfterSeekRelease(
-            wasPlaying = wasPlaying,
-            playWhenReady = playWhenReady,
-            isBuffering = isBuffering,
-            resumeAfterSeekPreview = state.resumeAfterPreview,
-            isSeekPreviewRelease = isSeekPreviewRelease,
-        )
-        val coercedPositionMs = coerceSeekRequestPosition(targetPositionMs, durationMs)
-        val nextState = state.copy(
-            resumeAfterPreview = false,
-            pendingSeekTargetMs = coercedPositionMs,
-            pendingSeekStartedAtMs = nowMs,
-            lastWarmSeekTargetMs = coercedPositionMs,
-            lastWarmSeekAtMs = nowMs,
-        )
+        val target = coerceSeekRequestPosition(targetPositionMs, durationMs)
         return PlayerSeekReleaseUpdate(
-            state = nextState,
-            seekRequest = PlayerSeekRequest(coercedPositionMs, shouldResume, exact = true),
+            state = PlayerSeekPreviewControllerState(
+                pendingSeekTargetMs = target,
+                pendingSeekStartedAtMs = nowMs,
+            ),
+            targetPositionMs = target,
+            resumePlayback = if (state.preview != null) state.resumeAfterPreview else playbackRequested,
             markResumeSaveAtMs = nowMs,
-            displayPositionMs = coercedPositionMs,
         )
     }
 

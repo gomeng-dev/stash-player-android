@@ -394,54 +394,6 @@ fun shouldAutoHidePlayerControls(
         !hasTransientOverlay &&
         elapsedSinceInteractionMs >= timeoutMs
 
-fun shouldResumePlaybackAfterSeek(
-    wasPlaying: Boolean,
-    playWhenReady: Boolean,
-    isBuffering: Boolean = false,
-): Boolean = wasPlaying || playWhenReady || isBuffering
-
-fun shouldResumeDeferredSeekPlayback(
-    resumeRequested: Boolean,
-    playerReady: Boolean,
-): Boolean = resumeRequested && playerReady
-
-@Suppress("UNUSED_PARAMETER")
-fun shouldResumePlaybackForSeekPreview(
-    wasPlaying: Boolean,
-    playWhenReady: Boolean,
-    isBuffering: Boolean = false,
-): Boolean = false
-
-fun shouldHoldPlaybackForSeekPreview(
-    wasPlaying: Boolean,
-    playWhenReady: Boolean,
-    isBuffering: Boolean = false,
-): Boolean = shouldResumePlaybackAfterSeek(wasPlaying, playWhenReady, isBuffering)
-
-fun shouldResumePlaybackAfterSeekRelease(
-    wasPlaying: Boolean,
-    playWhenReady: Boolean,
-    isBuffering: Boolean = false,
-    resumeAfterSeekPreview: Boolean = false,
-    isSeekPreviewRelease: Boolean = false,
-): Boolean = if (isSeekPreviewRelease) {
-    resumeAfterSeekPreview
-} else {
-    shouldResumePlaybackAfterSeek(wasPlaying, playWhenReady, isBuffering)
-}
-
-fun updatedSeekPreviewResumeIntent(
-    currentResumeIntent: Boolean,
-    isStartingPreview: Boolean,
-    wasPlaying: Boolean,
-    playWhenReady: Boolean,
-    isBuffering: Boolean = false,
-): Boolean = if (isStartingPreview) {
-    shouldResumePlaybackAfterSeek(wasPlaying, playWhenReady, isBuffering)
-} else {
-    currentResumeIntent
-}
-
 fun shouldShowPlaybackStatusOverlay(
     status: PlayerPlaybackUiStatus,
     hasSeekPreview: Boolean,

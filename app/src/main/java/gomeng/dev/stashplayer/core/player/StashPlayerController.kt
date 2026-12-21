@@ -2,6 +2,8 @@ package gomeng.dev.stashplayer.core.player
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -18,6 +20,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import gomeng.dev.stashplayer.core.network.StashCaptionTrack
 import java.io.File
@@ -50,27 +53,46 @@ class StashPlayerController(
 
     val player: ExoPlayer = ExoPlayer.Builder(appContext)
         .setLoadControl(loadControl)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory, PlayerExtractorsFactory()))
         .build()
 
     var lastError: PlaybackException? = null
         private set
 
-    private var resumePlaybackWhenReady = false
+    private val handler = Handler(player.applicationLooper)
+    private var pendingResume: SeekResumeGate? = null
+    private val frameTimeout = Runnable { resumeIfReady(timedOut = true) }
+
+    val playbackRequested: Boolean
+        get() = hasPlaybackIntent(player.isPlaying, player.playWhenReady, pendingResume != null)
 
     private val listener = object : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
+            cancelResume()
             lastError = error
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            resumeDeferredSeekPlaybackIfReady(playbackState)
+            when (playbackState) {
+                Player.STATE_READY -> resumeIfReady()
+                Player.STATE_BUFFERING -> handler.removeCallbacks(frameTimeout)
+                Player.STATE_ENDED, Player.STATE_IDLE -> cancelResume()
+            }
+        }
+    }
+
+    private val videoListener = object : AnalyticsListener {
+        override fun onRenderedFirstFrame(eventTime: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) {
+            val pending = pendingResume ?: return
+            pending.onFrame(renderTimeMs)
+            resumeIfReady()
         }
     }
 
     init {
         player.setSeekParameters(SeekParameters.EXACT)
         player.addListener(listener)
+        player.addAnalyticsListener(videoListener)
     }
 
     fun prepare(
@@ -82,7 +104,7 @@ class StashPlayerController(
         captionTracks: List<StashCaptionTrack> = emptyList(),
     ) {
         lastError = null
-        resumePlaybackWhenReady = false
+        cancelResume()
         httpDataSourceFactory.setDefaultRequestProperties(requestHeaders)
         val item = MediaItem.Builder()
             .setUri(uri)
@@ -103,64 +125,49 @@ class StashPlayerController(
     }
 
     fun playPause() {
-        if (player.isPlaying) {
-            pause()
-        } else {
-            resumePlaybackWhenReady = false
-            player.play()
-        }
+        if (playbackRequested) pause() else player.play()
     }
 
     fun pause() {
-        resumePlaybackWhenReady = false
+        cancelResume()
         player.pause()
-        player.playWhenReady = false
     }
 
     fun seekBy(deltaMs: Long) {
         seekTo(player.currentPosition + deltaMs)
     }
 
-    fun seekTo(
-        positionMs: Long,
-        resumePlayback: Boolean = shouldResumePlaybackAfterSeek(
-            wasPlaying = player.isPlaying,
-            playWhenReady = player.playWhenReady,
-        ),
-        exact: Boolean = true,
-    ) {
-        val coercedPositionMs = coerceSeekRequestPosition(positionMs, player.duration)
-        player.setSeekParameters(if (exact) SeekParameters.EXACT else SeekParameters.CLOSEST_SYNC)
-        if (resumePlayback) {
-            resumePlaybackWhenReady = true
-            player.pause()
-            player.playWhenReady = false
-        } else {
-            resumePlaybackWhenReady = false
+    fun seekTo(positionMs: Long, resumePlayback: Boolean = playbackRequested) {
+        val target = coerceSeekRequestPosition(positionMs, player.duration)
+        if (target == player.currentPosition && player.playbackState == Player.STATE_READY) {
+            if (resumePlayback) resumePlaybackIfDesired(true) else pause()
+            return
         }
-        player.seekTo(coercedPositionMs)
-        resumeDeferredSeekPlaybackIfReady(player.playbackState)
+        pause()
+        if (resumePlayback) pendingResume = SeekResumeGate(SystemClock.elapsedRealtime())
+        player.seekTo(target)
+        resumeIfReady()
     }
 
     fun resumePlaybackIfDesired(resumePlayback: Boolean) {
-        if (!resumePlayback) return
-        resumePlaybackWhenReady = true
-        if (player.playbackState != Player.STATE_READY) {
-            player.pause()
-            player.playWhenReady = false
+        if (resumePlayback && pendingResume == null) player.play()
+    }
+
+    private fun resumeIfReady(timedOut: Boolean = false) {
+        val pending = pendingResume ?: return
+        val ready = player.playbackState == Player.STATE_READY
+        if (pending.canResume(ready, player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO), timedOut)) {
+            cancelResume()
+            player.play()
+        } else if (ready && !handler.hasCallbacks(frameTimeout)) {
+            // A detached surface or coalesced seek may not produce a first-frame callback.
+            handler.postDelayed(frameTimeout, 750L)
         }
-        resumeDeferredSeekPlaybackIfReady(player.playbackState)
     }
 
-    private fun resumeDeferredSeekPlaybackIfReady(playbackState: Int) {
-        if (!shouldResumeDeferredSeekPlayback(resumePlaybackWhenReady, playbackState == Player.STATE_READY)) return
-        resumePlaybackWhenReady = false
-        player.playWhenReady = true
-        player.play()
-    }
-
-    fun holdPlaybackForSeekPreview() {
-        pause()
+    private fun cancelResume() {
+        pendingResume = null
+        handler.removeCallbacks(frameTimeout)
     }
 
     fun clearLastError() {
@@ -192,6 +199,8 @@ class StashPlayerController(
     }
 
     fun release() {
+        cancelResume()
+        player.removeAnalyticsListener(videoListener)
         player.removeListener(listener)
         player.release()
     }
