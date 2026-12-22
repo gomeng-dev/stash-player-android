@@ -81,9 +81,11 @@ object PlayerSeekPreviewController {
         currentPositionMs: Long,
         hasFallbackCandidate: Boolean,
         nowMs: Long,
+        playbackConfirmed: Boolean = true,
     ): PlayerPendingSeekWatchUpdate {
         val pendingTarget = state.pendingSeekTargetMs
             ?: return PlayerPendingSeekWatchUpdate(state, PlayerPendingSeekAction.Keep)
+        if (!playbackConfirmed) return PlayerPendingSeekWatchUpdate(state, PlayerPendingSeekAction.Keep)
         val elapsedSinceSeekMs = nowMs - state.pendingSeekStartedAtMs
         return when {
             shouldFallbackAfterSeekReset(

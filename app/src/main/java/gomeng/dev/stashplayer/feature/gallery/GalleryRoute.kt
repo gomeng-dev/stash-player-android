@@ -75,7 +75,7 @@ import coil.request.ImageRequest
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.local.LocalSavedGalleryFilter
 import gomeng.dev.stashplayer.core.local.LocalSavedImageFilter
-import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.local.appliedFilterState
 import gomeng.dev.stashplayer.core.model.ContentScalePolicy
 import gomeng.dev.stashplayer.core.model.GalleryAppreciationModeState
@@ -419,8 +419,8 @@ fun GalleryRoute(
     }
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val localLibraryRepository = remember(context) { StashLocalLibraryRepository(context) }
-    val profile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val localLibraryRepository = LocalStashSession.current.library
+    val profile = LocalStashSession.current.active
     val galleryToolbarPreferences by settingsRepository.galleryToolbarPreferences.collectAsState(initial = null)
     val imageToolbarPreferences by settingsRepository.imageToolbarPreferences.collectAsState(initial = null)
     val persistedGalleryBrowseMode by settingsRepository.galleryBrowseMode.collectAsState(initial = null)
@@ -1181,9 +1181,7 @@ fun GalleryDetailRoute(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val profile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val profile = LocalStashSession.current.active
     val routeState: GalleryDetailRouteStateViewModel = viewModel()
     DisposableEffect(Unit) {
         onDispose { routeState.clearTransientLoading() }

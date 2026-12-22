@@ -38,7 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.model.StashMainTabSection
 import gomeng.dev.stashplayer.core.model.StashVideoFilterState
@@ -79,9 +79,9 @@ fun HomeRoute(
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val localRepository = remember(context) { StashLocalLibraryRepository(context) }
+    val localRepository = LocalStashSession.current.library
     val showDeveloperPromo by settingsRepository.homeDeveloperPromoVisible.collectAsState(initial = false)
-    val profile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val profile = LocalStashSession.current.active
     val queueScenes by localRepository.queueScenes.collectAsState(initial = emptyList())
     val watchLaterScenes by localRepository.watchLaterScenes.collectAsState(initial = emptyList())
     val favoriteScenes by localRepository.favoriteScenes.collectAsState(initial = emptyList())

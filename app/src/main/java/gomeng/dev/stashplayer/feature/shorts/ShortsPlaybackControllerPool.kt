@@ -1,13 +1,18 @@
 package gomeng.dev.stashplayer.feature.shorts
 
 import android.content.Context
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashStream
+import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashStreamResolver
 import gomeng.dev.stashplayer.core.network.redactStashCredentialText
 import gomeng.dev.stashplayer.core.player.StashPlayerController
+import gomeng.dev.stashplayer.core.player.shouldPausePlayerForLifecycleStop
+import kotlinx.coroutines.CancellationException
 
 internal data class ShortsPreparedPlayback(
     val sceneId: String,
@@ -15,12 +20,34 @@ internal data class ShortsPreparedPlayback(
     val controller: StashPlayerController,
 )
 
+internal class ShortsPlaybackIntent {
+    private var current: String? = null
+    private var wantsPlay = false
+    var allowed = false
+
+    fun select(sceneId: String) {
+        if (current == sceneId) return
+        current = sceneId
+        wantsPlay = true
+    }
+
+    fun toggle(sceneId: String): Boolean {
+        if (sceneId != current) return false
+        wantsPlay = !wantsPlay
+        return wantsPlay
+    }
+
+    fun shouldPlay(sceneId: String): Boolean = sceneId == current && wantsPlay && allowed
+}
+
 internal class ShortsPlaybackControllerPool(
     private val context: Context,
     private val resolver: StashStreamResolver,
+    private val profile: StashServerProfile,
     private val onPlaybackEnded: (String) -> Unit,
     private val onPlaybackError: (String, String?) -> Unit,
 ) {
+    private val intent = ShortsPlaybackIntent()
     private val prepared = linkedMapOf<String, ShortsPreparedPlayback>()
     private val errors = linkedMapOf<String, String?>()
     private val listeners = linkedMapOf<String, Player.Listener>()
@@ -47,20 +74,13 @@ internal class ShortsPlaybackControllerPool(
         errors.keys.filterNot { it in sceneIds }.forEach(errors::remove)
     }
 
-    suspend fun ensurePrepared(
-        scene: SceneCardModel,
-        active: Boolean,
-    ): ShortsPreparedPlayback? {
-        prepared[scene.id]?.let { existing ->
-            applyActiveState(existing.controller, active)
-            return existing
-        }
-
+    suspend fun ensurePrepared(scene: SceneCardModel): ShortsPreparedPlayback? {
+        prepared[scene.id]?.let { return it }
         return runCatching {
             val stream = resolver.resolve(scene.id)
             val controller = StashPlayerController(
                 context = context,
-                requestHeaders = stream.requestHeaders,
+                profile = profile,
             )
             val listener = object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -76,19 +96,15 @@ internal class ShortsPlaybackControllerPool(
             }
             controller.player.addListener(listener)
             listeners[scene.id] = listener
-            controller.player.volume = if (active) 1f else 0f
+            val play = intent.shouldPlay(scene.id)
+            controller.player.volume = if (play) 1f else 0f
             controller.prepare(
                 uri = stream.uri,
                 title = stream.title,
                 startPositionMs = 0L,
-                playWhenReady = active,
-                requestHeaders = stream.requestHeaders,
+                playWhenReady = play,
                 captionTracks = stream.captionTracks,
             )
-            if (!active) {
-                controller.player.pause()
-                controller.player.playWhenReady = false
-            }
             val playback = ShortsPreparedPlayback(
                 sceneId = scene.id,
                 stream = stream,
@@ -98,14 +114,34 @@ internal class ShortsPlaybackControllerPool(
             errors.remove(scene.id)
             playback
         }.onFailure { throwable ->
+            if (throwable is CancellationException) throw throwable
             errors[scene.id] = redactStashCredentialText(throwable.message ?: throwable::class.simpleName.orEmpty())
         }.getOrNull()
     }
 
     fun activate(sceneId: String) {
-        prepared.forEach { (id, playback) ->
-            applyActiveState(playback.controller, id == sceneId)
+        intent.select(sceneId)
+        applyPlaybackIntent()
+    }
+
+    fun observeLifecycle(lifecycle: Lifecycle, backgroundPlayback: Boolean): LifecycleEventObserver {
+        fun updatePlayback() {
+            val allowed = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
+                !shouldPausePlayerForLifecycleStop(backgroundPlayback)
+            if (intent.allowed == allowed) return
+            intent.allowed = allowed
+            applyPlaybackIntent()
         }
+        val observer = LifecycleEventObserver { _, _ -> updatePlayback() }
+        lifecycle.addObserver(observer)
+        updatePlayback()
+        return observer
+    }
+
+    fun toggle(sceneId: String): Boolean {
+        val playing = intent.toggle(sceneId)
+        applyPlaybackIntent()
+        return playing
     }
 
     fun releaseAll() {
@@ -113,17 +149,12 @@ internal class ShortsPlaybackControllerPool(
         errors.clear()
     }
 
-    private fun applyActiveState(
-        controller: StashPlayerController,
-        active: Boolean,
-    ) {
-        controller.player.volume = if (active) 1f else 0f
-        if (active) {
-            controller.player.playWhenReady = true
-            controller.player.play()
-        } else {
-            controller.player.pause()
-            controller.player.playWhenReady = false
+    private fun applyPlaybackIntent() {
+        prepared.forEach { (id, playback) ->
+            val controller = playback.controller
+            val play = intent.shouldPlay(id)
+            controller.player.volume = if (play) 1f else 0f
+            if (play) controller.resumePlaybackIfDesired(true) else controller.pause()
         }
     }
 }

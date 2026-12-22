@@ -59,7 +59,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import gomeng.dev.stashplayer.R
-import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.local.applyLocalFavoriteFilter
 import gomeng.dev.stashplayer.core.model.GalleryImageModel
 import gomeng.dev.stashplayer.core.model.SceneCardModel
@@ -145,9 +145,9 @@ fun StashNavHost(
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val localRepository = remember(context) { StashLocalLibraryRepository(context) }
-    val savedProfile by settingsRepository.savedServerProfile.collectAsState(initial = null)
-    val runtimeProfile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val localRepository = LocalStashSession.current.library
+    val savedProfile = LocalStashSession.current.saved
+    val runtimeProfile = LocalStashSession.current.active
     val playbackOrientationMode by settingsRepository.playbackOrientationMode.collectAsState(
         initial = StashSettingsRepository.DEFAULT_PLAYBACK_ORIENTATION_MODE,
     )

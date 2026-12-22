@@ -30,19 +30,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import gomeng.dev.stashplayer.core.local.SAVED_PLAYBACK_QUEUE_LIMIT
 import gomeng.dev.stashplayer.core.local.SavedPlaybackQueue
-import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.local.localPlaybackHistoryDisplayLimit
 import gomeng.dev.stashplayer.core.local.queueClearUndoFeedback
 import gomeng.dev.stashplayer.core.local.watchLaterAddedToQueueFeedback
 import gomeng.dev.stashplayer.core.local.watchLaterRemoveUndoFeedback
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashServerProfile
-import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.ui.designsystem.StashActionPill
 import gomeng.dev.stashplayer.core.ui.designsystem.StashCompactActionRow
 import gomeng.dev.stashplayer.core.ui.designsystem.StashEmptyState
@@ -74,14 +72,12 @@ fun QueueRoute(
     onOpenBrowse: () -> Unit,
     onOpenExplore: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val repository = remember(context) { StashLocalLibraryRepository(context) }
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
+    val repository = LocalStashSession.current.library
     val queueScenes by repository.queueScenes.collectAsState(initial = emptyList())
     val watchLaterScenes by repository.watchLaterScenes.collectAsState(initial = emptyList())
     val favoriteScenes by repository.favoriteScenes.collectAsState(initial = emptyList())
     val playbackHistoryScenes by repository.playbackHistoryScenes.collectAsState(initial = emptyList())
-    val serverProfile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val serverProfile = LocalStashSession.current.active
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val queueListState = rememberLazyListState()

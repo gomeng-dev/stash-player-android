@@ -65,7 +65,7 @@ import gomeng.dev.stashplayer.core.discovery.startTagOptionsRequest
 import gomeng.dev.stashplayer.core.discovery.toFilterSheetVisibility
 import gomeng.dev.stashplayer.core.discovery.withTagOptionsQuery
 import gomeng.dev.stashplayer.core.local.RecentSearchTerm
-import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
+import gomeng.dev.stashplayer.app.LocalStashSession
 import java.io.IOException
 import kotlinx.coroutines.flow.catch
 import gomeng.dev.stashplayer.core.local.appliedFilterState
@@ -163,8 +163,8 @@ fun ExploreRoute(
     }
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val localRepository = remember(context) { StashLocalLibraryRepository(context) }
-    val profile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val localRepository = LocalStashSession.current.library
+    val profile = LocalStashSession.current.active
     val favoriteSceneIds by localRepository.favoriteSceneIds.collectAsState(initial = emptySet())
     val favoriteScenes by localRepository.favoriteScenes.collectAsState(initial = emptyList())
     val watchLaterSceneIds by localRepository.watchLaterSceneIds.collectAsState(initial = emptySet())

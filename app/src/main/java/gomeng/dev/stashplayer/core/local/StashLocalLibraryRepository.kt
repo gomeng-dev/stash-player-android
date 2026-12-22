@@ -1,7 +1,10 @@
 package gomeng.dev.stashplayer.core.local
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import java.util.concurrent.TimeUnit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Dao
@@ -270,18 +273,16 @@ abstract class StashLocalDatabase : RoomDatabase() {
     abstract fun localLibraryDao(): StashLocalLibraryDao
 
     companion object {
-        @Volatile
-        private var instance: StashLocalDatabase? = null
+        private val databases = mutableMapOf<String, StashLocalDatabase>()
 
-        fun get(context: Context): StashLocalDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(
-                context.applicationContext,
-                StashLocalDatabase::class.java,
-                LOCAL_DATABASE_NAME,
-            )
+        // Release idle SQLite handles when switching between profiles.
+        @androidx.annotation.OptIn(androidx.room.ExperimentalRoomApi::class)
+        @Synchronized
+        internal fun get(context: Context, name: String): StashLocalDatabase = databases.getOrPut(name) {
+            Room.databaseBuilder(context.applicationContext, StashLocalDatabase::class.java, name)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .setAutoCloseTimeout(1, TimeUnit.MINUTES)
                 .build()
-                .also { instance = it }
         }
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -340,9 +341,32 @@ abstract class StashLocalDatabase : RoomDatabase() {
     }
 }
 
-class StashLocalLibraryRepository(context: Context) {
+private val legacyOwnerKey = stringPreferencesKey("legacy_library_owner")
+
+internal data class LibraryStorage(val id: String, val legacy: Boolean) {
+    val databaseName = if (legacy) LOCAL_DATABASE_NAME else "stash-local-library-$id.db"
+    val prefix = if (legacy) "" else "${id}_"
+}
+
+// Pin the old unscoped files before showing setup or allowing profile edits.
+// A signed-out upgrade has no safe owner. Never assign it on a later login.
+internal suspend fun Context.libraryStorage(profile: StashServerProfile?): LibraryStorage {
+    val id = profile?.localStorageScope()
+    val prefs = applicationContext.stashLocalFilterDataStore.edit { it.pinLegacyLibrary(id) }
+    return LibraryStorage(id ?: "offline", legacy = prefs.ownsLegacyLibrary(id))
+}
+
+internal fun MutablePreferences.pinLegacyLibrary(id: String?) {
+    if (this[legacyOwnerKey] == null) this[legacyOwnerKey] = id ?: "unassigned"
+}
+
+internal fun Preferences.ownsLegacyLibrary(id: String?): Boolean =
+    id != null && id == this[legacyOwnerKey]
+
+internal class StashLocalLibraryRepository(context: Context, val storage: LibraryStorage) {
     private val appContext = context.applicationContext
-    private val dao = StashLocalDatabase.get(appContext).localLibraryDao()
+    private val dao = StashLocalDatabase.get(appContext, storage.databaseName).localLibraryDao()
+    private val keys = LocalFilterKeys(storage.prefix)
 
     val favoriteSceneIds: Flow<Set<String>> = dao.observeFavoriteSceneIds().map { it.toSet() }
     val favoriteScenes: Flow<List<SceneCardModel>> = dao.observeFavoriteScenes().map { scenes ->
@@ -372,18 +396,18 @@ class StashLocalLibraryRepository(context: Context) {
         interactions.map { it.toModel() }
     }
     val persistedBrowseFilterState: Flow<StashPersistedBrowseFilterState?> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        deserializeStashPersistedBrowseFilterState(prefs[LocalFilterKeys.Browse].orEmpty())
+        deserializeStashPersistedBrowseFilterState(prefs[keys.Browse].orEmpty())
     }
     val persistedSearchFilterState: Flow<StashPersistedSearchFilterState?> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        deserializeStashPersistedSearchFilterState(prefs[LocalFilterKeys.Search].orEmpty())
+        deserializeStashPersistedSearchFilterState(prefs[keys.Search].orEmpty())
     }
     val persistedExploreFilterState: Flow<StashPersistedExploreFilterState?> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        val explicitExploreState = prefs[LocalFilterKeys.Explore]
+        val explicitExploreState = prefs[keys.Explore]
         if (!explicitExploreState.isNullOrBlank()) {
             deserializeStashPersistedExploreFilterState(explicitExploreState)
         } else {
-            val search = deserializeStashPersistedSearchFilterState(prefs[LocalFilterKeys.Search].orEmpty())
-            val browse = deserializeStashPersistedBrowseFilterState(prefs[LocalFilterKeys.Browse].orEmpty())
+            val search = deserializeStashPersistedSearchFilterState(prefs[keys.Search].orEmpty())
+            val browse = deserializeStashPersistedBrowseFilterState(prefs[keys.Browse].orEmpty())
             val searchHasIntent = search.query.isNotBlank() || !search.videoFilter.isEmpty
             if (searchHasIntent) {
                 StashPersistedExploreFilterState(
@@ -404,51 +428,51 @@ class StashLocalLibraryRepository(context: Context) {
         }
     }
     val persistedPlaybackQueue: Flow<PlayerPlaybackQueue?> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        deserializePlayerPlaybackQueue(prefs[LocalFilterKeys.PlaybackQueue].orEmpty())
+        deserializePlayerPlaybackQueue(prefs[keys.PlaybackQueue].orEmpty())
     }
     val recentSearchTerms: Flow<List<RecentSearchTerm>> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        decodeRecentSearchTerms(prefs[LocalFilterKeys.SearchTerms].orEmpty())
+        decodeRecentSearchTerms(prefs[keys.SearchTerms].orEmpty())
     }
 
     suspend fun recordSearchTerm(query: String, favorite: Boolean? = null) {
         appContext.stashLocalFilterDataStore.edit { prefs ->
-            val key = LocalFilterKeys.SearchTerms
+            val key = keys.SearchTerms
             prefs[key] = decodeRecentSearchTerms(prefs[key].orEmpty())
                 .recordSearchTerm(query, favorite).encodeRecentSearchTerms()
         }
     }
 
     val recentBrowseVideoFilters: Flow<List<StashVideoFilterState>> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        prefs[LocalFilterKeys.RecentBrowse]
+        prefs[keys.RecentBrowse]
             .orEmpty()
             .parseRecentFilters()
     }
     val recentSearchVideoFilters: Flow<List<StashVideoFilterState>> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        prefs[LocalFilterKeys.RecentSearch]
+        prefs[keys.RecentSearch]
             .orEmpty()
             .parseRecentFilters()
     }
     val recentExploreVideoFilters: Flow<List<StashVideoFilterState>> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        val explicitExploreFilters = prefs[LocalFilterKeys.RecentExplore]
+        val explicitExploreFilters = prefs[keys.RecentExplore]
             .orEmpty()
             .parseRecentFilters()
         if (explicitExploreFilters.isNotEmpty()) {
             explicitExploreFilters
         } else {
             mergeRecentExploreVideoFilters(
-                recentSearch = prefs[LocalFilterKeys.RecentSearch].orEmpty().parseRecentFilters(),
-                recentBrowse = prefs[LocalFilterKeys.RecentBrowse].orEmpty().parseRecentFilters(),
+                recentSearch = prefs[keys.RecentSearch].orEmpty().parseRecentFilters(),
+                recentBrowse = prefs[keys.RecentBrowse].orEmpty().parseRecentFilters(),
                 limit = LOCAL_RECENT_FILTER_LIMIT,
             )
         }
     }
     val recentGalleryFilters: Flow<List<StashGalleryFilterState>> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        prefs[LocalFilterKeys.RecentGallery]
+        prefs[keys.RecentGallery]
             .orEmpty()
             .parseRecentGalleryFilters()
     }
     val recentImageFilters: Flow<List<StashImageFilterState>> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        prefs[LocalFilterKeys.RecentImage]
+        prefs[keys.RecentImage]
             .orEmpty()
             .parseRecentImageFilters()
     }
@@ -646,14 +670,15 @@ class StashLocalLibraryRepository(context: Context) {
         appContext.stashLocalFilterDataStore.edit { prefs ->
             val serialized = serializePlayerPlaybackQueue(queue)
             if (serialized.isBlank()) {
-                prefs.remove(LocalFilterKeys.PlaybackQueue)
+                prefs.remove(keys.PlaybackQueue)
             } else {
-                prefs[LocalFilterKeys.PlaybackQueue] = serialized
+                prefs[keys.PlaybackQueue] = serialized
             }
         }
     }
 
     fun savedPlaybackQueues(profile: StashServerProfile): Flow<List<SavedPlaybackQueue>> {
+        require(profile.localStorageScope() == storage.id)
         val prefix = profile.savedPlaybackQueuesPrefix()
         return appContext.savedPlaybackQueuesDataStore.data.map { prefs ->
             prefs.asMap().mapNotNull { (key, value) ->
@@ -667,6 +692,7 @@ class StashLocalLibraryRepository(context: Context) {
     }
 
     suspend fun savePlaybackQueueCopy(profile: StashServerProfile, queue: PlayerPlaybackQueue, positionMs: Long): Boolean {
+        require(profile.localStorageScope() == storage.id)
         val prefix = profile.savedPlaybackQueuesPrefix()
         val key = stringPreferencesKey("$prefix${System.currentTimeMillis()}-${UUID.randomUUID()}")
         return appContext.savedPlaybackQueuesDataStore.edit { prefs ->
@@ -677,6 +703,7 @@ class StashLocalLibraryRepository(context: Context) {
     }
 
     suspend fun updateSavedPlaybackQueuePosition(id: String, sceneId: String, positionMs: Long) {
+        require(id.startsWith("queue_${storage.id}_"))
         val key = stringPreferencesKey(id)
         appContext.savedPlaybackQueuesDataStore.edit { prefs ->
             val (queue, _) = prefs[key]?.let(::deserializeSavedPlaybackQueue) ?: return@edit
@@ -687,48 +714,49 @@ class StashLocalLibraryRepository(context: Context) {
     }
 
     suspend fun deleteSavedPlaybackQueue(id: String) {
+        require(id.startsWith("queue_${storage.id}_"))
         appContext.savedPlaybackQueuesDataStore.edit { it.remove(stringPreferencesKey(id)) }
     }
 
     suspend fun saveBrowseFilterState(state: StashPersistedBrowseFilterState) {
         appContext.stashLocalFilterDataStore.edit { prefs ->
-            prefs[LocalFilterKeys.Browse] = state.serializeForStorage()
+            prefs[keys.Browse] = state.serializeForStorage()
         }
     }
 
     suspend fun saveSearchFilterState(state: StashPersistedSearchFilterState) {
         appContext.stashLocalFilterDataStore.edit { prefs ->
-            prefs[LocalFilterKeys.Search] = state.serializeForStorage()
+            prefs[keys.Search] = state.serializeForStorage()
         }
     }
 
     suspend fun saveExploreFilterState(state: StashPersistedExploreFilterState) {
         appContext.stashLocalFilterDataStore.edit { prefs ->
-            prefs[LocalFilterKeys.Explore] = state.serializeForStorage()
+            prefs[keys.Explore] = state.serializeForStorage()
         }
     }
 
     suspend fun saveRecentBrowseVideoFilter(filterState: StashVideoFilterState) {
-        saveRecentFilter(LocalFilterKeys.RecentBrowse, filterState)
+        saveRecentFilter(keys.RecentBrowse, filterState)
     }
 
     suspend fun saveRecentSearchVideoFilter(filterState: StashVideoFilterState) {
-        saveRecentFilter(LocalFilterKeys.RecentSearch, filterState)
+        saveRecentFilter(keys.RecentSearch, filterState)
     }
 
     suspend fun saveRecentExploreVideoFilter(filterState: StashVideoFilterState) {
-        saveRecentFilter(LocalFilterKeys.RecentExplore, filterState)
+        saveRecentFilter(keys.RecentExplore, filterState)
     }
 
     suspend fun saveRecentGalleryFilter(filterState: StashGalleryFilterState) {
         val recentSnapshot = filterState.toRecentGalleryFilterSnapshot()
         appContext.stashLocalFilterDataStore.edit { prefs ->
             val updated = promoteStashRecentGalleryFilter(
-                existing = prefs[LocalFilterKeys.RecentGallery].orEmpty().parseRecentGalleryFilters(),
+                existing = prefs[keys.RecentGallery].orEmpty().parseRecentGalleryFilters(),
                 candidate = recentSnapshot,
                 limit = LOCAL_RECENT_FILTER_LIMIT,
             )
-            prefs[LocalFilterKeys.RecentGallery] = updated.joinToString("\n") { it.serializeForStorage() }
+            prefs[keys.RecentGallery] = updated.joinToString("\n") { it.serializeForStorage() }
         }
     }
 
@@ -736,11 +764,11 @@ class StashLocalLibraryRepository(context: Context) {
         val recentSnapshot = filterState.toRecentImageFilterSnapshot()
         appContext.stashLocalFilterDataStore.edit { prefs ->
             val updated = promoteStashRecentImageFilter(
-                existing = prefs[LocalFilterKeys.RecentImage].orEmpty().parseRecentImageFilters(),
+                existing = prefs[keys.RecentImage].orEmpty().parseRecentImageFilters(),
                 candidate = recentSnapshot,
                 limit = LOCAL_RECENT_FILTER_LIMIT,
             )
-            prefs[LocalFilterKeys.RecentImage] = updated.joinToString("\n") { it.serializeForStorage() }
+            prefs[keys.RecentImage] = updated.joinToString("\n") { it.serializeForStorage() }
         }
     }
 
@@ -761,17 +789,17 @@ class StashLocalLibraryRepository(context: Context) {
         }
     }
 
-    private object LocalFilterKeys {
-        val Browse = stringPreferencesKey("browse_filter_state")
-        val Search = stringPreferencesKey("search_filter_state")
-        val SearchTerms = stringPreferencesKey("recent_search_terms")
-        val Explore = stringPreferencesKey("explore_filter_state")
-        val RecentBrowse = stringPreferencesKey("recent_browse_filter_state")
-        val RecentSearch = stringPreferencesKey("recent_search_filter_state")
-        val RecentExplore = stringPreferencesKey("recent_explore_filter_state")
-        val RecentGallery = stringPreferencesKey("recent_gallery_filter_state")
-        val RecentImage = stringPreferencesKey("recent_image_filter_state")
-        val PlaybackQueue = stringPreferencesKey("player_playback_queue")
+    private class LocalFilterKeys(prefix: String) {
+        val Browse = stringPreferencesKey(prefix + "browse_filter_state")
+        val Search = stringPreferencesKey(prefix + "search_filter_state")
+        val SearchTerms = stringPreferencesKey(prefix + "recent_search_terms")
+        val Explore = stringPreferencesKey(prefix + "explore_filter_state")
+        val RecentBrowse = stringPreferencesKey(prefix + "recent_browse_filter_state")
+        val RecentSearch = stringPreferencesKey(prefix + "recent_search_filter_state")
+        val RecentExplore = stringPreferencesKey(prefix + "recent_explore_filter_state")
+        val RecentGallery = stringPreferencesKey(prefix + "recent_gallery_filter_state")
+        val RecentImage = stringPreferencesKey(prefix + "recent_image_filter_state")
+        val PlaybackQueue = stringPreferencesKey(prefix + "player_playback_queue")
     }
 }
 

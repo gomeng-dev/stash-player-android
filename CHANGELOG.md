@@ -11,6 +11,17 @@ When bumping `versionName`, add a new section for the release version and summar
 - 简体中文：暂无。
 - 繁體中文：暫無。
 
+## [1.15.2] - 2026-12-22
+
+- English: Fixed double counting of watch time and improved resume and play count syncing. Seeking now waits for playback confirmation before ending recovery. Shorts respects pause and background playback settings during preloading.
+- English: Separated favorites, watch history, queues and recommendations by server and account. Existing local records stay with the account configured at upgrade. Playback credentials are limited to the Stash origin. Server settings are excluded from Android backups and device transfers.
+- 한국어: 시청 시간이 중복 집계되는 문제를 수정하고 이어보기와 재생 횟수 동기화를 개선했습니다. 탐색 후 실제 재생을 확인할 때까지 복구 감시를 유지합니다. 쇼츠가 다음 영상을 미리 불러올 때도 일시정지 상태와 백그라운드 재생 설정을 지킵니다.
+- 한국어: 즐겨찾기, 시청 기록, 대기열, 추천 데이터를 서버와 계정별로 분리했습니다. 기존 기록은 업데이트 시 설정된 계정에 연결됩니다. 재생 인증정보는 해당 Stash 서버로만 보내며 서버 설정은 Android 백업과 기기 이전에서 제외합니다.
+- 简体中文：修复观看时长重复累计的问题，改进续播和播放次数同步。跳转后会等待播放确认再结束恢复检测。短视频预加载时会保留暂停状态并遵循后台播放设置。
+- 简体中文：按服务器和账号分开保存收藏、观看记录、队列和推荐数据。已有记录归入更新时配置的账号。播放凭据仅发送到对应的 Stash 来源。Android 备份和设备迁移不再包含服务器设置。
+- 繁體中文：修正觀看時長重複累計的問題，改善續播和播放次數同步。跳轉後會等待播放確認再結束復原偵測。短影片預載時會保留暫停狀態並遵循背景播放設定。
+- 繁體中文：依伺服器與帳號分開儲存收藏、觀看紀錄、佇列與推薦資料。既有紀錄歸入更新時設定的帳號。播放憑證僅傳送至對應的 Stash 來源。Android 備份與裝置移轉不再包含伺服器設定。
+
 ## [1.15.1] - 2026-12-21
 
 - English: Fixed video freezing while audio continued after a seek in MPEG-TS videos with widely spaced keyframes. Dragging now updates the preview and seeks once on release. Double-tap still moves by 10 seconds.

@@ -268,21 +268,19 @@ fun buildStashStream(profile: StashServerProfile, scene: StashScene): StashStrea
     val selectedStream = scene.preferredStream ?: error("Scene ${scene.id} has no playable stream URL")
     val resolvedCandidates = scene.streamCandidates.map { candidate ->
         ResolvedStashStreamCandidate(
-            uri = Uri.parse(profile.authenticatedUrl(candidate.url)),
+            uri = Uri.parse(profile.absoluteUrl(candidate.url)),
             sourceCategory = candidate.sourceCategory,
             sourceType = candidate.sourceType,
             sourceLabel = candidate.displayLabel,
             mimeType = candidate.mimeType,
             urlExtensionHint = candidate.urlExtensionHint,
             isHlsManifest = candidate.isHlsManifest,
-            requestHeaders = profile.authHeadersFor(candidate.url),
         )
     }
     return StashStream(
         sceneId = scene.id,
         title = scene.title,
-        uri = Uri.parse(profile.authenticatedUrl(selectedStream.url)),
-        requestHeaders = profile.authHeadersFor(selectedStream.url),
+        uri = Uri.parse(profile.absoluteUrl(selectedStream.url)),
         startPositionMs = ((scene.resumeTimeSeconds ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L),
         sourceCategory = selectedStream.sourceCategory,
         sourceType = selectedStream.sourceType,
@@ -323,7 +321,7 @@ fun buildStashCaptionTracks(
         StashCaptionTrack(
             languageCode = languageCode,
             captionType = captionType,
-            url = profile.authenticatedUrl(trackUrl),
+            url = profile.absoluteUrl(trackUrl),
         )
     }
 }
@@ -353,6 +351,24 @@ private interface GraphQlEnvelope {
 }
 
 private data class GraphQlError(val message: String)
+
+private data class ActivityEnvelope(
+    val data: ActivityData? = null,
+    override val errors: List<GraphQlError>? = null,
+) : GraphQlEnvelope
+
+private data class ActivityData(val sceneSaveActivity: Boolean? = null, val sceneAddPlay: PlayCount? = null)
+private data class PlayCount(val count: Int? = null)
+
+internal fun requireActivitySaved(json: String) {
+    val response = parseJson<ActivityEnvelope>(json)
+    check(response.errors.isNullOrEmpty() && response.data?.sceneSaveActivity == true) { "Activity save failed" }
+}
+
+internal fun requirePlayAdded(json: String) {
+    val response = parseJson<ActivityEnvelope>(json)
+    check(response.errors.isNullOrEmpty() && response.data?.sceneAddPlay?.count != null) { "Play count update failed" }
+}
 
 private data class VersionEnvelope(
     val data: VersionData? = null,

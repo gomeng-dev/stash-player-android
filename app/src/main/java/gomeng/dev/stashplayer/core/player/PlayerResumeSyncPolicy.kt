@@ -1,5 +1,21 @@
 package gomeng.dev.stashplayer.core.player
 
+import android.os.SystemClock
+
+internal class PlaybackClock(private val now: () -> Long = SystemClock::elapsedRealtime) {
+    private var playedMs = 0L
+    private var startedMs: Long? = null
+
+    fun setPlaying(playing: Boolean) {
+        if (playing == (startedMs != null)) return
+        val time = now()
+        startedMs?.let { playedMs += time - it }
+        startedMs = if (playing) time else null
+    }
+
+    fun seconds(): Double = (playedMs + (startedMs?.let { now() - it } ?: 0L)) / 1000.0
+}
+
 /**
  * Pure policy seam for PlayerRoute resume-save side effects.
  *
@@ -10,6 +26,7 @@ package gomeng.dev.stashplayer.core.player
 data class PlayerResumeSaveEffectState(
     val lastAttempt: PlayerResumeSaveAttempt? = null,
     val lastSeekAtMs: Long = 0L,
+    val acknowledgedPlaySeconds: Double = 0.0,
 )
 
 data class PlayerResumeSaveDecision(
@@ -56,14 +73,18 @@ object PlayerResumeSyncPolicy {
             )
         }
 
-        val nextState = state.copy(lastAttempt = markPlayerResumeSaveAttempt(positionMs, nowMs))
+        // Stash adds playDuration to the stored total. Commit this state only after success.
+        val nextState = state.copy(
+            lastAttempt = markPlayerResumeSaveAttempt(positionMs, nowMs),
+            acknowledgedPlaySeconds = accumulatedPlaySeconds,
+        )
         return PlayerResumeSaveDecision(
             shouldSave = true,
             state = nextState,
             payload = resolvePlayerResumeActivitySavePayload(
                 positionMs = positionMs,
                 durationMs = durationMs,
-                accumulatedPlaySeconds = accumulatedPlaySeconds,
+                accumulatedPlaySeconds = accumulatedPlaySeconds - state.acknowledgedPlaySeconds,
             ),
         )
     }

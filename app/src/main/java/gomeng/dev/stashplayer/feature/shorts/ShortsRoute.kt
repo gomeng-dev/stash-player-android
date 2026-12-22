@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import gomeng.dev.stashplayer.R
-import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.model.DEFAULT_STASH_SHORTS_PAGE_SIZE
 import gomeng.dev.stashplayer.core.model.SceneBulkDeleteConfirmationState
 import gomeng.dev.stashplayer.core.model.ShortsActionRailButton
@@ -109,8 +110,8 @@ fun ShortsRoute(
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val localRepository = remember(context) { StashLocalLibraryRepository(context) }
-    val profile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val localRepository = LocalStashSession.current.library
+    val profile = LocalStashSession.current.active
     val shortsMaxDurationSeconds by settingsRepository.shortsMaxDurationSeconds.collectAsState(
         initial = StashSettingsRepository.DEFAULT_SHORTS_MAX_DURATION_SECONDS,
     )
@@ -156,6 +157,7 @@ fun ShortsRoute(
             ShortsPlaybackControllerPool(
                 context = context.applicationContext,
                 resolver = GraphQlStashStreamResolver(graphQlClient, serverProfile),
+                profile = serverProfile,
                 onPlaybackEnded = { sceneId ->
                     scope.launch {
                         val currentIndex = feedState.items.indexOfFirst { it.scene.id == sceneId }
@@ -223,6 +225,15 @@ fun ShortsRoute(
                 )
             }
         }
+    }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val backgroundPlayback by settingsRepository.backgroundPlaybackEnabled.collectAsState(
+        initial = StashSettingsRepository.DEFAULT_BACKGROUND_PLAYBACK_ENABLED,
+    )
+    DisposableEffect(lifecycle, pool, backgroundPlayback) {
+        val observer = pool?.observeLifecycle(lifecycle, backgroundPlayback)
+        onDispose { observer?.let(lifecycle::removeObserver) }
     }
 
     DisposableEffect(pool) {
@@ -348,15 +359,14 @@ fun ShortsRoute(
                 val activePool = pool ?: return@LaunchedEffect
                 val activeScene = activeItem?.scene ?: return@LaunchedEffect
                 activePool.releaseOutside(windowSceneIds.toSet())
-                activePool.ensurePrepared(scene = activeScene, active = true)
                 activePool.activate(activeScene.id)
+                activePool.ensurePrepared(activeScene)
                 poolRevision += 1
                 val prewarmIds = shortsPrewarmSceneIds(feedState.items, feedState.activeIndex).toSet()
                 val prewarmItems = feedState.items.filter { it.scene.id in prewarmIds }
                 prewarmItems.forEach { item ->
                     launch {
-                        activePool.ensurePrepared(scene = item.scene, active = false)
-                        activePool.activate(activeScene.id)
+                        activePool.ensurePrepared(item.scene)
                         poolRevision += 1
                     }
                 }
@@ -431,8 +441,9 @@ fun ShortsRoute(
                             deleteErrorMessage = null
                             deleteConfirmation = deleteConfirmation.request(listOf(item.scene.id))
                         },
+                        onTogglePlayback = { pool?.toggle(item.scene.id) == true },
                         onSeekTo = { targetMs ->
-                            activeController?.player?.seekTo(targetMs)
+                            activeController?.seekTo(targetMs)
                         },
                         onRecordSkip = { watchMs, progress ->
                             scope.launch {
@@ -552,6 +563,7 @@ private fun ShortsPage(
     onLike: () -> Unit,
     onNotInterested: () -> Unit,
     onDelete: () -> Unit,
+    onTogglePlayback: () -> Boolean,
     onSeekTo: (Long) -> Unit,
     onRecordSkip: (watchMs: Long, progress: Float) -> Unit,
     onRetry: () -> Unit,
@@ -559,7 +571,6 @@ private fun ShortsPage(
 ) {
     var positionMs by remember(activeController) { mutableLongStateOf(0L) }
     var durationMs by remember(activeController) { mutableLongStateOf(0L) }
-    var isPlaying by remember(activeController) { mutableStateOf(false) }
     var sliderFraction by remember(activeController) { mutableStateOf(0f) }
     var isSeeking by remember(activeController) { mutableStateOf(false) }
     var speedHudVisible by remember(activeController) { mutableStateOf(false) }
@@ -581,15 +592,8 @@ private fun ShortsPage(
     )
 
     fun togglePlaybackWithFeedback() {
-        val player = activeController?.player ?: return
-        val targetPlaying = !player.isPlaying
-        if (targetPlaying) {
-            player.play()
-        } else {
-            player.pause()
-        }
-        isPlaying = targetPlaying
-        playbackFeedbackPlaying = targetPlaying
+        if (activeController == null) return
+        playbackFeedbackPlaying = onTogglePlayback()
         playbackFeedbackRequested = true
         playbackFeedbackSerial += 1
     }
@@ -598,7 +602,6 @@ private fun ShortsPage(
         while (activeController != null) {
             positionMs = activeController.player.currentPosition.coerceAtLeast(0L)
             durationMs = activeController.player.duration.takeIf { it > 0L } ?: 0L
-            isPlaying = activeController.player.isPlaying
             if (!isSeeking) {
                 sliderFraction = if (durationMs > 0L) {
                     (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)

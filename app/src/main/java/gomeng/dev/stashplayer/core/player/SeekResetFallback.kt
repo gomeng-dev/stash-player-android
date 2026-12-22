@@ -31,6 +31,5 @@ fun shouldClearPendingSeekWatch(
 ): Boolean {
     val target = pendingTargetMs ?: return true
     return elapsedSinceSeekMs >= maxPendingMs ||
-        kotlin.math.abs(currentPositionMs - target) <= settledDistanceMs ||
-        currentPositionMs > DEFAULT_RESET_POSITION_THRESHOLD_MS
+        kotlin.math.abs(currentPositionMs - target) <= settledDistanceMs
 }

@@ -47,7 +47,6 @@ data class StashStream(
     val sceneId: String,
     val title: String,
     val uri: Uri,
-    val requestHeaders: Map<String, String> = emptyMap(),
     val startPositionMs: Long = 0L,
     val sourceCategory: StashStreamSourceCategory = StashStreamSourceCategory.Unknown,
     val sourceType: StashStreamSourceType = StashStreamSourceType.Unknown,
@@ -89,7 +88,6 @@ data class ResolvedStashStreamCandidate(
     val mimeType: String? = null,
     val urlExtensionHint: String = "stream",
     val isHlsManifest: Boolean = false,
-    val requestHeaders: Map<String, String> = emptyMap(),
 )
 
 interface StashStreamResolver {
@@ -125,8 +123,10 @@ class GraphQlStashStreamResolver(
 
 class StashGraphQlClient(
     private val profile: StashServerProfile,
-    private val okHttpClient: OkHttpClient = OkHttpClient(),
+    okHttpClient: OkHttpClient = OkHttpClient(),
 ) : StashPluginOperationsClient {
+    private val okHttpClient = okHttpClient.withStashOriginGuard()
+
     suspend fun testConnection(): String {
         val json = execute(VERSION_QUERY)
         return parseVersionResponse(json)
@@ -578,11 +578,11 @@ class StashGraphQlClient(
             put("resume_time", resumeTimeSeconds)
             if (playDurationSeconds != null) put("playDuration", playDurationSeconds)
         }
-        execute(SAVE_ACTIVITY_MUTATION, variables)
+        requireActivitySaved(execute(SAVE_ACTIVITY_MUTATION, variables))
     }
 
     suspend fun addPlay(sceneId: String) {
-        execute(ADD_PLAY_MUTATION, mapOf("id" to sceneId, "times" to null))
+        requirePlayAdded(execute(ADD_PLAY_MUTATION, mapOf("id" to sceneId, "times" to null)))
     }
 
     suspend fun addO(sceneId: String): Int {
