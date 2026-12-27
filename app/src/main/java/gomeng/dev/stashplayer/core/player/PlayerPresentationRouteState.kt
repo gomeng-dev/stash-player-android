@@ -31,11 +31,11 @@ data class PlayerPresentationRouteState(
         )
 
     fun exitFullscreenToWatchPage(): PlayerPresentationRouteStateUpdate =
-        withTargetMode(PlayerPresentationMode.WatchPage)
+        copy(landscapeAutoFullscreen = false).withTargetMode(PlayerPresentationMode.WatchPage)
 
     fun withDragUpdate(update: PlayerPresentationDragUpdate?): PlayerPresentationRouteState =
         if (update == null) {
-            this
+            copy(dragUpdate = null, gestureMode = PlayerPresentationGestureMode.None)
         } else {
             copy(
                 dragUpdate = update,
@@ -91,10 +91,5 @@ data class PlayerPresentationRouteStateUpdate(
     val state: PlayerPresentationRouteState,
     val refreshControls: Boolean,
 )
-
-fun shouldExitPlayerFromFullscreenBack(
-    fullscreenPlayerActive: Boolean,
-    isLandscape: Boolean,
-): Boolean = fullscreenPlayerActive && isLandscape
 
 fun allowsPlayerPresentationModeChanges(isLandscape: Boolean): Boolean = !isLandscape

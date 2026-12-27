@@ -113,7 +113,8 @@ import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
 @Composable
-fun PlayerBottomControls(
+internal fun PlayerBottomControls(
+    tools: PlayerTools,
     title: String,
     displayedPositionMs: Long,
     durationMs: Long,
@@ -136,6 +137,8 @@ fun PlayerBottomControls(
     serverProfile: StashServerProfile?,
     onSliderFractionChange: (Float) -> Unit,
     onSliderChangeFinished: () -> Unit,
+    onPrecisionChange: (Int) -> Unit,
+    onCancelSeek: () -> Unit,
     onPreviousTransport: () -> Unit,
     onPlayPause: () -> Unit,
     onNextTransport: () -> Unit,
@@ -193,6 +196,7 @@ fun PlayerBottomControls(
             ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        PlayerQuickBar(tools, quickActions, onToggleFavorite, onToggleWatchLater, onAddCurrentSceneToQueue)
         ReusablePlayerSeekRow(
             displayedPositionMs = displayedPositionMs,
             durationMs = durationMs,
@@ -201,6 +205,8 @@ fun PlayerBottomControls(
             visualPolicy = chrome.seekBarVisualPolicy,
             onSliderFractionChange = onSliderFractionChange,
             onSliderChangeFinished = onSliderChangeFinished,
+            onPrecisionChange = onPrecisionChange,
+            onCancel = onCancelSeek,
         )
         if (chrome.sectionOrder.contains(PlayerFullscreenBottomChromeSection.CompactTransport)) {
             PlayerFullscreenScreenshotStyleActionRow(
@@ -326,7 +332,7 @@ private fun PlayerFullscreenCompactTransportButton(
             .size(PlayerOverlayAccessibilityPolicy.MinimumTouchTargetDp.dp)
             .semantics { this.contentDescription = contentDescription }
             .background(
-                color = Color.Black.copy(alpha = if (emphasized) 0.34f else 0.20f),
+                color = if (emphasized) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.20f),
                 shape = CircleShape,
             ),
         content = content,

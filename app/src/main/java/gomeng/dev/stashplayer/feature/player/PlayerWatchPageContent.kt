@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Favorite
@@ -35,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -116,6 +118,11 @@ fun PlayerWatchPageContent(
     onToggleWatchLater: () -> Unit,
     onPlaySimilarScene: (String) -> Unit,
     onAddSimilarSceneToQueue: (String) -> Unit,
+    onOpenPlaylist: () -> Unit,
+    onDetailsVisible: (Boolean) -> Unit,
+    playlistSize: Int,
+    onPlayNext: (String) -> Unit,
+    nextSceneId: String?,
     onRetrySimilarRecommendations: () -> Unit,
     onPresentationDragUpdate: (PlayerPresentationDragUpdate?) -> Unit,
     onPresentationDragRelease: (PlayerPresentationDragRelease) -> Unit,
@@ -160,6 +167,8 @@ fun PlayerWatchPageContent(
                 when (section) {
                     SceneWatchPageSection.SceneHeader -> PlayerWatchPageHeader(
                         title = state.title,
+                        playlistSize = playlistSize,
+                        onOpenPlaylist = onOpenPlaylist,
                         modifier = Modifier.watchPageContentPullToFullscreenGesture(
                             contentScrolledToTop = { latestContentScrolledToTop },
                             locked = { latestPresentationGestureLocked },
@@ -199,6 +208,8 @@ fun PlayerWatchPageContent(
                             errorMessage = similarRecommendationsError,
                             onPlayScene = onPlaySimilarScene,
                             onAddToQueue = onAddSimilarSceneToQueue,
+                            onPlayNext = onPlayNext,
+                            nextSceneId = nextSceneId,
                             onRetry = onRetrySimilarRecommendations,
                             recommendationSource = similarRecommendationsSource,
                             layoutContext = SimilarVideosLayoutContext.WatchPage,
@@ -211,6 +222,10 @@ fun PlayerWatchPageContent(
         }
     }
     if (detailsDialogOpen) {
+        DisposableEffect(Unit) {
+            onDetailsVisible(true)
+            onDispose { onDetailsVisible(false) }
+        }
         PlayerWatchPageDebugInfoDialog(
             state = debugInfoUiState,
             onDismiss = { detailsDialogOpen = false },
@@ -283,7 +298,9 @@ private suspend fun AwaitPointerEventScope.awaitWatchPageContentPullGesture(
             }
             val dragAmount = change.position - latestPosition
             latestPosition = change.position
-            if (dragAmount == Offset.Zero) continue
+            if (dragAmount == Offset.Zero) {
+                continue
+            }
             presentationSession = presentationSession?.dragBy(
                 deltaX = dragAmount.x,
                 deltaY = dragAmount.y,
@@ -317,19 +334,28 @@ private suspend fun AwaitPointerEventScope.awaitWatchPageContentPullGesture(
 @Composable
 private fun PlayerWatchPageHeader(
     title: String,
+    playlistSize: Int,
+    onOpenPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TextButton(onClick = onOpenPlaylist) {
+                Icon(Icons.Outlined.Menu, contentDescription = null)
+                Text(stashString(R.string.player_v5_playlist) + " " + playlistSize)
+            }
+        }
         PlayerWatchPageController.sceneWatchPageHeaderSubtitle()?.let { subtitle ->
             Text(
                 text = subtitle,

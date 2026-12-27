@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -66,12 +68,14 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashRadii
 import kotlin.math.roundToLong
 
 @Composable
-fun PlayerOverlay(
+internal fun PlayerOverlay(
+    tools: PlayerTools,
     state: PlayerOverlayState,
     callbacks: PlayerOverlayCallbacks,
     modifier: Modifier = Modifier,
 ) {
     PlayerOverlay(
+        tools = tools,
         title = state.title,
         controlsVisible = state.controlsVisible,
         locked = state.locked,
@@ -153,7 +157,8 @@ fun PlayerOverlay(
 }
 
 @Composable
-fun PlayerOverlay(
+internal fun PlayerOverlay(
+    tools: PlayerTools,
     title: String,
     controlsVisible: Boolean,
     locked: Boolean,
@@ -247,10 +252,12 @@ fun PlayerOverlay(
     } else {
         0f
     }
+    var precision by remember { mutableStateOf(1) }
     var sliderDragging by remember { mutableStateOf(false) }
     var sliderPreviewFraction by remember { mutableFloatStateOf(0f) }
     var activePlaybackOptionSheet by remember { mutableStateOf<PlayerSeparatedPlaybackOptionSheet?>(null) }
     var introSkipSheetOpen by remember { mutableStateOf(false) }
+    var overflowOpen by remember { mutableStateOf(false) }
     val playbackOptionsOpen = activePlaybackOptionSheet != null || introSkipSheetOpen
     val sliderFraction = if (sliderDragging) sliderPreviewFraction else playbackFraction
     val displayedPositionMs = if (sliderDragging && durationMs > 0L) {
@@ -284,8 +291,8 @@ fun PlayerOverlay(
         )
     }
 
-    LaunchedEffect(playbackOptionsOpen) {
-        onPlayerGestureSuspendedByModalSurfaceChanged(playbackOptionsOpen)
+    LaunchedEffect(playbackOptionsOpen, overflowOpen) {
+        onPlayerGestureSuspendedByModalSurfaceChanged(playbackOptionsOpen || overflowOpen)
     }
 
     val transportState = resolvePlayerOverlayTransportUiState(
@@ -304,16 +311,8 @@ fun PlayerOverlay(
     BackHandler(
         enabled = backAction == PlayerBackAction.DismissPlaybackOptions,
     ) {
-        when (backAction) {
-            PlayerBackAction.DismissPlaybackOptions -> {
-                activePlaybackOptionSheet = null
-                introSkipSheetOpen = false
-            }
-            PlayerBackAction.DismissPlaylistDrawer -> Unit
-            PlayerBackAction.DismissDebugSurface,
-            PlayerBackAction.HideControls,
-            PlayerBackAction.ExitPlayer -> Unit
-        }
+        activePlaybackOptionSheet = null
+        introSkipSheetOpen = false
     }
 
     Box(modifier = modifier) {
@@ -336,6 +335,8 @@ fun PlayerOverlay(
 
         if (visibilityPolicy.showTopControls) {
             PlayerTopControls(
+                tools = tools,
+                onOverflowChange = { overflowOpen = it },
                 title = title,
                 playlistItemCount = playlistItems.size,
                 playbackSpeed = playbackSpeed,
@@ -399,19 +400,21 @@ fun PlayerOverlay(
             if (timelineState.visible) {
                 PlayerSeekPreviewTimelineCard(
                     state = timelineState,
+                    precision = precision.takeIf { sliderDragging },
                     frame = preview.frame,
                     serverProfile = serverProfile,
                     imageLoader = spriteImageLoader,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = if (visibilityPolicy.showBottomControls) 108.dp else 28.dp),
+                        .padding(bottom = if (visibilityPolicy.showBottomControls) (if (fullscreenPlayerActive) 152.dp else 108.dp) else 28.dp),
                 )
             }
         }
 
         if (visibilityPolicy.showBottomControls) {
             PlayerBottomControls(
+                tools = tools,
                 title = title,
                 displayedPositionMs = displayedPositionMs,
                 durationMs = durationMs,
@@ -444,6 +447,11 @@ fun PlayerOverlay(
                             frame = previewFrameFor(targetPositionMs),
                         ),
                     )
+                },
+                onPrecisionChange = { precision = it },
+                onCancelSeek = {
+                    sliderDragging = false
+                    onSeekPreview(null)
                 },
                 onSliderChangeFinished = {
                     if (durationMs > 0L && sliderDragging) {
@@ -534,6 +542,7 @@ fun PlayerOverlay(
 @Composable
 private fun PlayerSeekPreviewTimelineCard(
     state: PlayerSeekPreviewTimelineUiState,
+    precision: Int?,
     frame: StashSpriteFrame?,
     serverProfile: StashServerProfile?,
     imageLoader: ImageLoader,
@@ -564,6 +573,14 @@ private fun PlayerSeekPreviewTimelineCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (precision != null) {
+                        Text(
+                            text = if (precision > 1) stashString(R.string.player_v5_precision, precision)
+                                else stashString(R.string.player_v5_drag_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                        )
+                    }
                     Text(
                         text = state.deltaLabel,
                         style = MaterialTheme.typography.labelLarge,

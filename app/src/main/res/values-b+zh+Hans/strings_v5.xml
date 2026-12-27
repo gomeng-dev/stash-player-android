@@ -1,0 +1,19 @@
+<resources>
+    <string name="v5_play_next_feedback">接下来播放 %1$s</string>
+    <string name="v5_already_playing">正在播放此视频</string>
+    <string name="v5_undo">撤消</string>
+    <string name="shorts_up_next">短视频队列</string>
+    <string name="shorts_settings">短视频设置</string>
+    <string name="shorts_history">推荐学习记录</string>
+    <string name="shorts_shuffle">重新随机排序</string>
+    <string name="shorts_more">加载更多</string>
+    <string name="shorts_playing">正在播放</string>
+    <string name="shorts_prepared">已就绪</string>
+    <string name="shorts_preparing">正在准备</string>
+    <string name="shorts_history_stats">完成 %1$d 次 · 跳过 %2$d 次 · %3$d 秒</string>
+    <string name="shorts_history_empty">暂无观看记录</string>
+    <string name="shorts_history_scene">视频 %1$s</string>
+    <string name="shorts_tag_saved">服务器标签已保存</string>
+    <string name="shorts_tag_failed">服务器标签保存失败</string>
+    <string name="shorts_score">推荐得分 %1$.1f</string>
+</resources>

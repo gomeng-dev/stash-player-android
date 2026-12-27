@@ -1,0 +1,36 @@
+<resources>
+    <string name="player_v5_playlist">播放清單</string>
+    <string name="player_v5_minimize">迷你</string>
+    <string name="player_v5_mini_label">App 內迷你播放器</string>
+    <string name="player_v5_expand">返回播放頁面</string>
+    <string name="player_v5_close">關閉</string>
+    <string name="player_v5_play">播放</string>
+    <string name="player_v5_pause">暫停</string>
+    <string name="player_v5_next">下一部影片</string>
+    <string name="player_v5_play_next">接下來播放</string>
+    <string name="player_v5_scheduled">接下來播放 · %1$s</string>
+    <string name="player_v5_zoom">放大畫面</string>
+    <string name="player_v5_shrink">縮小畫面</string>
+    <string name="player_v5_reset_zoom">還原縮放</string>
+    <string name="player_v5_undo">復原</string>
+    <string name="player_v5_undo_seek">復原跳轉 · %1$s</string>
+    <string name="player_v5_precision">精細定位 · 1/%1$d</string>
+    <string name="player_v5_drag_hint">向上拖動以精細定位</string>
+    <string name="player_v5_up_next">%1$d 秒後播放下一部影片</string>
+    <string name="player_v5_recommended">推薦 · %1$d 秒後播放</string>
+    <string name="player_v5_now">立即播放</string>
+    <string name="player_v5_cancel">取消</string>
+    <string name="player_v5_favorite">收藏</string>
+    <string name="player_v5_later">稍後觀看</string>
+    <string name="player_v5_queue">佇列</string>
+    <string name="player_v5_save_error">儲存失敗</string>
+    <string name="player_v5_server_delete">從伺服器刪除</string>
+    <string name="player_v5_move_up">上移</string>
+    <string name="player_v5_move_down">下移</string>
+    <string name="player_v5_shuffle">隨機播放</string>
+    <string name="player_v5_retry">重試</string>
+    <string name="player_v5_loading">準備播放</string>
+    <string name="player_v5_load_error">無法載入影片</string>
+    <string name="player_v5_cancel_next">取消自動播放</string>
+    <string name="player_v5_replay">重新播放</string>
+</resources>

@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -19,7 +22,6 @@ import gomeng.dev.stashplayer.core.player.PlayerGestureExclusionBounds
 import gomeng.dev.stashplayer.core.player.PlayerGestureMode
 import gomeng.dev.stashplayer.core.player.PlayerLongPressTimeoutAction
 import gomeng.dev.stashplayer.core.player.PlayerPresentationDragRelease
-import gomeng.dev.stashplayer.core.player.PlayerPresentationDragSession
 import gomeng.dev.stashplayer.core.player.PlayerPresentationDragUpdate
 import gomeng.dev.stashplayer.core.player.PlayerPresentationGestureMode
 import gomeng.dev.stashplayer.core.player.PlayerPresentationGestureStartArea
@@ -64,12 +66,18 @@ fun PlayerGestureLayer(
     onFastPlaybackHoldEnd: () -> Unit,
     previewFrameFor: (Long) -> StashSpriteFrame?,
     modifier: Modifier = Modifier,
+    zoomed: Boolean = false,
+    allowPresentationDrag: Boolean = true,
+    onTransform: ((Float, Offset, Offset) -> Unit)? = null,
     gestureExclusionBounds: PlayerGestureExclusionBounds? = null,
     gesturesSuspendedByModalSurface: Boolean = false,
     presentationMode: PlayerPresentationMode? = null,
     onPresentationDragUpdate: (PlayerPresentationDragUpdate?) -> Unit = {},
     onPresentationDragRelease: (PlayerPresentationDragRelease) -> Unit = {},
 ) {
+    val latestZoomed by rememberUpdatedState(zoomed)
+    val latestAllowPresentationDrag by rememberUpdatedState(allowPresentationDrag)
+    val latestTransform by rememberUpdatedState(onTransform)
     val latestLocked by rememberUpdatedState(locked)
     val latestCurrentPositionMs by rememberUpdatedState(currentPositionMs)
     val latestDurationMs by rememberUpdatedState(durationMs)
@@ -114,6 +122,9 @@ fun PlayerGestureLayer(
                         val firstGesture = awaitTapOrHandleDrag(
                             down = firstDown,
                             isLocked = { latestLocked },
+                            zoomed = latestZoomed,
+                            allowPresentationDrag = latestAllowPresentationDrag,
+                            onTransform = latestTransform,
                             currentPositionMs = { latestCurrentPositionMs },
                             durationMs = { latestDurationMs },
                             onSeekTo = latestOnSeekTo,
@@ -156,6 +167,9 @@ fun PlayerGestureLayer(
                                     val secondGesture = awaitTapOrHandleDrag(
                                         down = secondDown,
                                         isLocked = { latestLocked },
+                                        zoomed = latestZoomed,
+                                        allowPresentationDrag = latestAllowPresentationDrag,
+                                        onTransform = latestTransform,
                                         currentPositionMs = { latestCurrentPositionMs },
                                         durationMs = { latestDurationMs },
                                         onSeekTo = latestOnSeekTo,
@@ -176,7 +190,7 @@ fun PlayerGestureLayer(
                                     )
                                 ) {
                                     is PlayerPointerGestureResult.Tap -> {
-                                        handlePlayerDoubleTap(
+                                        if (latestZoomed && !latestLocked) latestOnToggleOverlay() else handlePlayerDoubleTap(
                                             offset = secondGesture.position,
                                             width = size.width.toFloat(),
                                             locked = latestLocked,
@@ -214,6 +228,9 @@ private sealed class PlayerPointerGestureResult {
 private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
     down: PointerInputChange,
     isLocked: () -> Boolean,
+    zoomed: Boolean,
+    allowPresentationDrag: Boolean,
+    onTransform: ((Float, Offset, Offset) -> Unit)?,
     currentPositionMs: () -> Long,
     durationMs: () -> Long,
     onSeekTo: (Long) -> Unit,
@@ -234,7 +251,7 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
 ): PlayerPointerGestureResult {
     val dragStart = down.position
     var totalDrag = Offset.Zero
-    var presentationSession: PlayerPresentationDragSession? = presentationMode()?.let { mode ->
+    var presentationSession = presentationMode()?.takeIf { allowPresentationDrag && !zoomed }?.let { mode ->
         startPlayerPresentationDragSession(
             currentMode = mode,
             startArea = PlayerPresentationGestureStartArea.PlayerSurface,
@@ -247,12 +264,13 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
     var dragMode = PlayerGestureMode.None
     var seekDragState = PlayerSeekDragState.Idle
     var sideControlLastTargetFraction = 0f
+    var sideControlOriginalFraction = 0f
     var sideControlVelocityYPxPerSecond = 0f
     var sideControlAccelerationYPxPerSecondSquared = 0f
     var movedPastTapSlop = false
     var handledDrag = false
     var fastPlaybackHoldActive = false
-    var longPressArmed = true
+    var longPressArmed = !zoomed
     var latestPointerUptimeMs = down.uptimeMillis
 
     fun finishFastPlaybackHoldIfNeeded() {
@@ -295,6 +313,29 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
                         continue
                     }
                 }
+            }
+
+            if (event.changes.count { it.pressed } >= 2 && onTransform != null && !isLocked()) {
+                finishFastPlaybackHoldIfNeeded()
+                if (seekDragState.active) {
+                    seekDragState = PlayerSeekDragState.Idle
+                    onSeekPreview(null)
+                }
+                if (dragMode == PlayerGestureMode.Brightness) onBrightnessFraction(sideControlOriginalFraction)
+                if (dragMode == PlayerGestureMode.Volume) onVolumeFraction(sideControlOriginalFraction)
+                onHudText(null)
+                presentationSession = null
+                onPresentationDragUpdate(null)
+                var pointers = requireNotNull(event)
+                while (pointers.changes.count { it.pressed } >= 2) {
+                    val center = pointers.calculateCentroid(useCurrent = false)
+                    if (center != Offset.Unspecified) {
+                        onTransform(pointers.calculateZoom(), pointers.calculatePan(), center)
+                    }
+                    pointers.changes.forEach { it.consume() }
+                    pointers = awaitPointerEvent()
+                }
+                return PlayerPointerGestureResult.Handled
             }
 
             val change = event.changes.firstOrNull { it.id == down.id }
@@ -361,6 +402,15 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
                 continue
             }
 
+            if (zoomed && onTransform != null) {
+                if (movedPastTapSlop) {
+                    handledDrag = true
+                    onTransform(1f, dragAmount, change.position)
+                    change.consume()
+                }
+                continue
+            }
+
             val activePresentationSession = presentationSession?.takeIf { it.isPresentationActive }
             if (activePresentationSession != null) {
                 handledDrag = true
@@ -399,10 +449,12 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
                     )
                 } else if (dragMode == PlayerGestureMode.Brightness) {
                     sideControlLastTargetFraction = brightnessFraction()
+                    sideControlOriginalFraction = sideControlLastTargetFraction
                     sideControlVelocityYPxPerSecond = pointerVelocityYPxPerSecond
                     sideControlAccelerationYPxPerSecondSquared = 0f
                 } else if (dragMode == PlayerGestureMode.Volume) {
                     sideControlLastTargetFraction = volumeFraction()
+                    sideControlOriginalFraction = sideControlLastTargetFraction
                     sideControlVelocityYPxPerSecond = pointerVelocityYPxPerSecond
                     sideControlAccelerationYPxPerSecondSquared = 0f
                 }

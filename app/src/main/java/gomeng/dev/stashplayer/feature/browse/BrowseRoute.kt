@@ -1,6 +1,5 @@
 package gomeng.dev.stashplayer.feature.browse
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -135,6 +133,7 @@ fun BrowseRoute(
     isFoldLikeLayout: Boolean,
     onOpenScene: (String, List<SceneCardModel>, Boolean, PlayerPlaybackQueueContinuation?) -> Unit,
     onOpenSettings: () -> Unit,
+    onPlaySelection: ((String, List<SceneCardModel>) -> Unit)? = null,
 ) {
     val sortOptions = remember { defaultStashBrowseSortOptions() }
     val pageSizeOptions = remember { defaultStashDiscoveryPageSizeOptions() }
@@ -393,6 +392,7 @@ fun BrowseRoute(
     )
 
     BrowseContent(
+        onPlaySelection = onPlaySelection ?: { id, scenes -> onOpenScene(id, scenes, false, null) },
         isFoldLikeLayout = isFoldLikeLayout,
         sortOptions = sortOptions,
         pageSizeOptions = pageSizeOptions,
@@ -542,6 +542,7 @@ fun BrowseRoute(
 
 @Composable
 private fun BrowseContent(
+    onPlaySelection: (String, List<SceneCardModel>) -> Unit,
     isFoldLikeLayout: Boolean,
     sortOptions: List<StashBrowseSortOption>,
     pageSizeOptions: List<Int>,
@@ -680,6 +681,7 @@ private fun BrowseContent(
             sortOptionLabel = { it.label },
             onSelectSort = onSelectSort,
             sortDirectionLabel = directionLabel(pageState.sortDirection),
+            sortDirection = pageState.sortDirection,
             onToggleSortDirection = onToggleSortDirection,
             pageSizeValue = stashString(R.string.auto_kr_0414, pageState.pageSize),
             pageSizeOptions = pageSizeOptions,
@@ -704,8 +706,13 @@ private fun BrowseContent(
             onInvertSelection = { selectionState = selectionState.invertVisibleSelection(scenes.map { it.id }) },
             onPlaySelection = {
                 selectionState.toolbarPlaybackRequest(scenes)?.let { request ->
+                    val selectionOnly = selectionState.isActive
                     selectionState = request.nextSelectionState
-                    onOpenScene(request.startSceneId, request.scenes, pageState.videoFilter.randomShuffle)
+                    if (selectionOnly) {
+                        onPlaySelection(request.startSceneId, request.scenes)
+                    } else {
+                        onOpenScene(request.startSceneId, request.scenes, pageState.videoFilter.randomShuffle)
+                    }
                 }
             },
             onDeleteSelection = { deleteConfirmation = deleteConfirmation.request(selectionState.selectedSceneIds) },

@@ -1192,7 +1192,7 @@ data class StashGalleryGlobalImageGridPageState(
         totalCount: Int,
         perPage: Int,
     ): StashGalleryGlobalImageGridPageState = copy(
-        images = this.images + images,
+        images = (this.images + images).distinctBy { it.id },
         nextPage = nextPage + 1,
         hasMore = nextPage * perPage < totalCount,
         isLoading = false,
@@ -1280,7 +1280,7 @@ data class StashGalleryImageGridPageState(
         totalCount: Int,
         perPage: Int,
     ): StashGalleryImageGridPageState = copy(
-        images = this.images + images,
+        images = (this.images + images).distinctBy { it.id },
         nextPage = nextPage + 1,
         hasMore = nextPage * perPage < totalCount,
         isLoading = false,

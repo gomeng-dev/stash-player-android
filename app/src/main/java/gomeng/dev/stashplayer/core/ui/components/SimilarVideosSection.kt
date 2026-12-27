@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Button
@@ -70,6 +71,8 @@ fun SimilarVideosSection(
     errorMessage: String?,
     onPlayScene: (String) -> Unit,
     onAddToQueue: (String) -> Unit,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     recommendationSource: SimilarVideosRecommendationSource = SimilarVideosRecommendationSource.HybridBackend,
@@ -92,6 +95,8 @@ fun SimilarVideosSection(
             state = state,
             onPlayScene = onPlayScene,
             onAddToQueue = onAddToQueue,
+            onPlayNext = onPlayNext,
+            nextSceneId = nextSceneId,
             onRetry = onRetry,
             serverProfile = serverProfile,
         )
@@ -103,6 +108,8 @@ fun SimilarVideosSection(
     state: SimilarVideosSectionUiState,
     onPlayScene: (String) -> Unit,
     onAddToQueue: (String) -> Unit,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     serverProfile: StashServerProfile? = null,
@@ -123,6 +130,8 @@ fun SimilarVideosSection(
             state = state,
             onPlayScene = onPlayScene,
             onAddToQueue = onAddToQueue,
+            onPlayNext = onPlayNext,
+            nextSceneId = nextSceneId,
             modifier = modifier,
             serverProfile = serverProfile,
         )
@@ -224,6 +233,8 @@ private fun SimilarVideosSuccess(
     state: SimilarVideosSectionUiState.Success,
     onPlayScene: (String) -> Unit,
     onAddToQueue: (String) -> Unit,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     modifier: Modifier = Modifier,
     serverProfile: StashServerProfile? = null,
 ) {
@@ -264,6 +275,8 @@ private fun SimilarVideosSuccess(
                         item = item,
                         onPlayScene = onPlayScene,
                         onAddToQueue = onAddToQueue,
+                        onPlayNext = onPlayNext,
+                        nextSceneId = nextSceneId,
                         modifier = Modifier.width(cardPolicy.horizontalRailCardWidthDp.dp),
                         serverProfile = serverProfile,
                     )
@@ -283,6 +296,8 @@ private fun SimilarVideosSuccess(
                         item = item,
                         onPlayScene = onPlayScene,
                         onAddToQueue = onAddToQueue,
+                        onPlayNext = onPlayNext,
+                        nextSceneId = nextSceneId,
                         modifier = Modifier.fillMaxWidth(),
                         serverProfile = serverProfile,
                     )
@@ -297,6 +312,8 @@ fun SimilarSceneCard(
     item: SimilarSceneCardUiModel,
     onPlayScene: (String) -> Unit,
     onAddToQueue: (String) -> Unit,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     modifier: Modifier = Modifier,
     serverProfile: StashServerProfile? = null,
 ) {
@@ -374,6 +391,15 @@ fun SimilarSceneCard(
                         action = item.playAction,
                         onClick = { if (item.playAction.enabled) onPlayScene(item.sceneId) },
                     )
+                    if (onPlayNext != null) {
+                        val name = stashString(R.string.player_v5_play_next)
+                        val available = item.playAction.enabled && item.sceneId != nextSceneId
+                        SimilarSceneActionButton(
+                            icon = Icons.Outlined.SkipNext,
+                            action = SimilarSceneActionUiModel(name, name, enabled = available),
+                            onClick = { if (available) onPlayNext(item.sceneId) },
+                        )
+                    }
                     SimilarSceneActionButton(
                         icon = Icons.AutoMirrored.Outlined.PlaylistPlay,
                         action = item.queueAction,

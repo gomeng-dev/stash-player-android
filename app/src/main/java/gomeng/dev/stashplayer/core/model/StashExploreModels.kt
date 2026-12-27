@@ -88,7 +88,7 @@ data class StashExplorePageState(
         totalCount: Int,
         perPage: Int,
     ): StashExplorePageState = copy(
-        results = results,
+        results = results.distinctBy { it.id },
         nextPage = 2,
         hasMore = perPage < totalCount,
         isLoading = false,
@@ -108,7 +108,7 @@ data class StashExplorePageState(
         totalCount: Int,
         perPage: Int,
     ): StashExplorePageState = copy(
-        results = this.results + results,
+        results = (this.results + results).distinctBy { it.id },
         nextPage = nextPage + 1,
         hasMore = nextPage * perPage < totalCount,
         isLoading = false,

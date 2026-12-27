@@ -29,6 +29,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,10 +68,8 @@ import gomeng.dev.stashplayer.core.player.PlayerPlaylistUiItem
 import gomeng.dev.stashplayer.core.player.closePlayerPlaylistDeleteAction
 import gomeng.dev.stashplayer.core.player.closePlayerPlaylistOverflowMenu
 import gomeng.dev.stashplayer.core.player.openPlayerPlaylistOverflowMenu
-import gomeng.dev.stashplayer.core.player.playerPlaylistDestructiveDeleteLabel
 import gomeng.dev.stashplayer.core.player.playerPlaylistDragHandleContentDescription
 import gomeng.dev.stashplayer.core.player.playerPlaylistCurrentItemScrollIndex
-import gomeng.dev.stashplayer.core.player.playerPlaylistDrawerTitle
 import gomeng.dev.stashplayer.core.player.playerPlaylistMoveDownAccessibilityLabel
 import gomeng.dev.stashplayer.core.player.playerPlaylistMoveUpAccessibilityLabel
 import gomeng.dev.stashplayer.core.player.playerPlaylistOverflowMenuContentDescription
@@ -87,8 +89,6 @@ import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashAlpha
 import gomeng.dev.stashplayer.core.ui.designsystem.StashBottomSheetContainer
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadii
-import gomeng.dev.stashplayer.core.ui.designsystem.StashGhostButton
-import gomeng.dev.stashplayer.core.ui.designsystem.StashSheetHeader
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSheetOptionRow
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSurfaceRole
@@ -111,9 +111,14 @@ fun PlayerPlaylistDrawer(
     onReorderScene: (String, Int) -> Unit = { _, _ -> },
     onRemoveScene: (PlayerPlaylistUiItem) -> Unit = {},
     onRequestDeleteScene: (PlayerPlaylistUiItem) -> Unit = {},
+    onPlayNext: (PlayerPlaylistUiItem) -> Unit,
+    nextSceneId: String?,
+    onShuffle: () -> Unit,
+    notice: @Composable () -> Unit,
+    currentProgress: String,
 ) {
     val currentItemScrollIndex = playerPlaylistCurrentItemScrollIndex(items)
-    val currentSceneId = items.getOrNull(currentItemScrollIndex)?.sceneId
+    val currentSceneId = items.firstOrNull { it.isCurrent }?.sceneId
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = currentItemScrollIndex)
     val rowHeightPx = with(LocalDensity.current) { 72.dp.toPx() }
     var swipeRevealState by remember { mutableStateOf(PlayerPlaylistSwipeRevealState()) }
@@ -127,10 +132,11 @@ fun PlayerPlaylistDrawer(
         rowHeightPx = rowHeightPx,
     )
 
-    LaunchedEffect(currentSceneId, items.size) {
-        listState.scrollToItem(currentItemScrollIndex)
+    LaunchedEffect(currentSceneId, shuffleEnabled) {
+        if (currentSceneId != null) listState.scrollToItem(currentItemScrollIndex)
     }
 
+    val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val overlayTreatment = stashSurfaceTreatment(StashSurfaceRole.ModalOverlay)
     Box(
         modifier = Modifier
@@ -147,30 +153,42 @@ fun PlayerPlaylistDrawer(
                     }
                 },
             ),
-        contentAlignment = Alignment.CenterEnd,
+        contentAlignment = if (landscape) Alignment.CenterEnd else Alignment.BottomCenter,
     ) {
         StashBottomSheetContainer(
             modifier = Modifier
-                .fillMaxHeight()
-                .widthIn(min = 280.dp, max = 360.dp)
+                .fillMaxHeight(if (landscape) 1f else 0.72f)
+                .widthIn(min = 280.dp, max = if (landscape) 384.dp else 540.dp)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .clickable(onClick = {}),
             contentPadding = PaddingValues(StashSpacing.CardPadding),
             fillMaxWidth = false,
         ) {
-            StashSheetHeader(
-                title = playerPlaylistDrawerTitle(items.size, shuffleEnabled),
-                subtitle = stashString(R.string.auto_kr_0466),
-                contentDescription = stashString(R.string.auto_kr_0467),
-            )
-            if (onSave != null) {
-                StashGhostButton(
-                    text = stashString(R.string.saved_queues_save),
-                    onClick = onSave,
-                    enabled = items.isNotEmpty() && !saving,
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val current = items.firstOrNull { it.isCurrent }?.index ?: 0
+                Text(
+                    stashString(R.string.player_v5_playlist) + "  " + (if (current > 0) "$current/" else "") + items.size,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
                 )
+                IconButton(enabled = items.size > 1, onClick = onShuffle) {
+                    Icon(
+                        Icons.Outlined.Shuffle, stashString(R.string.player_v5_shuffle),
+                        tint = if (shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                if (onSave != null) {
+                    IconButton(onClick = onSave, enabled = items.isNotEmpty() && !saving) {
+                        Icon(Icons.Outlined.Save, stashString(R.string.saved_queues_save))
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Outlined.Close, stashString(R.string.player_v5_close))
+                }
             }
+            notice()
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -204,6 +222,9 @@ fun PlayerPlaylistDrawer(
                         onOverflowMenuStateChange = { overflowMenuState = it },
                         onRemoveScene = onRemoveScene,
                         onRequestDeleteScene = onRequestDeleteScene,
+                        canPlayNext = !item.isCurrent && item.sceneId != nextSceneId,
+                        currentProgress = currentProgress,
+                        onPlayNext = onPlayNext,
                     )
                 }
             }
@@ -229,10 +250,13 @@ private fun PlayerPlaylistDrawerItem(
     onReorderScene: (String, Int) -> Unit,
     overflowMenuState: PlayerPlaylistOverflowMenuState,
     onOverflowMenuStateChange: (PlayerPlaylistOverflowMenuState) -> Unit,
+    currentProgress: String,
     onRemoveScene: (PlayerPlaylistUiItem) -> Unit,
     onRequestDeleteScene: (PlayerPlaylistUiItem) -> Unit,
+    canPlayNext: Boolean,
+    onPlayNext: (PlayerPlaylistUiItem) -> Unit,
 ) {
-    val deleteRevealWidth = 88.dp
+    val deleteRevealWidth = 136.dp
     val density = LocalDensity.current
     val deleteRevealWidthPx = with(density) { deleteRevealWidth.toPx() }
     val isDeleteRevealed = swipeRevealState.revealedSceneId == item.sceneId
@@ -283,7 +307,7 @@ private fun PlayerPlaylistDrawerItem(
                     }
                 },
             ) {
-                Text(playerPlaylistDestructiveDeleteLabel())
+                Text(stashString(R.string.player_v5_server_delete), style = MaterialTheme.typography.labelMedium)
             }
         }
         StashSheetOptionRow(
@@ -311,7 +335,8 @@ private fun PlayerPlaylistDrawerItem(
                     )
                 },
             title = playerPlaylistSheetItemTitle(item),
-            subtitle = playerPlaylistSheetItemSubtitle(item, shuffleEnabled),
+            subtitle = if (item.isCurrent) currentProgress
+                else item.durationText?.takeIf { it.isNotBlank() } ?: playerPlaylistSheetItemSubtitle(item, shuffleEnabled),
             leadingLabel = "${item.index}/${item.total}",
             trailingLabel = playerPlaylistSheetItemTrailingLabel(item),
             current = item.isCurrent,
@@ -347,6 +372,10 @@ private fun PlayerPlaylistDrawerItem(
                     item = item,
                     state = overflowMenuState,
                     onStateChange = onOverflowMenuStateChange,
+                    onRequestDeleteScene = onRequestDeleteScene,
+                    onReorderScene = onReorderScene,
+                    canPlayNext = canPlayNext,
+                    onPlayNext = onPlayNext,
                     onRemoveScene = onRemoveScene,
                 )
             },
@@ -359,6 +388,10 @@ private fun PlayerPlaylistOverflowMenu(
     item: PlayerPlaylistUiItem,
     state: PlayerPlaylistOverflowMenuState,
     onStateChange: (PlayerPlaylistOverflowMenuState) -> Unit,
+    onRequestDeleteScene: (PlayerPlaylistUiItem) -> Unit,
+    onReorderScene: (String, Int) -> Unit,
+    canPlayNext: Boolean,
+    onPlayNext: (PlayerPlaylistUiItem) -> Unit,
     onRemoveScene: (PlayerPlaylistUiItem) -> Unit,
 ) {
     Box {
@@ -377,6 +410,30 @@ private fun PlayerPlaylistOverflowMenu(
             onDismissRequest = { onStateChange(closePlayerPlaylistOverflowMenu(state)) },
         ) {
             DropdownMenuItem(
+                text = { Text(stashString(R.string.player_v5_play_next)) },
+                enabled = canPlayNext,
+                onClick = {
+                    onStateChange(closePlayerPlaylistOverflowMenu(state))
+                    onPlayNext(item)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stashString(R.string.player_v5_move_up)) },
+                enabled = item.index > 1,
+                onClick = {
+                    onStateChange(closePlayerPlaylistOverflowMenu(state))
+                    onReorderScene(item.sceneId, item.index - 2)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stashString(R.string.player_v5_move_down)) },
+                enabled = item.index < item.total,
+                onClick = {
+                    onStateChange(closePlayerPlaylistOverflowMenu(state))
+                    onReorderScene(item.sceneId, item.index)
+                },
+            )
+            DropdownMenuItem(
                 text = { Text(playerPlaylistRemoveFromPlaylistLabel()) },
                 onClick = {
                     val result = resolvePlayerPlaylistOverflowRemoveTap(state, item)
@@ -384,6 +441,13 @@ private fun PlayerPlaylistOverflowMenu(
                     if (result.action is PlayerPlaylistRowAction.RemoveFromPlaylist) {
                         onRemoveScene(item)
                     }
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stashString(R.string.player_v5_server_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = {
+                    onStateChange(closePlayerPlaylistOverflowMenu(state))
+                    onRequestDeleteScene(item)
                 },
             )
         }
@@ -466,7 +530,7 @@ private fun PlayerPlaylistDragHandle(
 }
 
 @Composable
-private fun PlayerPlaylistThumbnail(
+internal fun PlayerPlaylistThumbnail(
     thumbnailUrl: String?,
     serverProfile: StashServerProfile?,
     title: String,

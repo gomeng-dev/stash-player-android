@@ -3,25 +3,30 @@ package gomeng.dev.stashplayer.feature.gallery
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -29,9 +34,20 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CropOriginal
+import androidx.compose.material.icons.outlined.FitScreen
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -56,6 +72,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -67,15 +84,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.local.LocalSavedGalleryFilter
 import gomeng.dev.stashplayer.core.local.LocalSavedImageFilter
-import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.local.appliedFilterState
 import gomeng.dev.stashplayer.core.model.ContentScalePolicy
 import gomeng.dev.stashplayer.core.model.GalleryAppreciationModeState
@@ -94,65 +113,59 @@ import gomeng.dev.stashplayer.core.model.StashGalleryBrowseMode
 import gomeng.dev.stashplayer.core.model.StashGalleryDetailModel
 import gomeng.dev.stashplayer.core.model.StashGalleryDisplayMode
 import gomeng.dev.stashplayer.core.model.StashGalleryFilterCategory
-import gomeng.dev.stashplayer.core.model.StashGalleryGlobalImageGridPageState
-import gomeng.dev.stashplayer.core.model.StashGalleryImageGridPageState
 import gomeng.dev.stashplayer.core.model.StashGalleryFilterState
+import gomeng.dev.stashplayer.core.model.StashGalleryGlobalImageGridPageState
 import gomeng.dev.stashplayer.core.model.StashGalleryGridPageState
+import gomeng.dev.stashplayer.core.model.StashGalleryImageGridPageState
+import gomeng.dev.stashplayer.core.model.StashGallerySortOption
 import gomeng.dev.stashplayer.core.model.StashImageFilterCategory
 import gomeng.dev.stashplayer.core.model.StashImageFilterState
-import gomeng.dev.stashplayer.core.model.StashImagePage
-import gomeng.dev.stashplayer.core.model.StashGalleryMediaControl
-import gomeng.dev.stashplayer.core.model.StashGallerySortOption
 import gomeng.dev.stashplayer.core.model.StashSelectedEntity
 import gomeng.dev.stashplayer.core.model.StashSortDirection
+import gomeng.dev.stashplayer.core.model.clearStashGalleryFilterCategory
+import gomeng.dev.stashplayer.core.model.clearStashImageFilterCategory
 import gomeng.dev.stashplayer.core.model.defaultStashDiscoveryPageSizeOptions
 import gomeng.dev.stashplayer.core.model.galleryFileInfoLabels
 import gomeng.dev.stashplayer.core.model.galleryImageLinkedGalleryLabels
 import gomeng.dev.stashplayer.core.model.galleryImageMetadataLabels
 import gomeng.dev.stashplayer.core.model.galleryImagePerformerLabels
+import gomeng.dev.stashplayer.core.model.galleryMetadataLabels
 import gomeng.dev.stashplayer.core.model.galleryPhotoDetailRows
 import gomeng.dev.stashplayer.core.model.galleryPhotoPageChangeHudBottomPaddingDp
 import gomeng.dev.stashplayer.core.model.galleryPhotoViewerChromePolicy
 import gomeng.dev.stashplayer.core.model.galleryPhotoViewerOCounterToolbarActions
-import gomeng.dev.stashplayer.core.model.galleryMetadataLabels
-import gomeng.dev.stashplayer.core.model.galleryPhotoViewerPagePolicy
 import gomeng.dev.stashplayer.core.model.galleryPhotoViewerPagerSwipeEnabled
-import gomeng.dev.stashplayer.core.model.galleryPhotoViewerPreloadImageUrls
 import gomeng.dev.stashplayer.core.model.galleryPhotoZoomOnDoubleTap
 import gomeng.dev.stashplayer.core.model.galleryPhotoZoomShouldHandleTransform
 import gomeng.dev.stashplayer.core.model.galleryPhotoZoomTransform
 import gomeng.dev.stashplayer.core.model.galleryPreviewSnippet
+import gomeng.dev.stashplayer.core.model.galleryRatingLabel
 import gomeng.dev.stashplayer.core.model.galleryRelationshipChipLabels
+import gomeng.dev.stashplayer.core.model.normalizeStashDiscoveryQuery
+import gomeng.dev.stashplayer.core.model.normalizedGalleryEntities
 import gomeng.dev.stashplayer.core.model.optimisticGalleryImageOCounter
-import gomeng.dev.stashplayer.core.model.resolveGalleryPhotoLinkedGalleryNavigation
+import gomeng.dev.stashplayer.core.model.quickSavedGalleryFilterName
+import gomeng.dev.stashplayer.core.model.quickSavedImageFilterName
 import gomeng.dev.stashplayer.core.model.resolveGalleryPhotoSlideshowAction
 import gomeng.dev.stashplayer.core.model.resolveGalleryPhotoTapAction
 import gomeng.dev.stashplayer.core.model.shouldAutoHideGalleryPhotoChrome
-import gomeng.dev.stashplayer.core.model.shouldRevealGalleryPhotoChromeAfterTap
-import gomeng.dev.stashplayer.core.model.shouldStartGalleryImageMutation
-import gomeng.dev.stashplayer.core.model.toContentScalePolicy
-import gomeng.dev.stashplayer.core.model.toggleGalleryPhotoDisplayMode
-import gomeng.dev.stashplayer.core.model.shouldShowGalleryPhotoPageChangeHud
-import gomeng.dev.stashplayer.core.model.targetImageIndex
-import gomeng.dev.stashplayer.core.model.quickSavedGalleryFilterName
-import gomeng.dev.stashplayer.core.model.quickSavedImageFilterName
 import gomeng.dev.stashplayer.core.model.shouldPromoteRecentGalleryFilterAfterChange
 import gomeng.dev.stashplayer.core.model.shouldPromoteRecentImageFilterAfterChange
-import gomeng.dev.stashplayer.core.model.clearStashGalleryFilterCategory
-import gomeng.dev.stashplayer.core.model.clearStashImageFilterCategory
-import gomeng.dev.stashplayer.core.model.normalizeStashDiscoveryQuery
-import gomeng.dev.stashplayer.core.model.normalizedGalleryEntities
-import gomeng.dev.stashplayer.core.model.stashGalleryGridLayoutPolicy
-import gomeng.dev.stashplayer.core.model.stashGalleryMediaToolbarPolicy
-import gomeng.dev.stashplayer.core.model.stashGallerySortOptions
-import gomeng.dev.stashplayer.core.model.stashGalleryTopLevelHeaderPolicy
+import gomeng.dev.stashplayer.core.model.shouldRevealGalleryPhotoChromeAfterTap
+import gomeng.dev.stashplayer.core.model.shouldShowGalleryPhotoPageChangeHud
+import gomeng.dev.stashplayer.core.model.shouldStartGalleryImageMutation
 import gomeng.dev.stashplayer.core.model.stashGalleryDisplayModes
+import gomeng.dev.stashplayer.core.model.stashGalleryGridLayoutPolicy
 import gomeng.dev.stashplayer.core.model.stashGalleryImageDisplayModes
 import gomeng.dev.stashplayer.core.model.stashGalleryImageGridColumnCount
 import gomeng.dev.stashplayer.core.model.stashGalleryImageGridLayoutPolicy
-import gomeng.dev.stashplayer.core.model.stashGalleryImageGridThumbnailHeightDp
+import gomeng.dev.stashplayer.core.model.stashGallerySortOptions
+import gomeng.dev.stashplayer.core.model.stashGalleryTopLevelHeaderPolicy
 import gomeng.dev.stashplayer.core.model.stashImageSortOptions
 import gomeng.dev.stashplayer.core.model.switchStashGalleryBrowseMode
+import gomeng.dev.stashplayer.core.model.targetImageIndex
+import gomeng.dev.stashplayer.core.model.toContentScalePolicy
+import gomeng.dev.stashplayer.core.model.toggleGalleryPhotoDisplayMode
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
@@ -163,9 +176,12 @@ import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportUiState
 import gomeng.dev.stashplayer.core.player.PlayerRatingState
 import gomeng.dev.stashplayer.core.player.buildImageViewerTransportButtonVisualStyles
 import gomeng.dev.stashplayer.core.ui.components.StashEntityFilterSheet
+import gomeng.dev.stashplayer.core.ui.components.StashFastScrollRail
 import gomeng.dev.stashplayer.core.ui.components.StashGallerySavedFilterSheet
+import gomeng.dev.stashplayer.core.ui.components.StashGridDensity
 import gomeng.dev.stashplayer.core.ui.components.StashImageSavedFilterSheet
 import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
+import gomeng.dev.stashplayer.core.ui.components.stashGridPinch
 import gomeng.dev.stashplayer.core.ui.designsystem.StashEmptyState
 import gomeng.dev.stashplayer.core.ui.designsystem.StashEmptyStateModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashErrorState
@@ -182,10 +198,13 @@ import gomeng.dev.stashplayer.core.ui.discovery.StashGalleryToolbar
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import gomeng.dev.stashplayer.feature.player.PlayerOverlayTransportControls
 import gomeng.dev.stashplayer.feature.player.PlayerRatingControls
+import java.io.IOException
+import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 private const val GALLERY_GRID_DEFAULT_PAGE_SIZE = 24
 private const val GALLERY_IMAGE_GRID_DEFAULT_PAGE_SIZE = 60
@@ -324,7 +343,6 @@ internal data class GalleryRouteResetLoadKey(
     val query: String,
     val sortOption: Any,
     val sortDirection: Any,
-    val displayMode: StashGalleryDisplayMode?,
     val filterIdentity: Any,
     val randomSeed: Int?,
     val pageSize: Int,
@@ -339,6 +357,7 @@ internal data class GalleryDetailRouteResetLoadKey(
 )
 
 internal class GalleryRouteStateViewModel : ViewModel() {
+    var photoSource by mutableStateOf<GalleryPhotoSource?>(null)
     var galleryInputText by mutableStateOf("")
     var imageInputText by mutableStateOf("")
     var browseMode by mutableStateOf(StashGalleryBrowseMode.Galleries)
@@ -373,6 +392,7 @@ internal class GalleryRouteStateViewModel : ViewModel() {
 }
 
 internal class GalleryDetailRouteStateViewModel : ViewModel() {
+    var photoSource by mutableStateOf<GalleryPhotoSource?>(null)
     private var activeGalleryId: String? = null
     var reloadToken by mutableLongStateOf(0L)
     var requestSerial by mutableLongStateOf(0L)
@@ -390,6 +410,7 @@ internal class GalleryDetailRouteStateViewModel : ViewModel() {
     fun ensureGallery(galleryId: String) {
         if (activeGalleryId == galleryId) return
         activeGalleryId = galleryId
+        photoSource = null
         reloadToken = 0L
         requestSerial += 1L
         detailGridFirstVisibleItemIndex = 0
@@ -409,7 +430,7 @@ internal class GalleryDetailRouteStateViewModel : ViewModel() {
 fun GalleryRoute(
     isFoldLikeLayout: Boolean,
     onOpenGallery: (String) -> Unit,
-    onOpenPhoto: (Int, List<GalleryImageModel>) -> Unit,
+    onOpenPhoto: (GalleryPhotoSession) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -424,6 +445,9 @@ fun GalleryRoute(
     val galleryToolbarPreferences by settingsRepository.galleryToolbarPreferences.collectAsState(initial = null)
     val imageToolbarPreferences by settingsRepository.imageToolbarPreferences.collectAsState(initial = null)
     val persistedGalleryBrowseMode by settingsRepository.galleryBrowseMode.collectAsState(initial = null)
+    val recentSearchTerms by remember(localLibraryRepository) {
+        localLibraryRepository.recentSearchTerms.catch { if (it is IOException) emit(emptyList()) else throw it }
+    }.collectAsState(initial = emptyList())
     val savedGalleryFilters by localLibraryRepository.savedGalleryFilters.collectAsState(initial = emptyList())
     val recentGalleryFilters by localLibraryRepository.recentGalleryFilters.collectAsState(initial = emptyList())
     val savedImageFilters by localLibraryRepository.savedImageFilters.collectAsState(initial = emptyList())
@@ -447,6 +471,8 @@ fun GalleryRoute(
     var entityOptions by routeState::entityOptions
     var entityDraft by routeState::entityDraft
     var entityOptionsLoading by routeState::entityOptionsLoading
+    var failedLookup by remember(profile, activeEntityFilter, activeImageEntityFilter) { mutableStateOf(false) }
+    var retryLookup by remember { mutableLongStateOf(0L) }
     var showSavedFilterSheet by routeState::showSavedFilterSheet
     var showSavedImageFilterSheet by routeState::showSavedImageFilterSheet
     var savedGalleryFilterName by routeState::savedGalleryFilterName
@@ -461,6 +487,12 @@ fun GalleryRoute(
     }
 
     fun selectBrowseMode(targetMode: StashGalleryBrowseMode, persistSelection: Boolean = true) {
+        if (targetMode != browseMode) {
+            // An unfinished request from the hidden tab cannot replace a later search.
+            requestSerial += 1L
+            imageRequestSerial += 1L
+            routeState.clearTransientLoading()
+        }
         val result = switchStashGalleryBrowseMode(
             currentMode = browseMode,
             targetMode = targetMode,
@@ -641,7 +673,6 @@ fun GalleryRoute(
         val activeQuery = imagePageState.query
         val activePageSize = imagePageState.pageSize
         val activeSortOption = imagePageState.sortOption
-        val activeDisplayMode = imagePageState.displayMode
         val activeSort = imagePageState.serverSort
         val activeDirection = imagePageState.serverDirection
         val activeSortDirection = imagePageState.sortDirection
@@ -660,16 +691,19 @@ fun GalleryRoute(
         } else {
             imagePageState.loading()
         }
+        val source = routeState.photoSource?.takeUnless { reset } ?: GalleryPhotoSource(activePageSize) { number ->
+            StashGraphQlClient(activeProfile).findImagesPage(
+                perPage = activePageSize,
+                page = number,
+                query = activeQuery.ifBlank { null },
+                sort = activeSort,
+                direction = activeDirection,
+                imageFilter = activeImageFilter,
+            )
+        }.also { routeState.photoSource = it }
         scope.launch {
             runCatching {
-                StashGraphQlClient(activeProfile).findImagesPage(
-                    perPage = activePageSize,
-                    page = page,
-                    query = activeQuery.ifBlank { null },
-                    sort = activeSort,
-                    direction = activeDirection,
-                    imageFilter = activeImageFilter,
-                )
+                source.load(page)
             }.onSuccess { result ->
                 if (
                     imageRequestSerial != requestId ||
@@ -677,7 +711,6 @@ fun GalleryRoute(
                     imagePageState.query != activeQuery ||
                     imagePageState.pageSize != activePageSize ||
                     imagePageState.sortOption != activeSortOption ||
-                    imagePageState.displayMode != activeDisplayMode ||
                     imagePageState.sortDirection != activeSortDirection ||
                     imagePageState.serverSort != activeSort ||
                     imagePageState.serverDirection != activeDirection ||
@@ -686,11 +719,7 @@ fun GalleryRoute(
                 ) {
                     return@onSuccess
                 }
-                imagePageState = if (page == 1) {
-                    imagePageState.withFirstPage(result.images, result.totalCount, activePageSize)
-                } else {
-                    imagePageState.withNextPage(result.images, result.totalCount, activePageSize)
-                }
+                imagePageState = imagePageState.withWindow(result)
             }.onFailure { throwable ->
                 if (
                     imageRequestSerial != requestId ||
@@ -698,7 +727,6 @@ fun GalleryRoute(
                     imagePageState.query != activeQuery ||
                     imagePageState.pageSize != activePageSize ||
                     imagePageState.sortOption != activeSortOption ||
-                    imagePageState.displayMode != activeDisplayMode ||
                     imagePageState.sortDirection != activeSortDirection ||
                     imagePageState.serverSort != activeSort ||
                     imagePageState.serverDirection != activeDirection ||
@@ -714,23 +742,33 @@ fun GalleryRoute(
         }
     }
 
-    LaunchedEffect(galleryInputText) {
-        delay(GALLERY_SEARCH_DEBOUNCE_MS)
-        val normalizedQuery = normalizeStashDiscoveryQuery(galleryInputText)
-        if (normalizedQuery != pageState.query) {
-            requestSerial += 1L
-            gallerySelectionState = gallerySelectionState.clear()
-            pageState = pageState.withQuery(normalizedQuery)
+    val imageWindow = routeState.photoSource?.window
+    LaunchedEffect(imageWindow) {
+        if (browseMode == StashGalleryBrowseMode.Images && imageWindow != null &&
+            !imagePageState.isLoading && imagePageState.totalCount != null
+        ) {
+            imagePageState = imagePageState.withWindow(imageWindow)
         }
     }
 
-    LaunchedEffect(imageInputText) {
-        delay(GALLERY_SEARCH_DEBOUNCE_MS)
-        val normalizedQuery = normalizeStashDiscoveryQuery(imageInputText)
-        if (normalizedQuery != imagePageState.query) {
-            imageRequestSerial += 1L
-            imagePageState = imagePageState.withQuery(normalizedQuery)
+    fun search(text: String) {
+        val query = normalizeStashDiscoveryQuery(text)
+        if (browseMode == StashGalleryBrowseMode.Images) {
+            if (query != imagePageState.query) {
+                imageRequestSerial += 1L
+                imagePageState = imagePageState.withQuery(query)
+            }
+        } else if (query != pageState.query) {
+            requestSerial += 1L
+            gallerySelectionState = gallerySelectionState.clear()
+            pageState = pageState.withQuery(query)
         }
+    }
+
+    val searchInput = if (browseMode == StashGalleryBrowseMode.Images) imageInputText else galleryInputText
+    LaunchedEffect(browseMode, searchInput) {
+        delay(GALLERY_SEARCH_DEBOUNCE_MS)
+        search(searchInput)
     }
 
     LaunchedEffect(visibleGalleryIds) {
@@ -786,7 +824,6 @@ fun GalleryRoute(
                 query = pageState.query,
                 sortOption = pageState.sortOption,
                 sortDirection = pageState.sortDirection,
-                displayMode = null,
                 filterIdentity = pageState.galleryFilter,
                 randomSeed = pageState.randomSeed,
                 pageSize = pageState.pageSize,
@@ -799,7 +836,7 @@ fun GalleryRoute(
         }
     }
 
-    LaunchedEffect(profile, browseMode, galleryBrowseModeRestored, imageToolbarPreferencesRestored, imagePageState.query, imagePageState.sortOption, imagePageState.sortDirection, imagePageState.displayMode, imagePageState.imageFilter.identityKey, imagePageState.randomSeed, imagePageState.pageSize, imageReloadToken) {
+    LaunchedEffect(profile, browseMode, galleryBrowseModeRestored, imageToolbarPreferencesRestored, imagePageState.query, imagePageState.sortOption, imagePageState.sortDirection, imagePageState.imageFilter.identityKey, imagePageState.randomSeed, imagePageState.pageSize, imageReloadToken) {
         if (profile == null) {
             imagePageState = imagePageState.copy(
                 images = emptyList(),
@@ -818,7 +855,6 @@ fun GalleryRoute(
                 query = imagePageState.query,
                 sortOption = imagePageState.sortOption,
                 sortDirection = imagePageState.sortDirection,
-                displayMode = imagePageState.displayMode,
                 filterIdentity = imagePageState.imageFilter.identityKey,
                 randomSeed = imagePageState.randomSeed,
                 pageSize = imagePageState.pageSize,
@@ -831,7 +867,7 @@ fun GalleryRoute(
         }
     }
 
-    LaunchedEffect(profile, activeEntityFilter, entitySearchQuery) {
+    LaunchedEffect(profile, activeEntityFilter, entitySearchQuery, retryLookup) {
         val kind = activeEntityFilter ?: return@LaunchedEffect
         val activeProfile = profile ?: return@LaunchedEffect
         val activeQuery = entitySearchQuery
@@ -867,7 +903,9 @@ fun GalleryRoute(
                 entityOptions = (entityDraft + options).normalizedGalleryEntities()
             }
         }.onFailure {
+            if (it is CancellationException) throw it
             if (profile == activeProfile && activeEntityFilter == kind && entitySearchQuery == activeQuery) {
+                failedLookup = true
                 entityOptions = entityDraft.normalizedGalleryEntities()
             }
         }
@@ -876,7 +914,7 @@ fun GalleryRoute(
         }
     }
 
-    LaunchedEffect(profile, activeImageEntityFilter, entitySearchQuery) {
+    LaunchedEffect(profile, activeImageEntityFilter, entitySearchQuery, retryLookup) {
         val kind = activeImageEntityFilter ?: return@LaunchedEffect
         val activeProfile = profile ?: return@LaunchedEffect
         val activeQuery = entitySearchQuery
@@ -912,7 +950,9 @@ fun GalleryRoute(
                 entityOptions = (entityDraft + options).normalizedGalleryEntities()
             }
         }.onFailure {
+            if (it is CancellationException) throw it
             if (profile == activeProfile && activeImageEntityFilter == kind && entitySearchQuery == activeQuery) {
+                failedLookup = true
                 entityOptions = entityDraft.normalizedGalleryEntities()
             }
         }
@@ -938,7 +978,19 @@ fun GalleryRoute(
         isFoldLikeLayout = isFoldLikeLayout,
         browseMode = browseMode,
         onSelectBrowseMode = { mode -> selectBrowseMode(mode) },
-        inputText = if (browseMode == StashGalleryBrowseMode.Images) imageInputText else galleryInputText,
+        inputText = searchInput,
+        recentSearches = recentSearchTerms.map { it.query },
+        onSubmitSearch = { text ->
+            if (browseMode == StashGalleryBrowseMode.Images) imageInputText = text else galleryInputText = text
+            search(text)
+            if (text.isNotBlank() && profile != null) scope.launch {
+                try {
+                    localLibraryRepository.recordSearchTerm(text)
+                } catch (_: IOException) {
+                    // Search remains available even if the recent terms cannot be saved.
+                }
+            }
+        },
         onInputTextChange = { text ->
             if (browseMode == StashGalleryBrowseMode.Images) {
                 imageInputText = text
@@ -994,7 +1046,14 @@ fun GalleryRoute(
                 onOpenGallery(gallery.id)
             }
         },
-        onOpenImage = { index, images -> onOpenPhoto(index, images) },
+        onOpenImage = { index ->
+            val source = routeState.photoSource
+            if (profile != null && source != null && source.window[index] != null) {
+                onOpenPhoto(GalleryPhotoSession(source, profile, index) {
+                    routeState.photoSource === source && routeState.browseMode == StashGalleryBrowseMode.Images
+                })
+            }
+        },
         onLongPressGallery = { gallery ->
             gallerySelectionState = gallerySelectionState.selectFromLongPress(gallery.id)
         },
@@ -1137,6 +1196,23 @@ fun GalleryRoute(
         )
     }
 
+    if (failedLookup) {
+        AlertDialog(
+            onDismissRequest = { failedLookup = false },
+            title = { Text(stringResource(R.string.gallery_v5_filter_error)) },
+            confirmButton = {
+                TextButton(onClick = { failedLookup = false; retryLookup++ }) {
+                    Text(stringResource(R.string.gallery_v5_retry))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { failedLookup = false }) {
+                    Text(stringResource(R.string.gallery_photo_viewer_close_action))
+                }
+            },
+        )
+    }
+
     if (showSavedFilterSheet) {
         StashGallerySavedFilterSheet(
             savedFilters = savedGalleryFilters,
@@ -1175,7 +1251,7 @@ fun GalleryDetailRoute(
     galleryId: String,
     isFoldLikeLayout: Boolean,
     onNavigateBack: () -> Unit,
-    onOpenPhoto: (String, Int, List<GalleryImageModel>) -> Unit,
+    onOpenPhoto: (GalleryPhotoSession) -> Unit,
     onOpenScene: (String) -> Unit,
     onOpenGallery: (String) -> Unit,
     onOpenSettings: () -> Unit,
@@ -1213,33 +1289,24 @@ fun GalleryDetailRoute(
         } else {
             pageState.loading()
         }
+        val source = routeState.photoSource?.takeUnless { reset } ?: GalleryPhotoSource(activePageSize) { number ->
+            StashGraphQlClient(activeProfile).findGalleryImagesPage(
+                galleryId = galleryId,
+                perPage = activePageSize,
+                page = number,
+                sort = "title",
+                direction = StashSortDirection.Asc,
+            )
+        }.also { routeState.photoSource = it }
         scope.launch {
             runCatching {
-                val client = StashGraphQlClient(activeProfile)
-                val detail = if (page == 1) client.findGalleryDetail(galleryId) else pageState.galleryDetail
-                val imagesPage = client.findGalleryImagesPage(
-                    galleryId = galleryId,
-                    perPage = activePageSize,
-                    page = page,
-                    sort = "title",
-                    direction = StashSortDirection.Asc,
-                )
-                detail to imagesPage
+                val detail = if (page == 1) StashGraphQlClient(activeProfile).findGalleryDetail(galleryId) else pageState.galleryDetail
+                detail to source.load(page)
             }.onSuccess { (detail, result) ->
                 if (requestSerial != requestId || profile != activeProfile) {
                     return@onSuccess
                 }
-                pageState = if (page == 1) {
-                    StashGalleryImageGridPageState.initial(galleryId)
-                        .copy(
-                            pageSize = activePageSize,
-                            gallery = detail?.gallery ?: pageState.gallery,
-                            galleryDetail = detail,
-                        )
-                        .withFirstPage(result.images, result.totalCount, activePageSize)
-                } else {
-                    pageState.withGalleryDetail(detail).withNextPage(result.images, result.totalCount, activePageSize)
-                }
+                pageState = pageState.withGalleryDetail(detail).withWindow(result)
             }.onFailure { throwable ->
                 if (requestSerial != requestId || profile != activeProfile) {
                     return@onFailure
@@ -1270,6 +1337,13 @@ fun GalleryDetailRoute(
         }
     }
 
+    val detailWindow = routeState.photoSource?.window
+    LaunchedEffect(detailWindow) {
+        if (detailWindow != null && !pageState.isLoading && pageState.totalCount != null) {
+            pageState = pageState.withWindow(detailWindow)
+        }
+    }
+
     GalleryDetailContent(
         galleryId = galleryId,
         isFoldLikeLayout = isFoldLikeLayout,
@@ -1292,7 +1366,14 @@ fun GalleryDetailRoute(
                 loadPage(pageState.nextPage)
             }
         },
-        onOpenPhoto = onOpenPhoto,
+        onOpenPhoto = { index ->
+            val source = routeState.photoSource
+            if (source != null && profile != null && index in 0 until source.window.total) {
+                onOpenPhoto(GalleryPhotoSession(source, profile, index, galleryId) {
+                    routeState.photoSource === source
+                })
+            }
+        },
         onOpenScene = onOpenScene,
         onOpenGallery = onOpenGallery,
         onOpenSettings = onOpenSettings,
@@ -1302,8 +1383,7 @@ fun GalleryDetailRoute(
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 fun GalleryPhotoViewerOverlay(
-    images: List<GalleryImageModel>,
-    initialIndex: Int,
+    session: GalleryPhotoSession,
     serverProfile: StashServerProfile?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1312,17 +1392,24 @@ fun GalleryPhotoViewerOverlay(
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
     val persistedGalleryPhotoDisplayMode by settingsRepository.galleryPhotoDisplayMode.collectAsState(initial = null)
-    var viewerImages by remember(images) { mutableStateOf(images) }
-    val safeInitialIndex = remember(viewerImages, initialIndex) {
-        galleryPhotoViewerPagePolicy(
-            images = viewerImages,
-            requestedIndex = initialIndex,
-            chromeVisible = true,
-        ).currentIndex
+    if (serverProfile == null || serverProfile != session.profile || !session.isCurrent()) {
+        LaunchedEffect(session) { onDismiss() }
+        return
     }
-    val pagerState = rememberPagerState(initialPage = safeInitialIndex) { viewerImages.size }
+    val window = session.source.window
+    val pagerState = rememberPagerState(initialPage = session.initialIndex) { window.total }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val resumed = lifecycleState == Lifecycle.State.RESUMED
+    val dragging by pagerState.interactionSource.collectIsDraggedAsState()
+    val (interval, setInterval) = galleryPreference("slideshow_seconds", 3, slideIntervals)
+    var linkedAlbumsOpen by remember { mutableStateOf(false) }
+    var failedPage by remember { mutableStateOf<Int?>(null) }
+    var refreshingImageId by remember { mutableStateOf<String?>(null) }
+    val decoded = remember(session) { mutableStateMapOf<String, Boolean>() }
+    val retries = remember(session) { mutableStateMapOf<String, Int>() }
+    var lastPhoto by remember { mutableStateOf<GalleryImageModel?>(null) }
     val scope = rememberCoroutineScope()
-    val client = remember(serverProfile) { serverProfile?.let(::StashGraphQlClient) }
+    val client = remember(serverProfile) { StashGraphQlClient(serverProfile) }
     var chromeVisible by remember { mutableStateOf(true) }
     var detailsDialogOpen by remember { mutableStateOf(false) }
     var appreciationModeEnabled by remember { mutableStateOf(false) }
@@ -1335,22 +1422,25 @@ fun GalleryPhotoViewerOverlay(
     var transientHudVisible by remember { mutableStateOf(false) }
     var suppressNextPageChangeHud by remember { mutableStateOf(false) }
     var chromeIdleGeneration by remember { mutableLongStateOf(0L) }
-    var ratingSaveRequestId by remember { mutableLongStateOf(0L) }
-    var ratingStates by remember(images) { mutableStateOf<Map<String, PlayerRatingState>>(emptyMap()) }
-    var oCounterUpdatingImageId by remember { mutableStateOf<String?>(null) }
+    var ratingStates by remember(session) { mutableStateOf<Map<String, PlayerRatingState>>(emptyMap()) }
+    var pendingCounter by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var viewerViewportSize by remember { mutableStateOf(IntSize.Zero) }
-    val zoomStates = remember(viewerImages) { mutableStateMapOf<String, GalleryPhotoZoomState>() }
-    val activeImageId = viewerImages.getOrNull(pagerState.currentPage)?.id
+    val zoomStates = remember(session) { mutableStateMapOf<String, GalleryPhotoZoomState>() }
+    val activeImageId = window[pagerState.currentPage]?.id
     val activeZoomState = activeImageId?.let { zoomStates[it] } ?: GalleryPhotoZoomState()
     val pagerSwipeEnabled = galleryPhotoViewerPagerSwipeEnabled(activeZoomState)
-    val policy = galleryPhotoViewerPagePolicy(
-        images = viewerImages,
-        requestedIndex = pagerState.currentPage,
-        chromeVisible = chromeVisible,
-    )
+    val policy = window.pagePolicy(pagerState.currentPage, chromeVisible)
     val activeImage = policy.image
+    val activeLinks = remember(activeImage) {
+        activeImage?.linkedGalleries.orEmpty().filter { it.id.isNotBlank() }.distinctBy { it.id }
+    }
+    val neededPage = window.requestAt(policy.currentIndex)
+    val pageError = failedPage != null && neededPage == failedPage
+    val imageError = activeImage != null && (activeImage.bestViewerImageUrl.isNullOrBlank() || decoded[activeImage.id] == false)
+    val imageReady = activeImage != null && decoded[activeImage.id] == true
+    val refreshing = activeImage != null && activeImage.id == refreshingImageId
     val activeRatingState = activeImage?.let { image -> ratingStates[image.id] ?: PlayerRatingState(image.rating100) }
-    val activeOCounter = activeImage?.oCounter ?: 0
+    val activeOCounter = pendingCounter?.takeIf { it.first == activeImageId }?.second ?: activeImage?.oCounter ?: 0
     val photoContentScale = when (photoDisplayMode.toContentScalePolicy()) {
         ContentScalePolicy.Fit -> ContentScale.Fit
         ContentScalePolicy.None -> ContentScale.None
@@ -1359,7 +1449,7 @@ fun GalleryPhotoViewerOverlay(
         enabled = appreciationModeEnabled,
         tapNavigationEnabled = tapNavigationEnabled,
         chromeVisible = chromeVisible,
-        modalOpen = detailsDialogOpen,
+        modalOpen = detailsDialogOpen || linkedAlbumsOpen || bottomToolsExpanded || pageError || imageError,
     )
     val viewerChromePolicy = galleryPhotoViewerChromePolicy(appreciationState)
     val firstImageFeedback = stringResource(R.string.gallery_photo_viewer_first_image_feedback)
@@ -1384,9 +1474,37 @@ fun GalleryPhotoViewerOverlay(
     }
 
     fun updateViewerImage(imageId: String, transform: (GalleryImageModel) -> GalleryImageModel) {
-        viewerImages = viewerImages.map { image ->
-            if (image.id == imageId) transform(image) else image
+        session.source.update(imageId, transform)
+    }
+
+    fun openLinkedGallery(id: String) {
+        slideshowPlaying = false
+        linkedAlbumsOpen = false
+        if (id == session.galleryId) onDismiss() else onOpenLinkedGallery(id)
+    }
+
+    LaunchedEffect(session, neededPage, failedPage, resumed) {
+        if (!resumed || neededPage == null || failedPage == neededPage) return@LaunchedEffect
+        try {
+            session.source.load(neededPage)
+            failedPage = null
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            failedPage = neededPage
         }
+    }
+
+    LaunchedEffect(pageError, imageError, resumed, dragging) {
+        if (pageError || imageError || !resumed || dragging) slideshowPlaying = false
+        if (pageError || imageError) {
+            bottomToolsExpanded = false
+            refreshChrome()
+        }
+    }
+
+    LaunchedEffect(imageReady, activeImage, pagerState.settledPage) {
+        if (imageReady && pagerState.settledPage == policy.currentIndex) lastPhoto = activeImage
     }
 
     fun pauseSlideshowForManualNavigation() {
@@ -1404,68 +1522,65 @@ fun GalleryPhotoViewerOverlay(
     fun selectImageRatingStep(ratingStep: Int) {
         val image = activeImage ?: return
         val currentState = activeRatingState ?: PlayerRatingState(image.rating100)
-        if (image.id.isBlank()) return
-        if (ratingStep == currentState.ratingStep && !currentState.isUpdating) return
-        val requestId = ratingSaveRequestId + 1L
-        ratingSaveRequestId = requestId
-        val optimisticState = currentState.optimisticallySelectRatingStep(ratingStep)
-        ratingStates = ratingStates + (image.id to optimisticState)
-        updateViewerImage(image.id) { it.copy(rating100 = optimisticState.rating100) }
+        if (image.id.isBlank() || currentState.isUpdating || ratingStep == currentState.ratingStep) return
+        val optimistic = currentState.optimisticallySelectRatingStep(ratingStep)
+        ratingStates = ratingStates + (image.id to optimistic)
         refreshChrome()
         scope.launch {
-            val saved = client?.let { runCatching { it.updateImageRating(image.id, optimisticState.rating100) } }
-            if (ratingSaveRequestId == requestId) {
-                saved
-                    ?.onSuccess { ok ->
-                        ratingStates = ratingStates + (image.id to if (ok) optimisticState.completeUpdate() else optimisticState.failUpdate(stashString(R.string.gallery_photo_viewer_rating_save_failed)))
-                    }
-                    ?.onFailure { throwable ->
-                        ratingStates = ratingStates + (image.id to optimisticState.failUpdate(
-                            redactStashCredentialText(throwable.message ?: throwable::class.simpleName),
-                        ))
-                        updateViewerImage(image.id) { it.copy(rating100 = currentState.rating100) }
-                    }
-                    ?: run {
-                        ratingStates = ratingStates + (image.id to optimisticState.failUpdate(stashString(R.string.gallery_photo_viewer_server_missing)))
-                        updateViewerImage(image.id) { it.copy(rating100 = currentState.rating100) }
-                    }
+            val result = try {
+                if (client.updateImageRating(image.id, optimistic.rating100)) {
+                    updateViewerImage(image.id) { it.copy(rating100 = optimistic.rating100) }
+                    optimistic.completeUpdate()
+                } else {
+                    optimistic.failUpdate(stashString(R.string.gallery_photo_viewer_rating_save_failed))
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                optimistic.failUpdate(stashString(R.string.gallery_photo_viewer_rating_save_failed))
             }
+            ratingStates = ratingStates + (image.id to result)
         }
     }
 
     fun mutateImageOCounter(action: GalleryImageOCounterAction) {
         val image = activeImage ?: return
-        if (!shouldStartGalleryImageMutation(inFlight = oCounterUpdatingImageId != null, imageId = image.id)) return
-        val previousCount = image.oCounter
-        val optimisticCount = optimisticGalleryImageOCounter(previousCount, action)
-        oCounterUpdatingImageId = image.id
-        updateViewerImage(image.id) { it.copy(oCounter = optimisticCount) }
+        if (!shouldStartGalleryImageMutation(inFlight = pendingCounter != null, imageId = image.id)) return
+        pendingCounter = image.id to optimisticGalleryImageOCounter(image.oCounter, action)
         refreshChrome()
         scope.launch {
-            val saved = client?.let {
-                when (action) {
-                    GalleryImageOCounterAction.Increment -> runCatching { it.incrementImageO(image.id) }
-                    GalleryImageOCounterAction.Decrement -> runCatching { it.decrementImageO(image.id) }
-                    GalleryImageOCounterAction.Reset -> runCatching { it.resetImageO(image.id) }
+            try {
+                val count = when (action) {
+                    GalleryImageOCounterAction.Increment -> client.incrementImageO(image.id)
+                    GalleryImageOCounterAction.Decrement -> client.decrementImageO(image.id)
+                    GalleryImageOCounterAction.Reset -> client.resetImageO(image.id)
                 }
-            }
-            saved
-                ?.onSuccess { count -> updateViewerImage(image.id) { it.copy(oCounter = count) } }
-                ?.onFailure { updateViewerImage(image.id) { it.copy(oCounter = previousCount) } }
-                ?: updateViewerImage(image.id) { it.copy(oCounter = previousCount) }
-            if (oCounterUpdatingImageId == image.id) {
-                oCounterUpdatingImageId = null
+                updateViewerImage(image.id) { it.copy(oCounter = count) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                boundaryFeedbackMessage = stashString(R.string.gallery_v5_counter_error)
+            } finally {
+                pendingCounter = null
             }
         }
     }
 
     fun navigateToPhotoIndex(targetIndex: Int) {
-        if (targetIndex !in viewerImages.indices) return
+        if (targetIndex !in 0 until window.total) return
         pauseSlideshowForManualNavigation()
         boundaryFeedbackMessage = null
         refreshChrome(show = true)
         showTransientHud()
-        scope.launch { pagerState.animateScrollToPage(targetIndex) }
+        bottomToolsExpanded = false
+        zoomStates.clear()
+        scope.launch {
+            if (kotlin.math.abs(targetIndex - pagerState.currentPage) <= 1) {
+                pagerState.animateScrollToPage(targetIndex)
+            } else {
+                pagerState.scrollToPage(targetIndex)
+            }
+        }
     }
 
     LaunchedEffect(
@@ -1473,6 +1588,7 @@ fun GalleryPhotoViewerOverlay(
         chromeVisible,
         activeZoomState,
         boundaryFeedbackMessage,
+        appreciationState.modalOpen,
         chromeIdleGeneration,
     ) {
         val canAutoHide = shouldAutoHideGalleryPhotoChrome(
@@ -1511,6 +1627,7 @@ fun GalleryPhotoViewerOverlay(
     }
 
     LaunchedEffect(pagerState.currentPage) {
+        zoomStates.clear()
         bottomToolsExpanded = false
         boundaryFeedbackMessage = null
         if (shouldShowGalleryPhotoPageChangeHud(appreciationState, suppressNextPageChangeHud)) {
@@ -1521,9 +1638,11 @@ fun GalleryPhotoViewerOverlay(
         suppressNextPageChangeHud = false
     }
 
-    LaunchedEffect(slideshowPlaying, policy.currentIndex, policy.totalCount) {
-        if (!slideshowPlaying) return@LaunchedEffect
-        delay(3_000L)
+    val readyToAdvance = resumed && imageReady && !pageError && !imageError &&
+        !pagerState.isScrollInProgress && !appreciationState.modalOpen
+    LaunchedEffect(slideshowPlaying, policy.currentIndex, policy.totalCount, interval, readyToAdvance) {
+        if (!slideshowPlaying || !readyToAdvance) return@LaunchedEffect
+        delay(interval * 1_000L)
         when (val action = resolveGalleryPhotoSlideshowAction(
             playing = slideshowPlaying,
             currentIndex = policy.currentIndex,
@@ -1532,7 +1651,7 @@ fun GalleryPhotoViewerOverlay(
         )) {
             is GalleryPhotoSlideshowAction.AdvanceTo -> {
                 suppressNextPageChangeHud = true
-                pagerState.animateScrollToPage(action.index)
+                scope.launch { pagerState.animateScrollToPage(action.index) }
             }
             GalleryPhotoSlideshowAction.PauseAtBoundary -> {
                 slideshowPlaying = false
@@ -1542,59 +1661,24 @@ fun GalleryPhotoViewerOverlay(
         }
     }
 
-    LaunchedEffect(slideshowPlaying, policy.viewerImageUrl) {
-        if (slideshowPlaying && policy.viewerImageUrl == null) {
-            val action = resolveGalleryPhotoSlideshowAction(
-                playing = true,
-                currentIndex = policy.currentIndex,
-                totalCount = policy.totalCount,
-                trigger = GalleryPhotoSlideshowTrigger.Error,
-            )
-            if (action is GalleryPhotoSlideshowAction.PauseForError) {
-                slideshowPlaying = false
-            }
+    val ahead = window[policy.currentIndex + 1]?.bestViewerImageUrl
+    DisposableEffect(ahead, serverProfile, viewerViewportSize, resumed) {
+        val spec = ahead?.takeIf { resumed && viewerViewportSize.width > 0 && viewerViewportSize.height > 0 }
+            ?.let { buildStashThumbnailRequestSpec(it, serverProfile) }
+        val preload = spec?.let {
+            val request = ImageRequest.Builder(context)
+                .data(it.url)
+                .size(viewerViewportSize.width, viewerViewportSize.height)
+                .apply { it.requestHeaders.forEach { (name, value) -> setHeader(name, value) } }
+                .build()
+            context.imageLoader.enqueue(request)
         }
+        onDispose { preload?.dispose() }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            resolveGalleryPhotoSlideshowAction(
-                playing = slideshowPlaying,
-                currentIndex = policy.currentIndex,
-                totalCount = policy.totalCount,
-                trigger = GalleryPhotoSlideshowTrigger.CloseOrDispose,
-            )
-        }
+    BackHandler {
+        if (bottomToolsExpanded) bottomToolsExpanded = false else onDismiss()
     }
-
-    val preloadImageUrls = remember(viewerImages, policy.currentIndex) {
-        galleryPhotoViewerPreloadImageUrls(
-            images = viewerImages,
-            currentIndex = policy.currentIndex,
-        )
-    }
-
-    LaunchedEffect(preloadImageUrls, serverProfile, viewerViewportSize) {
-        if (preloadImageUrls.isEmpty() || viewerViewportSize.width <= 0 || viewerViewportSize.height <= 0) {
-            return@LaunchedEffect
-        }
-        preloadImageUrls
-            .mapNotNull { url -> buildStashThumbnailRequestSpec(url, serverProfile) }
-            .forEach { spec ->
-                val request = ImageRequest.Builder(context)
-                    .data(spec.url)
-                    .size(viewerViewportSize.width, viewerViewportSize.height)
-                    .apply {
-                        spec.requestHeaders.forEach { (name, value) ->
-                            setHeader(name, value)
-                        }
-                    }
-                    .build()
-                context.imageLoader.enqueue(request)
-            }
-    }
-
-    BackHandler(onBack = onDismiss)
 
     Box(
         modifier = modifier
@@ -1602,7 +1686,7 @@ fun GalleryPhotoViewerOverlay(
             .onSizeChanged { viewerViewportSize = it }
             .background(Color.Black),
     ) {
-        if (viewerImages.isEmpty()) {
+        if (window.total == 0) {
             Text(
                 text = stringResource(R.string.gallery_photo_viewer_empty_message),
                 modifier = Modifier.align(Alignment.Center),
@@ -1614,10 +1698,30 @@ fun GalleryPhotoViewerOverlay(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 userScrollEnabled = pagerSwipeEnabled,
-                key = { page -> viewerImages.getOrNull(page)?.id ?: page },
+                key = { page -> window[page]?.id ?: page },
             ) { page ->
-                val image = viewerImages[page]
+                val image = window[page]
+                if (image == null) {
+                    val fallback = rememberStashThumbnailModel(lastPhoto?.bestViewerImageUrl, serverProfile)
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        if (fallback != null) {
+                            AsyncImage(model = fallback, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = photoContentScale)
+                        }
+                        if (!pageError) {
+                            Text(
+                                stringResource(R.string.gallery_v5_loading, page + 1),
+                                Modifier.background(Color.Black.copy(alpha = 0.76f), RoundedCornerShape(20.dp))
+                                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                                color = Color.White,
+                            )
+                        }
+                    }
+                    return@HorizontalPager
+                }
                 val viewerModel = rememberStashThumbnailModel(image.bestViewerImageUrl, serverProfile)
+                DisposableEffect(image.id) {
+                    onDispose { decoded.remove(image.id) }
+                }
                 var viewportSize by remember(image.id) { mutableStateOf(IntSize.Zero) }
                 val zoomState = zoomStates[image.id] ?: GalleryPhotoZoomState()
                 Box(
@@ -1696,7 +1800,7 @@ fun GalleryPhotoViewerOverlay(
                                         viewportWidth = viewportSize.width.toFloat(),
                                         zoomState = zoomStates[image.id] ?: GalleryPhotoZoomState(),
                                         hasPrevious = page > 0,
-                                        hasNext = page < viewerImages.lastIndex,
+                                        hasNext = page + 1 < window.total,
                                     )
                                     val revealChrome = shouldRevealGalleryPhotoChromeAfterTap(
                                         state = appreciationTapState,
@@ -1778,31 +1882,57 @@ fun GalleryPhotoViewerOverlay(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (viewerModel != null) {
-                        AsyncImage(
-                            model = viewerModel,
-                            contentDescription = image.title,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
+                        key(retries[image.id]) {
+                            AsyncImage(
+                                model = viewerModel,
+                                contentDescription = image.title,
+                                modifier = Modifier.fillMaxSize().graphicsLayer {
                                     scaleX = zoomState.scale
                                     scaleY = zoomState.scale
                                     translationX = zoomState.offsetX
                                     translationY = zoomState.offsetY
                                 },
-                            contentScale = photoContentScale,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.gallery_photo_viewer_missing_image_message),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White,
-                        )
+                                contentScale = photoContentScale,
+                                onSuccess = { decoded[image.id] = true },
+                                onError = { decoded[image.id] = false },
+                            )
+                        }
                     }
                 }
             }
         }
-
-        val hudMessage = boundaryFeedbackMessage ?: policy.indexLabel.takeIf { transientHudVisible && !policy.chromeVisible }
+        if (refreshing) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+        } else if (pageError || imageError) {
+            GalleryViewerRetry(
+                text = stringResource(if (pageError) R.string.gallery_v5_page_error else R.string.gallery_v5_image_error),
+                modifier = Modifier.align(Alignment.Center).padding(16.dp),
+            ) {
+                if (pageError) {
+                    failedPage = null
+                } else if (activeImage != null) {
+                    val id = activeImage.id
+                    decoded.remove(id)
+                    if (activeImage.bestViewerImageUrl.isNullOrBlank()) {
+                        refreshingImageId = id
+                        scope.launch {
+                            try {
+                                session.source.refreshImage(id)
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (_: Exception) {
+                                decoded[id] = false
+                            } finally {
+                                if (refreshingImageId == id) refreshingImageId = null
+                            }
+                        }
+                    } else {
+                        retries[id] = (retries[id] ?: 0) + 1
+                    }
+                }
+            }
+        }
+        val hudMessage = policy.indexLabel.takeIf { transientHudVisible && !policy.chromeVisible && boundaryFeedbackMessage == null }
         if (hudMessage != null) {
             Text(
                 text = hudMessage,
@@ -1818,64 +1948,39 @@ fun GalleryPhotoViewerOverlay(
 
         if (policy.chromeVisible && viewerChromePolicy.showTopChrome) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.58f))
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.82f), Color.Transparent)))
+                    .statusBarsPadding().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StashSecondaryButton(
-                    text = stringResource(R.string.gallery_photo_viewer_close_action),
-                    onClick = onDismiss,
-                    contentDescription = stringResource(R.string.gallery_photo_viewer_close_content_description),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    if (viewerChromePolicy.showPersistentMetadataChrome) {
-                        Text(
-                            text = policy.image?.title.orEmpty(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        text = policy.indexLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.78f),
-                    )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.gallery_photo_viewer_close_content_description), tint = Color.White)
                 }
+                Text(
+                    text = if (viewerChromePolicy.showPersistentMetadataChrome) activeImage?.title.orEmpty() else "",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (viewerChromePolicy.showAppreciationModeToggleInTopChrome) {
-                    StashSecondaryButton(
-                        text = if (appreciationModeEnabled) {
-                            stringResource(R.string.gallery_photo_viewer_appreciation_mode_on)
-                        } else {
-                            stringResource(R.string.gallery_photo_viewer_appreciation_mode_off)
-                        },
-                        onClick = {
-                            appreciationModeEnabled = !appreciationModeEnabled
-                            refreshChrome(show = true)
-                        },
-                        selected = appreciationModeEnabled,
-                        contentDescription = stringResource(
-                            R.string.gallery_photo_viewer_appreciation_mode_content_description,
-                        ),
-                    )
+                    IconButton(onClick = {
+                        appreciationModeEnabled = true
+                        refreshChrome()
+                    }) {
+                        Icon(Icons.Outlined.Visibility, stringResource(R.string.gallery_photo_viewer_appreciation_mode_content_description), tint = Color.White)
+                    }
                 }
                 IconButton(
                     onClick = {
+                        slideshowPlaying = false
                         detailsDialogOpen = true
-                        refreshChrome(show = true)
+                        refreshChrome()
                     },
                     enabled = activeImage != null,
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = stringResource(R.string.gallery_photo_viewer_details_content_description),
-                        tint = Color.White,
-                    )
+                    Icon(Icons.Outlined.Info, stringResource(R.string.gallery_photo_viewer_details_content_description), tint = Color.White)
                 }
             }
         }
@@ -1885,9 +1990,11 @@ fun GalleryPhotoViewerOverlay(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val transportState = PlayerOverlayTransportUiState(
                     visible = true,
@@ -1899,123 +2006,130 @@ fun GalleryPhotoViewerOverlay(
                     },
                     nextContentDescription = stringResource(R.string.gallery_photo_viewer_next_content_description),
                     previousEnabled = policy.hasPrevious,
-                    playPauseEnabled = policy.totalCount > 1,
+                    playPauseEnabled = policy.totalCount > 1 && !imageError && !pageError && activeImage != null,
                     nextEnabled = policy.hasNext,
                 )
+                if (!bottomToolsExpanded && !appreciationModeEnabled && policy.totalCount > 1) {
+                    GalleryFilmstrip(window, policy.currentIndex, serverProfile, ::navigateToPhotoIndex)
+                }
                 if (bottomToolsExpanded) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.58f))
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 240.dp)
+                            .background(Color(0xF122242A), RoundedCornerShape(22.dp))
+                            .verticalScroll(rememberScrollState()).padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (!viewerChromePolicy.showAppreciationModeToggleInTopChrome) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             StashSecondaryButton(
-                                text = if (appreciationModeEnabled) {
-                                    stringResource(R.string.gallery_photo_viewer_appreciation_mode_on)
-                                } else {
-                                    stringResource(R.string.gallery_photo_viewer_appreciation_mode_off)
-                                },
+                                text = stringResource(
+                                    if (appreciationModeEnabled) R.string.gallery_photo_viewer_appreciation_mode_on
+                                    else R.string.gallery_photo_viewer_appreciation_mode_off,
+                                ),
                                 onClick = {
                                     appreciationModeEnabled = !appreciationModeEnabled
-                                    refreshChrome(show = true)
+                                    refreshChrome()
                                 },
                                 selected = appreciationModeEnabled,
-                                contentDescription = stringResource(
-                                    R.string.gallery_photo_viewer_appreciation_mode_content_description,
+                                contentDescription = stringResource(R.string.gallery_photo_viewer_appreciation_mode_content_description),
+                            )
+                            StashSecondaryButton(
+                                text = stringResource(
+                                    if (tapNavigationEnabled) R.string.gallery_photo_viewer_tap_navigation_on
+                                    else R.string.gallery_photo_viewer_tap_navigation_off,
                                 ),
+                                onClick = { tapNavigationEnabled = !tapNavigationEnabled },
+                                enabled = appreciationModeEnabled,
+                                selected = appreciationModeEnabled && tapNavigationEnabled,
+                                contentDescription = stringResource(R.string.gallery_photo_viewer_tap_navigation_content_description),
+                            )
+                            if (appreciationModeEnabled) {
+                                IconButton(onClick = onDismiss) {
+                                    Icon(Icons.Outlined.Close, stringResource(R.string.gallery_photo_viewer_close_content_description), tint = Color.White)
+                                }
+                            }
+                        }
+                        GalleryInterval(interval, setInterval)
+                        if (viewerChromePolicy.showEditingControls && activeRatingState != null) {
+                            PlayerRatingControls(
+                                ratingStep = activeRatingState.ratingStep,
+                                ratingMessage = activeRatingState.message,
+                                ratingUpdating = activeRatingState.isUpdating,
+                                onSelectRatingStep = ::selectImageRatingStep,
                             )
                         }
-                        StashSecondaryButton(
-                            text = if (tapNavigationEnabled) {
-                                stringResource(R.string.gallery_photo_viewer_tap_navigation_on)
-                            } else {
-                                stringResource(R.string.gallery_photo_viewer_tap_navigation_off)
-                            },
-                            onClick = {
-                                tapNavigationEnabled = !tapNavigationEnabled
-                                refreshChrome(show = true)
-                            },
-                            enabled = appreciationModeEnabled,
-                            selected = appreciationModeEnabled && tapNavigationEnabled,
-                            contentDescription = stringResource(
-                                R.string.gallery_photo_viewer_tap_navigation_content_description,
-                            ),
-                        )
                         if (viewerChromePolicy.showEditingControls) {
-                            Text(
-                                text = stringResource(R.string.gallery_image_o_counter_label, activeOCounter),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White,
-                            )
-                            galleryPhotoViewerOCounterToolbarActions().forEach { action ->
-                                StashSecondaryButton(
-                                    text = when (action) {
-                                        GalleryImageOCounterAction.Increment -> stringResource(R.string.gallery_photo_viewer_o_increment)
-                                        GalleryImageOCounterAction.Decrement -> stringResource(R.string.gallery_photo_viewer_o_decrement)
-                                        GalleryImageOCounterAction.Reset -> stringResource(R.string.gallery_photo_viewer_o_reset)
-                                    },
-                                    onClick = { mutateImageOCounter(action) },
-                                    enabled = activeImage != null && oCounterUpdatingImageId == null,
-                                    contentDescription = when (action) {
-                                        GalleryImageOCounterAction.Increment -> stringResource(R.string.gallery_photo_viewer_o_increment_content_description)
-                                        GalleryImageOCounterAction.Decrement -> stringResource(R.string.gallery_photo_viewer_o_decrement_content_description)
-                                        GalleryImageOCounterAction.Reset -> stringResource(R.string.gallery_photo_viewer_o_reset_content_description)
-                                    },
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(R.string.gallery_image_o_counter_label, activeOCounter),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White,
                                 )
-                            }
-                            activeRatingState?.let { ratingState ->
-                                PlayerRatingControls(
-                                    ratingStep = ratingState.ratingStep,
-                                    ratingMessage = ratingState.message,
-                                    ratingUpdating = ratingState.isUpdating,
-                                    onSelectRatingStep = ::selectImageRatingStep,
-                                )
-                            }
-                        }
-                        if (viewerChromePolicy.showLinkedGalleryShortcut) {
-                            val linkedGalleryNavigation = resolveGalleryPhotoLinkedGalleryNavigation(activeImage, 0)
-                            linkedGalleryNavigation?.let { navigation ->
-                                StashSecondaryButton(
-                                    text = stringResource(R.string.gallery_photo_viewer_open_linked_gallery, navigation.label),
-                                    onClick = {
-                                        slideshowPlaying = false
-                                        onOpenLinkedGallery(navigation.galleryId)
-                                    },
-                                    contentDescription = stringResource(
-                                        R.string.gallery_photo_viewer_open_linked_gallery_content_description,
-                                        navigation.label,
-                                    ),
-                                )
+                                galleryPhotoViewerOCounterToolbarActions().forEach { action ->
+                                    StashSecondaryButton(
+                                        text = stringResource(R.string.gallery_photo_viewer_o_increment),
+                                        onClick = { mutateImageOCounter(action) },
+                                        enabled = activeImage != null && pendingCounter == null,
+                                        contentDescription = stringResource(R.string.gallery_photo_viewer_o_increment_content_description),
+                                    )
+                                }
+                                if (viewerChromePolicy.showLinkedGalleryShortcut && activeLinks.isNotEmpty()) {
+                                    val only = activeLinks.singleOrNull()
+                                    StashSecondaryButton(
+                                        text = if (only != null) only.title.ifBlank { only.id }
+                                        else stringResource(R.string.gallery_v5_choose_album, activeLinks.size),
+                                        onClick = {
+                                            slideshowPlaying = false
+                                            if (only == null) linkedAlbumsOpen = true else openLinkedGallery(only.id)
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
                 }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.52f))
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = policy.indexLabel,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                    )
+                    IconButton(
+                        onClick = {
+                            val update = toggleGalleryPhotoDisplayMode(photoDisplayMode, activeZoomState)
+                            photoDisplayMode = update.displayMode
+                            scope.launch { settingsRepository.setGalleryPhotoDisplayMode(update.displayMode) }
+                            activeImageId?.let { zoomStates[it] = update.zoomState }
+                            refreshChrome()
+                        },
+                    ) {
+                        Icon(
+                            if (photoDisplayMode == GalleryPhotoDisplayMode.FitToScreen) Icons.Outlined.CropOriginal else Icons.Outlined.FitScreen,
+                            stringResource(
+                                if (photoDisplayMode == GalleryPhotoDisplayMode.FitToScreen) R.string.gallery_photo_viewer_original_mode
+                                else R.string.gallery_photo_viewer_fit_mode,
+                            ),
+                            tint = Color.White,
+                        )
+                    }
                     PlayerOverlayTransportControls(
                         state = transportState,
                         isPlaying = slideshowPlaying,
                         onPreviousTransport = { navigateToPhotoIndex(policy.currentIndex - 1) },
                         onPlayPause = {
-                            if (policy.totalCount > 1) {
+                            if (!slideshowPlaying && !policy.hasNext) {
+                                boundaryFeedbackMessage = lastImageFeedback
+                            } else {
+                                bottomToolsExpanded = false
                                 slideshowPlaying = !slideshowPlaying
-                                refreshChrome(show = true)
+                                refreshChrome()
                             }
                         },
                         onNextTransport = { navigateToPhotoIndex(policy.currentIndex + 1) },
@@ -2026,21 +2140,6 @@ fun GalleryPhotoViewerOverlay(
                         ),
                         containerAlpha = ImageViewerTransportVisualPolicy.ContainerAlpha,
                         buttonSpacingDp = ImageViewerTransportVisualPolicy.ButtonSpacingDp,
-                    )
-                    StashSecondaryButton(
-                        text = when (photoDisplayMode) {
-                            GalleryPhotoDisplayMode.FitToScreen -> stringResource(R.string.gallery_photo_viewer_fit_mode)
-                            GalleryPhotoDisplayMode.OriginalSize -> stringResource(R.string.gallery_photo_viewer_original_mode)
-                        },
-                        onClick = {
-                            val update = toggleGalleryPhotoDisplayMode(photoDisplayMode, activeZoomState)
-                            photoDisplayMode = update.displayMode
-                            scope.launch { settingsRepository.setGalleryPhotoDisplayMode(update.displayMode) }
-                            activeImageId?.let { zoomStates[it] = update.zoomState }
-                            refreshChrome(show = true)
-                        },
-                        selected = photoDisplayMode == GalleryPhotoDisplayMode.OriginalSize,
-                        contentDescription = stringResource(R.string.gallery_photo_viewer_display_mode_content_description),
                     )
                     IconButton(
                         onClick = {
@@ -2055,7 +2154,26 @@ fun GalleryPhotoViewerOverlay(
                         )
                     }
                 }
+                Text(
+                    if (slideshowPlaying) policy.indexLabel + " · " + stringResource(R.string.gallery_v5_seconds, interval)
+                    else policy.indexLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                )
             }
+        }
+        boundaryFeedbackMessage?.let { feedback ->
+            Text(
+                feedback,
+                Modifier.align(Alignment.Center)
+                    .background(Color.Black.copy(alpha = 0.78f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        if (linkedAlbumsOpen) {
+            GalleryAlbumPicker(activeLinks, serverProfile, ::openLinkedGallery, onDismiss = { linkedAlbumsOpen = false })
         }
         if (detailsDialogOpen) {
             activeImage?.let { image ->
@@ -2136,6 +2254,8 @@ private fun GalleryContent(
     browseMode: StashGalleryBrowseMode,
     onSelectBrowseMode: (StashGalleryBrowseMode) -> Unit,
     inputText: String,
+    recentSearches: List<String>,
+    onSubmitSearch: (String) -> Unit,
     onInputTextChange: (String) -> Unit,
     onClearInput: () -> Unit,
     pageState: StashGalleryGridPageState,
@@ -2147,7 +2267,7 @@ private fun GalleryContent(
     onLoadMore: () -> Unit,
     onLoadMoreImages: () -> Unit,
     onOpenGallery: (GalleryCardModel) -> Unit,
-    onOpenImage: (Int, List<GalleryImageModel>) -> Unit,
+    onOpenImage: (Int) -> Unit,
     onLongPressGallery: (GalleryCardModel) -> Unit,
     onOpenSettings: () -> Unit,
     onSelectSort: (StashGallerySortOption) -> Unit,
@@ -2170,196 +2290,198 @@ private fun GalleryContent(
     onOpenLinkedGallery: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val horizontalPadding = if (isFoldLikeLayout) 48.dp else 24.dp
-    val gridGap = StashSpacing.CardGap
+    val horizontalPadding = if (isFoldLikeLayout) 32.dp else 16.dp
+    val gridGap = 6.dp
     val bottomContentPadding = 96.dp
     val layoutPolicy = stashGalleryGridLayoutPolicy(pageState.displayMode, isFoldLikeLayout)
-    val columns = layoutPolicy.columns
+    val (albumColumns, setAlbumColumns) = galleryPreference("albums_${pageState.displayMode.name}", layoutPolicy.columns.coerceIn(2, 4))
+    val columns = if (pageState.displayMode == StashGalleryDisplayMode.List) 1 else albumColumns
     val thumbnailHeight = layoutPolicy.thumbnailHeightDp.dp
     val galleries = pageState.galleries
     val images = imagePageState.images
     val imageLayoutPolicy = stashGalleryImageGridLayoutPolicy(imagePageState.displayMode, isFoldLikeLayout)
-    val imageColumns = imageLayoutPolicy.columns
-    val imageThumbnailHeight = imageLayoutPolicy.thumbnailHeightDp.dp
+    val (imageColumns, setImageColumns) = galleryPreference("photos_${imagePageState.displayMode.name}", imageLayoutPolicy.columns.coerceIn(2, 4))
     val headerPolicy = stashGalleryTopLevelHeaderPolicy()
-    val toolbarPolicy = stashGalleryMediaToolbarPolicy(browseMode)
     val galleryGridState = rememberLazyGridState()
     val imageGridState = rememberLazyGridState()
+    val isImageMode = browseMode == StashGalleryBrowseMode.Images
+    val visibleCount = if (isImageMode) images.size else galleries.size
+    val totalCount = if (isImageMode) imagePageState.totalCount else pageState.totalCount
+    var searchOpen by rememberSaveable(browseMode) { mutableStateOf(inputText.isNotBlank()) }
+    val isSearching = searchOpen || inputText.isNotBlank()
+    var selectionLayout by remember { mutableStateOf(false) }
+    if (selectionLayout) {
+        GallerySheet(stringResource(R.string.gallery_v5_columns), { selectionLayout = false }) {
+            StashGridDensity(albumColumns, setAlbumColumns)
+        }
+    }
+    BackHandler(enabled = isSearching && !gallerySelectionState.isActive) {
+        searchOpen = false
+        if (inputText.isNotBlank()) onClearInput()
+    }
+    val sort = if (isImageMode) imagePageState.sortOption else pageState.sortOption
+    val sorts = if (isImageMode) stashImageSortOptions() else stashGallerySortOptions()
+    val direction = if (isImageMode) imagePageState.sortDirection else pageState.sortDirection
+    val pageSize = if (isImageMode) imagePageState.pageSize else pageState.pageSize
+    val displayMode = if (isImageMode) imagePageState.displayMode else pageState.displayMode
+    val displayModes = if (isImageMode) stashGalleryImageDisplayModes() else stashGalleryDisplayModes()
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = StashSpacing.SectionGap),
-        verticalArrangement = Arrangement.spacedBy(StashSpacing.CardGap),
+        modifier = modifier.fillMaxSize().padding(top = StashSpacing.SectionGap),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         StashScreenHeader(
             title = if (headerPolicy.showTitle) stringResource(R.string.gallery_screen_title) else "",
             subtitle = if (headerPolicy.showSubtitle) "" else null,
             modifier = Modifier.padding(horizontal = horizontalPadding),
+            trailing = {
+                if (gallerySelectionState.isActive && columns > 1) {
+                    IconButton(onClick = { selectionLayout = true }) {
+                        Icon(Icons.Outlined.GridView, stringResource(R.string.gallery_v5_layout))
+                    }
+                }
+                IconButton(onClick = {
+                    when {
+                        serverProfile == null -> onOpenSettings()
+                        isSearching -> {
+                            searchOpen = false
+                            if (inputText.isNotBlank()) onClearInput()
+                        }
+                        else -> searchOpen = true
+                    }
+                }) {
+                    Icon(
+                        if (isSearching) Icons.AutoMirrored.Outlined.ArrowBack else Icons.Outlined.Search,
+                        stringResource(if (isSearching) R.string.settings_back_button else R.string.gallery_v5_search),
+                    )
+                }
+            },
         )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = horizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-        ) {
-            StashSecondaryButton(
-                text = stringResource(R.string.gallery_browse_mode_galleries),
-                selected = browseMode == StashGalleryBrowseMode.Galleries,
-                onClick = { onSelectBrowseMode(StashGalleryBrowseMode.Galleries) },
-            )
-            StashSecondaryButton(
-                text = stringResource(R.string.gallery_browse_mode_images),
-                selected = browseMode == StashGalleryBrowseMode.Images,
-                onClick = { onSelectBrowseMode(StashGalleryBrowseMode.Images) },
-            )
+        GallerySegments(
+            labels = listOf(stringResource(R.string.gallery_v5_albums), stringResource(R.string.gallery_v5_photos)),
+            selected = if (isImageMode) 1 else 0,
+            onChoose = { onSelectBrowseMode(if (it == 0) StashGalleryBrowseMode.Galleries else StashGalleryBrowseMode.Images) },
+            modifier = Modifier.padding(horizontal = horizontalPadding),
+        )
+        if (isSearching && serverProfile != null) {
+            val suggestions = remember(inputText, recentSearches, galleries, images, browseMode) {
+                gallerySuggestions(
+                    inputText,
+                    recentSearches,
+                    if (isImageMode) emptyList() else galleries,
+                    if (isImageMode) images else emptyList(),
+                )
+            }
+            key(browseMode) {
+                StashDiscoverySearchInput(
+                    value = inputText,
+                    enabled = true,
+                    onValueChange = onInputTextChange,
+                    onSubmit = onSubmitSearch,
+                    onClear = onClearInput,
+                    suggestions = suggestions.map { (text, type) -> text to stringResource(type) },
+                    modifier = Modifier.padding(horizontal = horizontalPadding),
+                )
+            }
         }
 
-        if (toolbarPolicy.isActive(StashGalleryMediaControl.Search)) {
-            StashDiscoverySearchInput(
-                value = inputText,
-                enabled = serverProfile != null,
-                onValueChange = onInputTextChange,
-                onClear = onClearInput,
-                modifier = Modifier.padding(horizontal = horizontalPadding),
-            )
-        }
-
-        if (toolbarPolicy.isActive(StashGalleryMediaControl.Sort)) {
-            val isImageMode = browseMode == StashGalleryBrowseMode.Images
+        if (!isImageMode && gallerySelectionState.selectedCount > 0) {
             StashGalleryToolbar(
                 horizontalPadding = horizontalPadding,
                 isConfigured = serverProfile != null,
-                sortOption = if (isImageMode) imagePageState.sortOption else pageState.sortOption,
-                sortOptions = if (isImageMode) stashImageSortOptions() else stashGallerySortOptions(),
-                sortDirection = if (isImageMode) imagePageState.sortDirection else pageState.sortDirection,
-                pageSize = if (isImageMode) imagePageState.pageSize else pageState.pageSize,
+                sortOption = sort,
+                sortOptions = sorts,
+                sortDirection = direction,
+                pageSize = pageSize,
                 pageSizeOptions = defaultStashDiscoveryPageSizeOptions(),
-                displayMode = if (isImageMode) imagePageState.displayMode else pageState.displayMode,
-                displayModeOptions = if (isImageMode) stashGalleryImageDisplayModes() else stashGalleryDisplayModes(),
-                visibleCount = if (isImageMode) images.size else galleries.size,
-                selectionCount = if (isImageMode) 0 else gallerySelectionState.selectedCount,
-                onClearSelection = if (isImageMode) null else onClearSelection,
-                onSelectAll = if (isImageMode) null else onSelectVisibleGalleries,
-                onInvertSelection = if (isImageMode) null else onInvertVisibleSelection,
-                onOpenSelection = if (isImageMode) null else onOpenSelectedGallery,
-                onOpenFirst = if (isImageMode) null else onOpenFirstVisibleGallery,
-                onOpenRandom = if (isImageMode) null else onOpenRandomVisibleGallery,
-                onOpenRandomSelection = if (isImageMode) null else onOpenRandomVisibleGallery,
+                displayMode = displayMode,
+                displayModeOptions = displayModes,
+                visibleCount = visibleCount,
+                selectionCount = gallerySelectionState.selectedCount,
+                onClearSelection = onClearSelection,
+                onSelectAll = onSelectVisibleGalleries,
+                onInvertSelection = onInvertVisibleSelection,
+                onOpenSelection = onOpenSelectedGallery,
+                onOpenRandomSelection = onOpenRandomVisibleGallery,
                 onSelectSort = onSelectSort,
                 onToggleSortDirection = onToggleSortDirection,
                 onRandomAction = onRandomAction,
                 onSelectPageSize = onSelectPageSize,
                 onSelectDisplayMode = onSelectDisplayMode,
-                showGalleryOperations = !isImageMode,
             )
-
-            if (isImageMode) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = horizontalPadding),
-                    horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-                ) {
-                    StashSecondaryButton(
-                        text = stashString(R.string.auto_kr_0344),
-                        enabled = serverProfile != null,
-                        onClick = onOpenSavedImageFilters,
-                    )
-                    ImageEntityFilterKind.entries.forEach { kind ->
-                        val count = kind.selectedFrom(imagePageState.imageFilter).size
-                        StashSecondaryButton(
-                            text = kind.buttonLabel(count),
-                            enabled = serverProfile != null,
-                            onClick = { onOpenImageEntityFilter(kind) },
-                        )
-                    }
-                }
-
-                if (imagePageState.imageFilter.activeFilterChips().isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = horizontalPadding),
-                        horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-                    ) {
-                        imagePageState.imageFilter.activeFilterChips().forEach { chip ->
+        } else if (serverProfile != null) {
+            key(browseMode) {
+                GalleryOptionsBar(
+                    count = stringResource(
+                        if (isImageMode) R.string.gallery_global_images_result_count_label else R.string.gallery_result_count_label,
+                        visibleCount,
+                        totalCount ?: visibleCount,
+                    ),
+                    visible = visibleCount,
+                    columns = if (isImageMode) imageColumns else columns,
+                    onColumns = if (isImageMode) setImageColumns else setAlbumColumns,
+                    mode = displayMode,
+                    modes = displayModes,
+                    onMode = onSelectDisplayMode,
+                    pageSize = pageSize,
+                    onPageSize = onSelectPageSize,
+                    sort = sort,
+                    sorts = sorts,
+                    onSort = onSelectSort,
+                    direction = direction,
+                    onDirection = onToggleSortDirection,
+                    onRandom = onRandomAction,
+                    onSaved = if (isImageMode) onOpenSavedImageFilters else onOpenSavedFilters,
+                    actions = if (isImageMode) emptyList() else listOf(
+                        R.string.gallery_operations_open_first_action to onOpenFirstVisibleGallery,
+                        R.string.gallery_operations_open_random_action to onOpenRandomVisibleGallery,
+                        R.string.auto_kr_0079 to onSelectVisibleGalleries,
+                        R.string.auto_kr_0089 to onInvertVisibleSelection,
+                    ),
+                    modifier = Modifier.padding(start = horizontalPadding, end = 8.dp),
+                ) { close ->
+                    if (isImageMode) {
+                        ImageEntityFilterKind.entries.forEach { kind ->
+                            val count = kind.selectedFrom(imagePageState.imageFilter).size
                             StashSecondaryButton(
-                                text = chip.label,
-                                enabled = serverProfile != null,
-                                onClick = { onClearImageFilterCategory(chip.category) },
+                                text = kind.buttonLabel(count),
+                                modifier = Modifier.fillMaxWidth(),
+                                selected = count > 0,
+                                onClick = { close(); onOpenImageEntityFilter(kind) },
                             )
                         }
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = horizontalPadding),
-                    horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-                ) {
-                    StashSecondaryButton(
-                        text = stashString(R.string.auto_kr_0344),
-                        enabled = serverProfile != null,
-                        onClick = onOpenSavedFilters,
-                    )
-                    GalleryEntityFilterKind.entries.forEach { kind ->
-                        val count = kind.selectedFrom(pageState.galleryFilter).size
-                        StashSecondaryButton(
-                            text = kind.buttonLabel(count),
-                            enabled = serverProfile != null,
-                            onClick = { onOpenEntityFilter(kind) },
-                        )
-                    }
-                }
-
-                if (pageState.galleryFilter.activeFilterChips().isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = horizontalPadding),
-                        horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-                    ) {
-                        pageState.galleryFilter.activeFilterChips().forEach { chip ->
+                    } else {
+                        GalleryEntityFilterKind.entries.forEach { kind ->
+                            val count = kind.selectedFrom(pageState.galleryFilter).size
                             StashSecondaryButton(
-                                text = chip.label,
-                                enabled = serverProfile != null,
-                                onClick = { onClearFilterCategory(chip.category) },
+                                text = kind.buttonLabel(count),
+                                modifier = Modifier.fillMaxWidth(),
+                                selected = count > 0,
+                                onClick = { close(); onOpenEntityFilter(kind) },
                             )
                         }
                     }
                 }
             }
-        }
-
-        val visibleCount = if (browseMode == StashGalleryBrowseMode.Images) {
-            images.size
-        } else {
-            galleries.size
-        }
-        val totalCount = if (browseMode == StashGalleryBrowseMode.Images) imagePageState.totalCount else pageState.totalCount
-        if (visibleCount > 0 || totalCount != null) {
-            Text(
-                text = stringResource(
-                    if (browseMode == StashGalleryBrowseMode.Images) {
-                        R.string.gallery_global_images_result_count_label
-                    } else {
-                        R.string.gallery_result_count_label
-                    },
-                    visibleCount,
-                    totalCount ?: visibleCount,
-                ),
-                modifier = Modifier.padding(horizontal = horizontalPadding),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val chips = if (isImageMode) {
+                imagePageState.imageFilter.activeFilterChips().map { chip ->
+                    chip.label to { onClearImageFilterCategory(chip.category) }
+                }
+            } else {
+                pageState.galleryFilter.activeFilterChips().map { chip ->
+                    chip.label to { onClearFilterCategory(chip.category) }
+                }
+            }
+            if (chips.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = horizontalPadding),
+                    horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
+                ) {
+                    chips.forEach { (label, remove) ->
+                        StashSecondaryButton(text = label, selected = true, onClick = remove)
+                    }
+                }
+            }
         }
 
         when {
@@ -2409,34 +2531,43 @@ private fun GalleryContent(
                 modifier = Modifier.padding(horizontal = horizontalPadding),
             )
 
-            browseMode == StashGalleryBrowseMode.Images -> LazyVerticalGrid(
-                columns = GridCells.Fixed(imageColumns),
-                state = imageGridState,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    bottom = bottomContentPadding,
-                ),
-                verticalArrangement = Arrangement.spacedBy(StashSpacing.CardGap),
-                horizontalArrangement = Arrangement.spacedBy(gridGap),
-            ) {
-                itemsIndexed(images, key = { _, image -> image.id }) { index, image ->
-                    GalleryPhotoCard(
-                        image = image,
-                        serverProfile = serverProfile,
-                        thumbnailHeight = imageThumbnailHeight,
-                        onOpenLinkedGallery = onOpenLinkedGallery,
-                        onClick = { onOpenImage(index, images) },
-                    )
+            browseMode == StashGalleryBrowseMode.Images -> Box(Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(imageColumns),
+                    state = imageGridState,
+                    modifier = Modifier.fillMaxSize().stashGridPinch(imageColumns, setImageColumns, imageGridState),
+                    contentPadding = PaddingValues(
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                        bottom = bottomContentPadding,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(gridGap),
+                    horizontalArrangement = Arrangement.spacedBy(gridGap),
+                ) {
+                    itemsIndexed(images, key = { _, image -> image.id }) { index, image ->
+                        GalleryPhotoCard(
+                            image = image,
+                            serverProfile = serverProfile,
+                            showCaption = imagePageState.displayMode != StashGalleryDisplayMode.Wall,
+                            onOpenLinkedGallery = onOpenLinkedGallery,
+                            onClick = { onOpenImage(index) },
+                        )
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        GalleryGlobalImageFooter(
+                            pageState = imagePageState,
+                            onRetry = onRetryImages,
+                            onLoadMore = onLoadMoreImages,
+                        )
+                    }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    GalleryGlobalImageFooter(
-                        pageState = imagePageState,
-                        onRetry = onRetryImages,
-                        onLoadMore = onLoadMoreImages,
-                    )
-                }
+                StashFastScrollRail(
+                    state = imageGridState,
+                    itemCount = images.size,
+                    label = { index -> images[index].let { listOfNotNull(it.date, it.title).joinToString(" · ") } },
+                    firstItemIndex = 0,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
             }
 
             pageState.isLoading && galleries.isEmpty() -> Box(
@@ -2465,36 +2596,45 @@ private fun GalleryContent(
                 modifier = Modifier.padding(horizontal = horizontalPadding),
             )
 
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                state = galleryGridState,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    bottom = bottomContentPadding,
-                ),
-                verticalArrangement = Arrangement.spacedBy(StashSpacing.CardGap),
-                horizontalArrangement = Arrangement.spacedBy(gridGap),
-            ) {
-                items(galleries, key = { it.id }) { gallery ->
-                    GalleryCard(
-                        gallery = gallery,
-                        serverProfile = serverProfile,
-                        thumbnailHeight = thumbnailHeight,
-                        displayMode = pageState.displayMode,
-                        isSelected = gallery.id in gallerySelectionState.selectedGalleryIds,
-                        onClick = { onOpenGallery(gallery) },
-                        onLongClick = { onLongPressGallery(gallery) },
-                    )
+            else -> Box(Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    state = galleryGridState,
+                    modifier = if (columns == 1) Modifier.fillMaxSize() else Modifier.fillMaxSize().stashGridPinch(columns, setAlbumColumns, galleryGridState),
+                    contentPadding = PaddingValues(
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                        bottom = bottomContentPadding,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(gridGap),
+                    horizontalArrangement = Arrangement.spacedBy(gridGap),
+                ) {
+                    items(galleries, key = { it.id }) { gallery ->
+                        GalleryCard(
+                            gallery = gallery,
+                            serverProfile = serverProfile,
+                            thumbnailHeight = thumbnailHeight,
+                            displayMode = pageState.displayMode,
+                            isSelected = gallery.id in gallerySelectionState.selectedGalleryIds,
+                            onClick = { onOpenGallery(gallery) },
+                            onLongClick = { onLongPressGallery(gallery) },
+                        )
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        GalleryFooter(
+                            pageState = pageState,
+                            onRetry = onRetry,
+                            onLoadMore = onLoadMore,
+                        )
+                    }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    GalleryFooter(
-                        pageState = pageState,
-                        onRetry = onRetry,
-                        onLoadMore = onLoadMore,
-                    )
-                }
+                StashFastScrollRail(
+                    state = galleryGridState,
+                    itemCount = galleries.size,
+                    label = { index -> galleries[index].title },
+                    firstItemIndex = 0,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
             }
         }
     }
@@ -2512,17 +2652,22 @@ private fun GalleryDetailContent(
     onNavigateBack: () -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
-    onOpenPhoto: (String, Int, List<GalleryImageModel>) -> Unit,
+    onOpenPhoto: (Int) -> Unit,
     onOpenScene: (String) -> Unit,
     onOpenGallery: (String) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val horizontalPadding = if (isFoldLikeLayout) 48.dp else 24.dp
-    val gridGap = StashSpacing.CardGap
+    val horizontalPadding = if (isFoldLikeLayout) 32.dp else 16.dp
+    val gridGap = 6.dp
     val bottomContentPadding = 96.dp
-    val columns = stashGalleryImageGridColumnCount(isFoldLikeLayout)
-    val thumbnailHeight = stashGalleryImageGridThumbnailHeightDp(isFoldLikeLayout).dp
+    val (columns, setColumns) = galleryPreference("detail", stashGalleryImageGridColumnCount(isFoldLikeLayout).coerceIn(2, 4))
+    var layoutOpen by remember(galleryId) { mutableStateOf(false) }
+    if (layoutOpen) {
+        GallerySheet(stringResource(R.string.gallery_v5_columns), { layoutOpen = false }) {
+            StashGridDensity(columns, setColumns)
+        }
+    }
     val images = pageState.images
     val title = pageState.gallery?.title ?: stringResource(R.string.gallery_detail_title_fallback, galleryId)
 
@@ -2547,13 +2692,16 @@ private fun GalleryDetailContent(
     ) {
         StashScreenHeader(
             title = title,
-            subtitle = stringResource(R.string.gallery_detail_subtitle),
             modifier = Modifier.padding(horizontal = horizontalPadding),
             trailing = {
-                StashSecondaryButton(
-                    text = stringResource(R.string.settings_back_button),
-                    onClick = onNavigateBack,
-                )
+                Row {
+                    IconButton(onClick = { layoutOpen = true }) {
+                        Icon(Icons.Outlined.GridView, stringResource(R.string.gallery_v5_layout))
+                    }
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.settings_back_button))
+                    }
+                }
             },
         )
 
@@ -2599,54 +2747,64 @@ private fun GalleryDetailContent(
                 onSecondaryAction = onOpenSettings,
             )
 
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                state = galleryDetailGridState,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    bottom = bottomContentPadding,
-                ),
-                verticalArrangement = Arrangement.spacedBy(StashSpacing.CardGap),
-                horizontalArrangement = Arrangement.spacedBy(gridGap),
-            ) {
-                pageState.galleryDetail?.let { detail ->
+            else -> Box(Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    state = galleryDetailGridState,
+                    modifier = Modifier.fillMaxSize().stashGridPinch(columns, setColumns, galleryDetailGridState),
+                    contentPadding = PaddingValues(
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                        bottom = bottomContentPadding,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(gridGap),
+                    horizontalArrangement = Arrangement.spacedBy(gridGap),
+                ) {
+                    pageState.galleryDetail?.let { detail ->
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            GalleryDetailReadOnlyPanels(
+                                detail = detail,
+                                serverProfile = serverProfile,
+                                imageCount = pageState.totalCount ?: images.size,
+                                onOpenScene = onOpenScene,
+                                onOpenChapter = onOpenPhoto,
+                            )
+                        }
+                    }
+                    if (images.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            StashEmptyState(
+                                state = StashEmptyStateModel(
+                                    title = stringResource(R.string.gallery_detail_no_results_title),
+                                    message = stringResource(R.string.gallery_detail_no_results_message),
+                                ),
+                            )
+                        }
+                    }
+                    itemsIndexed(images, key = { _, image -> image.id }) { index, image ->
+                        GalleryPhotoCard(
+                            image = image,
+                            serverProfile = serverProfile,
+                            showCaption = columns == 2,
+                            onOpenLinkedGallery = onOpenGallery,
+                            onClick = { onOpenPhoto(index) },
+                        )
+                    }
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        GalleryDetailReadOnlyPanels(
-                            detail = detail,
-                            imageCount = images.size,
-                            onOpenScene = onOpenScene,
-                            onOpenChapter = { targetIndex -> onOpenPhoto(galleryId, targetIndex, images) },
+                        GalleryImageFooter(
+                            pageState = pageState,
+                            onRetry = onRetry,
+                            onLoadMore = onLoadMore,
                         )
                     }
                 }
-                if (images.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        StashEmptyState(
-                            state = StashEmptyStateModel(
-                                title = stringResource(R.string.gallery_detail_no_results_title),
-                                message = stringResource(R.string.gallery_detail_no_results_message),
-                            ),
-                        )
-                    }
-                }
-                itemsIndexed(images, key = { _, image -> image.id }) { index, image ->
-                    GalleryPhotoCard(
-                        image = image,
-                        serverProfile = serverProfile,
-                        thumbnailHeight = thumbnailHeight,
-                        onOpenLinkedGallery = onOpenGallery,
-                        onClick = { onOpenPhoto(galleryId, index, images) },
-                    )
-                }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    GalleryImageFooter(
-                        pageState = pageState,
-                        onRetry = onRetry,
-                        onLoadMore = onLoadMore,
-                    )
-                }
+                StashFastScrollRail(
+                    state = galleryDetailGridState,
+                    itemCount = images.size,
+                    label = { index -> images[index].let { listOfNotNull(it.date, it.title).joinToString(" · ") } },
+                    firstItemIndex = if (pageState.galleryDetail != null) 1 else 0,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
             }
         }
     }
@@ -2658,56 +2816,93 @@ private fun GalleryDetailContent(
 @OptIn(ExperimentalFoundationApi::class)
 private fun GalleryDetailReadOnlyPanels(
     detail: StashGalleryDetailModel,
+    serverProfile: StashServerProfile,
     imageCount: Int,
     onOpenScene: (String) -> Unit,
     onOpenChapter: (Int) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(StashSpacing.CardGap),
-    ) {
-        GalleryDetailInfoPanel(detail)
-        if (detail.linkedScenes.isNotEmpty()) {
-            GalleryReadOnlySectionCard(title = stringResource(R.string.gallery_detail_linked_scenes_title)) {
-                detail.linkedScenes.forEach { scene ->
-                    Text(
-                        text = scene.title,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .combinedClickable(onClick = { onOpenScene(scene.id) })
-                            .padding(vertical = 6.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+    var infoOpen by remember { mutableStateOf(false) }
+    var filesOpen by remember { mutableStateOf(false) }
+    val gallery = detail.gallery
+    val separator = stringResource(R.string.gallery_metadata_separator)
+    val summary = listOfNotNull(gallery.studio, gallery.date, gallery.galleryRatingLabel()?.let {
+        stringResource(R.string.gallery_rating_label, it)
+    }) + gallery.galleryRelationshipChipLabels(maxPerGroup = 3)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StashMediaCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { infoOpen = true }.padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        model = rememberStashThumbnailModel(gallery.bestThumbnailUrl, serverProfile),
+                        contentDescription = null,
+                        modifier = Modifier.size(72.dp).stashThumbnailClip().background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentScale = ContentScale.Crop,
                     )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.gallery_detail_metadata_title), style = MaterialTheme.typography.titleSmall)
+                        if (summary.isNotEmpty()) {
+                            Text(
+                                summary.joinToString(separator), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Icon(Icons.Outlined.Info, contentDescription = null)
                 }
-            }
-        }
-        if (detail.files.isNotEmpty()) {
-            GalleryReadOnlySectionCard(title = stringResource(R.string.gallery_detail_files_title)) {
-                detail.files.forEach { file ->
-                    GalleryFileInfoRow(file)
+                if (detail.files.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { filesOpen = true }.heightIn(min = 48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.gallery_detail_files_title), Modifier.weight(1f))
+                        Text(detail.files.size.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                detail.linkedScenes.forEach { scene ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpenScene(scene.id) }.heightIn(min = 48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Outlined.PlayCircle,
+                            stringResource(R.string.gallery_detail_linked_scenes_title),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(scene.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
         if (detail.chapters.isNotEmpty()) {
-            GalleryReadOnlySectionCard(title = stringResource(R.string.gallery_detail_chapters_title)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 detail.chapters.forEach { chapter ->
-                    val targetIndex = chapter.targetImageIndex(imageCount)
-                    Text(
+                    val target = chapter.targetImageIndex(imageCount)
+                    StashSecondaryButton(
                         text = stringResource(R.string.gallery_detail_chapter_row, chapter.title, chapter.imageIndex + 1),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .combinedClickable(enabled = targetIndex != null, onClick = { targetIndex?.let(onOpenChapter) })
-                            .padding(vertical = 6.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (targetIndex != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        enabled = target != null,
+                        onClick = { target?.let(onOpenChapter) },
                     )
                 }
             }
+        }
+    }
+    if (infoOpen) {
+        GallerySheet(gallery.title, { infoOpen = false }) { GalleryDetailInfoPanel(detail) }
+    }
+    if (filesOpen) {
+        GallerySheet(stringResource(R.string.gallery_detail_files_title), { filesOpen = false }) {
+            detail.files.forEach { GalleryFileInfoRow(it) }
         }
     }
 }
@@ -2806,99 +3001,77 @@ private fun GalleryReadOnlySectionCard(
 private fun GalleryPhotoCard(
     image: GalleryImageModel,
     serverProfile: StashServerProfile,
-    thumbnailHeight: androidx.compose.ui.unit.Dp,
+    showCaption: Boolean,
     onOpenLinkedGallery: (String) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val resources = LocalContext.current.resources
-    val metadata = image.galleryImageMetadataLabels(
-        oCounterLabel = { count -> resources.getString(R.string.gallery_image_o_counter_label, count) },
-        organizedLabel = stringResource(R.string.stash_sort_organized_label),
-    )
-    val performerLabels = image.galleryImagePerformerLabels(limit = 3)
-    val linkedGalleryLabels = image.galleryImageLinkedGalleryLabels(limit = 3)
+    var showDetails by remember(image.id) { mutableStateOf(false) }
+    val links = image.linkedGalleries.filter { it.id.isNotBlank() }.distinctBy { it.id }
+    val thumbnail = rememberStashThumbnailModel(image.thumbnailUrl ?: image.previewUrl ?: image.imageUrl, serverProfile)
     StashMediaCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick),
+        modifier = modifier.fillMaxWidth().combinedClickable(
+            onClick = onClick,
+            onLongClick = { showDetails = true },
+            onLongClickLabel = stringResource(R.string.gallery_v5_picture_details),
+        ),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(thumbnailHeight)
-                    .stashThumbnailClip()
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).stashThumbnailClip()
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                val thumbnailModel = rememberStashThumbnailModel(
-                    image.thumbnailUrl ?: image.previewUrl ?: image.imageUrl,
-                    serverProfile,
+                AsyncImage(
+                    model = thumbnail,
+                    contentDescription = stringResource(R.string.gallery_photo_open_content_description, image.title),
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
                 )
-                if (thumbnailModel != null) {
-                    AsyncImage(
-                        model = thumbnailModel,
-                        contentDescription = stringResource(R.string.gallery_photo_open_content_description, image.title),
-                        modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = image.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (metadata.isNotEmpty()) {
-                    Text(
-                        text = metadata.joinToString(separator = stringResource(R.string.gallery_metadata_separator)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (performerLabels.isNotEmpty()) {
-                    Text(
-                        text = stringResource(
-                            R.string.gallery_image_card_performers_label,
-                            performerLabels.joinToString(separator = stringResource(R.string.gallery_metadata_separator)),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (linkedGalleryLabels.isNotEmpty()) {
-                    Text(
-                        text = stringResource(
-                            R.string.gallery_image_card_linked_galleries_label,
-                            linkedGalleryLabels.joinToString(separator = stringResource(R.string.gallery_metadata_separator)),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
+                if (links.isNotEmpty()) {
+                    IconButton(
+                        onClick = { showDetails = true },
+                        modifier = Modifier.align(Alignment.TopEnd),
                     ) {
-                        image.linkedGalleries.take(3).forEach { gallery ->
-                            StashSecondaryButton(
-                                text = gallery.title,
-                                onClick = { onOpenLinkedGallery(gallery.id) },
-                                enabled = gallery.id.isNotBlank(),
-                            )
-                        }
+                        Icon(
+                            Icons.Outlined.MoreVert,
+                            stringResource(R.string.gallery_v5_picture_details),
+                            modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
+                            tint = Color.White,
+                        )
                     }
                 }
+            }
+            if (showCaption) {
+                Text(
+                    image.title, Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+    if (showDetails) {
+        val resources = LocalContext.current.resources
+        val metadata = image.galleryImageMetadataLabels(
+            oCounterLabel = { count -> resources.getString(R.string.gallery_image_o_counter_label, count) },
+            organizedLabel = stringResource(R.string.stash_sort_organized_label),
+        )
+        val performers = image.galleryImagePerformerLabels(limit = 3)
+        val albums = image.galleryImageLinkedGalleryLabels(limit = 3)
+        GallerySheet(image.title, { showDetails = false }) {
+            val separator = stringResource(R.string.gallery_metadata_separator)
+            if (metadata.isNotEmpty()) Text(metadata.joinToString(separator))
+            if (performers.isNotEmpty()) Text(stringResource(R.string.gallery_image_card_performers_label, performers.joinToString(separator)))
+            if (albums.isNotEmpty()) Text(stringResource(R.string.gallery_image_card_linked_galleries_label, albums.joinToString(separator)))
+            links.forEach { gallery ->
+                StashSecondaryButton(
+                    text = gallery.title.ifBlank { gallery.id },
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        showDetails = false
+                        onOpenLinkedGallery(gallery.id)
+                    },
+                )
             }
         }
     }
@@ -3029,7 +3202,7 @@ private fun GalleryCard(
                     isSelected = isSelected,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(thumbnailHeight),
+                        .aspectRatio(1f),
                 )
                 Column(
                     modifier = Modifier
@@ -3066,15 +3239,15 @@ private fun GalleryCard(
                     isSelected = isSelected,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(thumbnailHeight),
+                        .aspectRatio(1f),
                 )
                 GalleryCardTextColumn(
                     gallery = gallery,
                     metadataText = metadataText,
-                    snippet = snippet,
-                    relationshipChipLabels = gallery.galleryRelationshipChipLabels(maxPerGroup = 2),
-                    titleMaxLines = 2,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    snippet = null,
+                    relationshipChipLabels = emptyList(),
+                    titleMaxLines = 1,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
         }

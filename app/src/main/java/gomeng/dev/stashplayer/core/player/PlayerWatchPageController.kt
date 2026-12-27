@@ -344,7 +344,9 @@ object PlayerWatchPageController {
         PlayerBackAction.DismissPlaybackOptions,
         PlayerBackAction.DismissPlaylistDrawer,
         PlayerBackAction.DismissDebugSurface,
-        PlayerBackAction.HideControls,
+        PlayerBackAction.ShowUnlockHint,
+        PlayerBackAction.CancelAutoAdvance,
+        PlayerBackAction.ResetZoom,
         PlayerBackAction.ExitPlayer,
     )
 

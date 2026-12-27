@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -29,13 +30,13 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import top.yukonga.miuix.kmp.basic.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import top.yukonga.miuix.kmp.basic.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -706,11 +707,10 @@ object ServerLibrarySettingsCopy {
 fun SettingsRoute(
     isFoldLikeLayout: Boolean,
     hasAvailableUpdate: Boolean = false,
+    onOpenSetting: (SettingsSection, String) -> Unit = { _, _ -> },
     onOpenSection: (String) -> Unit,
 ) {
-    SettingsScreenScaffold(isFoldLikeLayout = isFoldLikeLayout) {
-        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
-        DeveloperSupportCard()
+    SettingsSearchPanel(isFoldLikeLayout, onOpenSetting) {
         SettingsListCopy.sections.forEach { section ->
             SettingsSectionCard(
                 section = section,
@@ -718,6 +718,7 @@ fun SettingsRoute(
                 onClick = { onOpenSection(section.route) },
             )
         }
+        DeveloperSupportCard()
     }
 }
 
@@ -729,23 +730,32 @@ fun SettingsDetailRoute(
     onUpdateNoticeChange: (AppUpdateNotice?) -> Unit = {},
     onNavigateBack: () -> Unit,
     onOpenOnboarding: () -> Unit,
+    focusSetting: String? = null,
 ) {
-    SettingsScreenScaffold(isFoldLikeLayout = isFoldLikeLayout) {
-        TextButton(onClick = onNavigateBack) {
-            Text(stringResource(R.string.settings_back_button))
-        }
-        Text(stringResource(section.title), style = MaterialTheme.typography.headlineMedium)
-        when (section) {
-            SettingsSection.Server -> ServerSettingsContent(onOpenOnboarding = onOpenOnboarding)
-            SettingsSection.Security -> SecuritySettingsContent()
-            SettingsSection.Playback -> PlaybackSettingsContent()
-            SettingsSection.Appearance -> AppearanceSettingsContent()
-            SettingsSection.Interface -> InterfaceSettingsContent()
-            SettingsSection.Development -> DevelopmentSettingsContent()
-            SettingsSection.Support -> SupportSettingsContent(
-                availableUpdateNotice = availableUpdateNotice,
-                onUpdateNoticeChange = onUpdateNoticeChange,
-            )
+    val resources = LocalContext.current.resources
+    val target = remember(section, focusSetting) {
+        if (focusSetting == null) null else settingTargets.firstOrNull {
+            it.section == section && resources.getResourceEntryName(it.title) == focusSetting
+        }?.title
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSettingTarget provides target) {
+        SettingsScreenScaffold(isFoldLikeLayout = isFoldLikeLayout) {
+            TextButton(onClick = onNavigateBack) {
+                Text(stringResource(R.string.settings_back_button))
+            }
+            Text(stringResource(section.title), style = MaterialTheme.typography.headlineMedium)
+            when (section) {
+                SettingsSection.Server -> ServerSettingsContent(onOpenOnboarding = onOpenOnboarding)
+                SettingsSection.Security -> SecuritySettingsContent()
+                SettingsSection.Playback -> PlaybackSettingsContent()
+                SettingsSection.Appearance -> AppearanceSettingsContent()
+                SettingsSection.Interface -> InterfaceSettingsContent()
+                SettingsSection.Development -> DevelopmentSettingsContent()
+                SettingsSection.Support -> SupportSettingsContent(
+                    availableUpdateNotice = availableUpdateNotice,
+                    onUpdateNoticeChange = onUpdateNoticeChange,
+                )
+            }
         }
     }
 }
@@ -791,6 +801,7 @@ private fun SettingsSectionCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            SettingsSectionIcon(section)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -847,7 +858,10 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
     var jobQueueErrorText by remember { mutableStateOf<String?>(null) }
     var jobQueueRefreshKey by remember { mutableStateOf(0) }
     var scanOptions by remember { mutableStateOf(StashScanOptions()) }
-    var scanOptionsExpanded by remember { mutableStateOf(false) }
+    val target = LocalSettingTarget.current
+    var scanOptionsExpanded by remember(target) {
+        mutableStateOf(target != null && context.resources.getResourceEntryName(target).startsWith("settings_server_scan_"))
+    }
     var libraryPaths by remember { mutableStateOf(emptyList<String>()) }
     var showSelectiveScanDialog by remember { mutableStateOf(false) }
     var selectedScanPaths by remember { mutableStateOf(emptyList<String>()) }
@@ -1163,19 +1177,19 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.settings_stash_server_section_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_stash_server_section_title), modifier = Modifier.settingTarget(R.string.settings_stash_server_section_title), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = serverName,
                 onValueChange = { serverName = it },
                 label = { Text(stringResource(R.string.settings_server_name_label)) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_server_name_label),
                 singleLine = true,
             )
             OutlinedTextField(
                 value = serverUrl,
                 onValueChange = { serverUrl = it },
                 label = { Text(stringResource(R.string.settings_server_url_label)) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_server_url_label),
                 singleLine = true,
             )
             OutlinedTextField(
@@ -1183,7 +1197,7 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                 onValueChange = { fallbackServerUrl = it },
                 label = { Text(stringResource(R.string.settings_fallback_server_url_label)) },
                 supportingText = { Text(stringResource(R.string.settings_fallback_server_url_description)) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_fallback_server_url_label),
                 singleLine = true,
             )
             SettingsServerAuthModeRow(
@@ -1193,12 +1207,16 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                 onClick = { authMode = SettingsServerAuthModeOption.LinkOnly },
             )
             SettingsServerAuthModeRow(
+                focusLabel = if (authMode != SettingsServerAuthModeOption.ApiKey && target == R.string.settings_api_key_label) target else null,
                 selected = authMode == SettingsServerAuthModeOption.ApiKey,
                 label = R.string.setup_auth_mode_api_key_label,
                 description = R.string.setup_auth_mode_api_key_description,
                 onClick = { authMode = SettingsServerAuthModeOption.ApiKey },
             )
             SettingsServerAuthModeRow(
+                focusLabel = if (authMode != SettingsServerAuthModeOption.Password &&
+                    (target == R.string.setup_username_label || target == R.string.setup_password_label)
+                ) target else null,
                 selected = authMode == SettingsServerAuthModeOption.Password,
                 label = R.string.setup_auth_mode_password_label,
                 description = R.string.setup_auth_mode_password_description,
@@ -1209,7 +1227,7 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                     value = apiKey,
                     onValueChange = { apiKey = it },
                     label = { Text(stringResource(R.string.settings_api_key_label)) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_api_key_label),
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                 )
@@ -1218,14 +1236,14 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                     value = username,
                     onValueChange = { username = it },
                     label = { Text(stringResource(R.string.setup_username_label)) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().settingTarget(R.string.setup_username_label),
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.setup_password_label)) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().settingTarget(R.string.setup_password_label),
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                 )
@@ -1301,7 +1319,7 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                     }
                 },
                 enabled = !isSaving && serverUrl.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_save_button),
             ) { Text(stringResource(R.string.settings_save_button)) }
             Button(
                 onClick = {
@@ -1371,11 +1389,11 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                     }
                 },
                 enabled = !isSaving && serverUrl.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_connection_test_button),
             ) { Text(stringResource(R.string.settings_connection_test_button)) }
             Button(
                 onClick = onOpenOnboarding,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_open_onboarding_button),
             ) { Text(stringResource(R.string.settings_open_onboarding_button)) }
             Button(
                 onClick = {
@@ -1392,7 +1410,7 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                         errorText = null
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_server_clear_button),
             ) { Text(stringResource(R.string.settings_server_clear_button)) }
         }
     }
@@ -1455,7 +1473,7 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(HybridRecommendationSettingCopy.sectionTitle), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(HybridRecommendationSettingCopy.sectionTitle), modifier = Modifier.settingTarget(HybridRecommendationSettingCopy.sectionTitle), style = MaterialTheme.typography.titleMedium)
             recommendationStatusText?.let { text ->
                 Text(
                     text,
@@ -1487,7 +1505,7 @@ private fun ServerSettingsContent(onOpenOnboarding: () -> Unit) {
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(HybridRecommendationSettingCopy.testButton),
             ) { Text(stringResource(HybridRecommendationSettingCopy.testButton)) }
         }
     }
@@ -1524,7 +1542,7 @@ private fun ServerLibrarySettingsCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(ServerLibrarySettingsCopy.sectionTitle), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(ServerLibrarySettingsCopy.sectionTitle), modifier = Modifier.settingTarget(ServerLibrarySettingsCopy.sectionTitle), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1534,7 +1552,7 @@ private fun ServerLibrarySettingsCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(stringResource(ServerLibrarySettingsCopy.createGalleriesTitle), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(ServerLibrarySettingsCopy.createGalleriesTitle), modifier = Modifier.settingTarget(ServerLibrarySettingsCopy.createGalleriesTitle), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         stringResource(ServerLibrarySettingsCopy.createGalleriesDescription),
                         style = MaterialTheme.typography.bodySmall,
@@ -1550,18 +1568,18 @@ private fun ServerLibrarySettingsCard(
             Button(
                 onClick = onRequestScan,
                 enabled = controlsEnabled && !scanning,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_server_scan_all_button),
             ) {
                 Text(stringResource(R.string.settings_server_scan_all_button))
             }
             Button(
                 onClick = onRequestSelectiveScan,
                 enabled = controlsEnabled && !scanning,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_server_selective_scan_button),
             ) {
                 Text(stringResource(R.string.settings_server_selective_scan_button))
             }
-            Text(stringResource(R.string.settings_scan_favorites_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.settings_scan_favorites_title), modifier = Modifier.settingTarget(R.string.settings_scan_favorites_title), style = MaterialTheme.typography.titleSmall)
             if (!favoritesReady) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             else if (favoritePaths.isEmpty()) Text(stringResource(R.string.settings_scan_favorites_empty))
             favoritePaths.forEach { path ->
@@ -1577,7 +1595,7 @@ private fun ServerLibrarySettingsCard(
                     }
                 }
             }
-            Text(stringResource(R.string.settings_server_job_queue_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.settings_server_job_queue_title), modifier = Modifier.settingTarget(R.string.settings_server_job_queue_title), style = MaterialTheme.typography.titleSmall)
             when {
                 jobQueueLoading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 jobs.isEmpty() -> Text(
@@ -1591,7 +1609,7 @@ private fun ServerLibrarySettingsCard(
             TextButton(
                 onClick = { onScanOptionsExpandedChange(!scanOptionsExpanded) },
                 enabled = controlsEnabled,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_server_scan_options_show),
             ) {
                 Text(
                     stringResource(
@@ -1717,7 +1735,7 @@ private fun ScanOptionRow(
 ) {
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxWidth().settingTarget(title)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -1766,16 +1784,19 @@ private fun buildSettingsServerProfile(
 
 @Composable
 private fun SettingsServerAuthModeRow(
+    @StringRes focusLabel: Int? = null,
     selected: Boolean,
     @StringRes label: Int,
     @StringRes description: Int,
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().settingTarget(focusLabel ?: label).heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, onClick = null)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
         }
@@ -1807,7 +1828,7 @@ private fun SecuritySettingsContent() {
         },
     )
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(BiometricAppLockSettingCopy.title)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1861,13 +1882,18 @@ private fun SecuritySettingsContent() {
             }
         },
     )
+    Card(Modifier.fillMaxWidth().settingTarget(R.string.settings_backup_exclusion)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.settings_backup_exclusion), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_backup_exclusion_desc), style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 @Composable
 private fun PlaybackSettingsContent() {
     val context = LocalContext.current
     val repository = remember(context) { StashSettingsRepository(context) }
-    val localRepository = LocalStashSession.current.library
     val defaultStreamPreference by repository.defaultStreamPreference.collectAsState(
         initial = StashSettingsRepository.DEFAULT_STREAM_PREFERENCE,
     )
@@ -1905,8 +1931,6 @@ private fun PlaybackSettingsContent() {
         initial = StashSettingsRepository.DEFAULT_SUBTITLE_TEXT_ALIGNMENT,
     )
     val coroutineScope = rememberCoroutineScope()
-    var showShortsResetDialog by remember { mutableStateOf(false) }
-    var shortsResetFeedback by remember { mutableStateOf<Int?>(null) }
 
     SettingsSwitchCard(
         title = R.string.settings_resume_playback_title,
@@ -2016,37 +2040,13 @@ private fun PlaybackSettingsContent() {
         },
     )
 
-    ShortsRecommendationResetCard(
-        feedback = shortsResetFeedback,
-        onRequestReset = { showShortsResetDialog = true },
+    ShortsHistoryReset()
+
+    Text(
+        stringResource(R.string.settings_search_subtitles),
+        modifier = Modifier.fillMaxWidth().settingTarget(R.string.settings_search_subtitles).padding(8.dp),
+        style = MaterialTheme.typography.titleLarge,
     )
-
-    if (showShortsResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showShortsResetDialog = false },
-            title = { Text(stringResource(ShortsRecommendationResetSettingCopy.confirmTitle)) },
-            text = { Text(stringResource(ShortsRecommendationResetSettingCopy.confirmMessage)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showShortsResetDialog = false
-                        coroutineScope.launch {
-                            localRepository.clearShortsRecommendationHistory()
-                            shortsResetFeedback = ShortsRecommendationResetSettingCopy.success
-                        }
-                    },
-                ) {
-                    Text(stringResource(ShortsRecommendationResetSettingCopy.confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showShortsResetDialog = false }) {
-                    Text(stringResource(ShortsRecommendationResetSettingCopy.cancel))
-                }
-            },
-        )
-    }
-
     SettingsRadioGroupCard(
         title = SubtitleLanguageSettingCopy.title,
         description = SubtitleLanguageSettingCopy.description,
@@ -2109,6 +2109,25 @@ private fun PlaybackSettingsContent() {
             )
         }
     }
+    Text(stringResource(R.string.settings_search_advanced), style = MaterialTheme.typography.titleLarge)
+    DeleteConfirmationSetting(repository)
+}
+
+@Composable
+private fun DeleteConfirmationSetting(repository: StashSettingsRepository) {
+    val skipSceneDeleteConfirmation by repository.skipSceneDeleteConfirmation.collectAsState(
+        initial = StashSettingsRepository.DEFAULT_SKIP_SCENE_DELETE_CONFIRMATION,
+    )
+    val coroutineScope = rememberCoroutineScope()
+
+    SettingsSwitchCard(
+        title = R.string.settings_skip_scene_delete_confirmation,
+        description = R.string.settings_skip_scene_delete_confirmation_description,
+        checked = skipSceneDeleteConfirmation,
+        onCheckedChange = { enabled ->
+            coroutineScope.launch { repository.setSkipSceneDeleteConfirmation(enabled) }
+        },
+    )
 }
 
 @Composable
@@ -2180,19 +2199,8 @@ private fun InterfaceSettingsContent() {
     val appLanguage by repository.appLanguage.collectAsState(
         initial = StashSettingsRepository.DEFAULT_APP_LANGUAGE,
     )
-    val skipSceneDeleteConfirmation by repository.skipSceneDeleteConfirmation.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_SKIP_SCENE_DELETE_CONFIRMATION,
-    )
     val coroutineScope = rememberCoroutineScope()
-
-    SettingsSwitchCard(
-        title = R.string.settings_skip_scene_delete_confirmation,
-        description = R.string.settings_skip_scene_delete_confirmation_description,
-        checked = skipSceneDeleteConfirmation,
-        onCheckedChange = { enabled ->
-            coroutineScope.launch { repository.setSkipSceneDeleteConfirmation(enabled) }
-        },
-    )
+    DeleteConfirmationSetting(repository)
     SettingsRadioGroupCard(
         title = LanguageSettingCopy.title,
         description = LanguageSettingCopy.description,
@@ -2223,7 +2231,7 @@ private fun DevelopmentSettingsContent() {
     val coroutineScope = rememberCoroutineScope()
     var logStatus by remember { mutableStateOf<String?>(null) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(DebugLogSettingCopy.title)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2283,6 +2291,7 @@ private fun DevelopmentSettingsContent() {
                         )
                         logStatus = context.getString(R.string.settings_debug_log_copy_complete)
                     },
+                    modifier = Modifier.settingTarget(DebugLogSettingCopy.copy),
                     enabled = debugEntries.isNotEmpty(),
                 ) {
                     Text(stringResource(DebugLogSettingCopy.copy))
@@ -2292,6 +2301,7 @@ private fun DevelopmentSettingsContent() {
                         StashDebugLogBuffer.clear()
                         logStatus = context.getString(R.string.settings_debug_log_clear_complete)
                     },
+                    modifier = Modifier.settingTarget(DebugLogSettingCopy.clear),
                     enabled = debugEntries.isNotEmpty(),
                 ) {
                     Text(stringResource(DebugLogSettingCopy.clear))
@@ -2416,7 +2426,7 @@ private fun SettingsActionCard(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(title)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2444,7 +2454,7 @@ private fun SettingsLinkCard(
 ) {
     Card(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().settingTarget(title)
             .clickable(onClick = onClick),
     ) {
         Column(
@@ -2485,7 +2495,7 @@ private fun SettingsUiScaleSliderCard(
     val previewPercent = (previewOption.uiScale.multiplier * 100).roundToInt()
     val previewLabel = stringResource(previewOption.label)
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(UiScaleSettingCopy.title)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2500,15 +2510,15 @@ private fun SettingsUiScaleSliderCard(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                if (uiScale != StashUiScale.default) {
-                    TextButton(
-                        onClick = {
-                            sliderValue = UiScaleSettingCopy.sliderValueFor(StashUiScale.default)
-                            onUiScaleChange(StashUiScale.default)
-                        },
-                    ) {
-                        Text(stringResource(UiScaleSettingCopy.resetButton))
-                    }
+                TextButton(
+                    enabled = uiScale != StashUiScale.default,
+                    modifier = Modifier.settingTarget(UiScaleSettingCopy.resetButton),
+                    onClick = {
+                        sliderValue = UiScaleSettingCopy.sliderValueFor(StashUiScale.default)
+                        onUiScaleChange(StashUiScale.default)
+                    },
+                ) {
+                    Text(stringResource(UiScaleSettingCopy.resetButton))
                 }
             }
             Text(
@@ -2545,7 +2555,7 @@ private fun SettingsSubtitleFontScaleSliderCard(
 
     val previewPercent = (coerceSubtitleFontScale(sliderValue) * 100).roundToInt()
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(SubtitleFontScaleSettingCopy.title)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2560,15 +2570,15 @@ private fun SettingsSubtitleFontScaleSliderCard(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                if (coerceSubtitleFontScale(fontScale) != SUBTITLE_FONT_SCALE_DEFAULT) {
-                    TextButton(
-                        onClick = {
-                            sliderValue = SUBTITLE_FONT_SCALE_DEFAULT
-                            onFontScaleChange(SUBTITLE_FONT_SCALE_DEFAULT)
-                        },
-                    ) {
-                        Text(stringResource(SubtitleFontScaleSettingCopy.resetButton))
-                    }
+                TextButton(
+                    enabled = coerceSubtitleFontScale(fontScale) != SUBTITLE_FONT_SCALE_DEFAULT,
+                    modifier = Modifier.settingTarget(SubtitleFontScaleSettingCopy.resetButton),
+                    onClick = {
+                        sliderValue = SUBTITLE_FONT_SCALE_DEFAULT
+                        onFontScaleChange(SUBTITLE_FONT_SCALE_DEFAULT)
+                    },
+                ) {
+                    Text(stringResource(SubtitleFontScaleSettingCopy.resetButton))
                 }
             }
             Text(
@@ -2593,13 +2603,13 @@ private fun SettingsSubtitleFontScaleSliderCard(
 }
 
 @Composable
-private fun SettingsSwitchCard(
+internal fun SettingsSwitchCard(
     @StringRes title: Int,
     @StringRes description: Int,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(title)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2625,11 +2635,49 @@ private fun SettingsSwitchCard(
 }
 
 @Composable
+internal fun ShortsHistoryReset() {
+    val localRepository = LocalStashSession.current.library
+    val coroutineScope = rememberCoroutineScope()
+    var showShortsResetDialog by remember { mutableStateOf(false) }
+    var shortsResetFeedback by remember { mutableStateOf<Int?>(null) }
+    ShortsRecommendationResetCard(
+        feedback = shortsResetFeedback,
+        onRequestReset = { showShortsResetDialog = true },
+    )
+
+    if (showShortsResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showShortsResetDialog = false },
+            title = { Text(stringResource(ShortsRecommendationResetSettingCopy.confirmTitle)) },
+            text = { Text(stringResource(ShortsRecommendationResetSettingCopy.confirmMessage)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showShortsResetDialog = false
+                        coroutineScope.launch {
+                            localRepository.clearShortsRecommendationHistory()
+                            shortsResetFeedback = ShortsRecommendationResetSettingCopy.success
+                        }
+                    },
+                ) {
+                    Text(stringResource(ShortsRecommendationResetSettingCopy.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showShortsResetDialog = false }) {
+                    Text(stringResource(ShortsRecommendationResetSettingCopy.cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
 private fun ShortsRecommendationResetCard(
     @StringRes feedback: Int?,
     onRequestReset: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(ShortsRecommendationResetSettingCopy.title)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2653,12 +2701,12 @@ private fun ShortsRecommendationResetCard(
 }
 
 @Composable
-private fun ShortsMaxDurationSliderCard(
+internal fun ShortsMaxDurationSliderCard(
     maxDurationSeconds: Int,
     onMaxDurationChange: (Int) -> Unit,
 ) {
     var localValue by remember(maxDurationSeconds) { mutableFloatStateOf(maxDurationSeconds.toFloat()) }
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(ShortsMaxDurationSettingCopy.title)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2700,7 +2748,7 @@ private fun SettingsRadioGroupCard(
     @StringRes description: Int,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().settingTarget(title)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2720,7 +2768,7 @@ private fun SettingsRadioRow(
 ) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().settingTarget(label)
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2748,7 +2796,7 @@ private fun SettingsAccentColorRow(
 ) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().settingTarget(label)
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

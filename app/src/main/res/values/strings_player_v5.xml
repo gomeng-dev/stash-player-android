@@ -1,0 +1,36 @@
+<resources>
+    <string name="player_v5_playlist">재생목록</string>
+    <string name="player_v5_minimize">미니</string>
+    <string name="player_v5_mini_label">앱 내 미니 플레이어</string>
+    <string name="player_v5_expand">시청 화면으로 돌아가기</string>
+    <string name="player_v5_close">닫기</string>
+    <string name="player_v5_play">재생</string>
+    <string name="player_v5_pause">일시정지</string>
+    <string name="player_v5_next">다음 영상</string>
+    <string name="player_v5_play_next">다음에 재생</string>
+    <string name="player_v5_scheduled">다음에 재생 · %1$s</string>
+    <string name="player_v5_zoom">화면 확대</string>
+    <string name="player_v5_shrink">화면 축소</string>
+    <string name="player_v5_reset_zoom">확대 초기화</string>
+    <string name="player_v5_undo">실행 취소</string>
+    <string name="player_v5_undo_seek">이동 취소 · %1$s</string>
+    <string name="player_v5_precision">정밀 탐색 · 1/%1$d</string>
+    <string name="player_v5_drag_hint">위로 끌어 정밀 탐색</string>
+    <string name="player_v5_up_next">다음 영상 · %1$d초 후 재생</string>
+    <string name="player_v5_recommended">추천 · %1$d초 후 재생</string>
+    <string name="player_v5_now">지금 재생</string>
+    <string name="player_v5_cancel">취소</string>
+    <string name="player_v5_favorite">즐겨찾기</string>
+    <string name="player_v5_later">나중에 보기</string>
+    <string name="player_v5_queue">대기열</string>
+    <string name="player_v5_save_error">저장하지 못했어요</string>
+    <string name="player_v5_server_delete">서버에서 삭제</string>
+    <string name="player_v5_move_up">위로</string>
+    <string name="player_v5_move_down">아래로</string>
+    <string name="player_v5_shuffle">셔플</string>
+    <string name="player_v5_retry">다시 시도</string>
+    <string name="player_v5_loading">재생 준비 중</string>
+    <string name="player_v5_load_error">영상을 불러오지 못했어요</string>
+    <string name="player_v5_cancel_next">다음 재생 취소</string>
+    <string name="player_v5_replay">다시 재생</string>
+</resources>

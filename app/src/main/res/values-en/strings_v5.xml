@@ -1,0 +1,19 @@
+<resources>
+    <string name="v5_play_next_feedback">Playing %1$s next</string>
+    <string name="v5_already_playing">Already playing this video</string>
+    <string name="v5_undo">Undo</string>
+    <string name="shorts_up_next">Up next</string>
+    <string name="shorts_settings">Shorts settings</string>
+    <string name="shorts_history">Recommendation history</string>
+    <string name="shorts_shuffle">Reshuffle</string>
+    <string name="shorts_more">Load more</string>
+    <string name="shorts_playing">Now playing</string>
+    <string name="shorts_prepared">Ready</string>
+    <string name="shorts_preparing">Preparing</string>
+    <string name="shorts_history_stats">%1$d completed · %2$d skipped · %3$d s</string>
+    <string name="shorts_history_empty">No viewing history yet</string>
+    <string name="shorts_history_scene">Video %1$s</string>
+    <string name="shorts_tag_saved">Server tag saved</string>
+    <string name="shorts_tag_failed">Could not save server tag</string>
+    <string name="shorts_score">Score %1$.1f</string>
+</resources>
