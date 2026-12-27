@@ -101,6 +101,7 @@ import gomeng.dev.stashplayer.core.player.FastPlaybackHoldSpeedPreference
 import gomeng.dev.stashplayer.core.player.PLAYER_CONTROLS_AUTO_HIDE_MS
 import gomeng.dev.stashplayer.core.player.PlaybackEndAction
 import gomeng.dev.stashplayer.core.player.PlaybackOrientationMode
+import gomeng.dev.stashplayer.core.player.PlayerAutoAdvanceDecision
 import gomeng.dev.stashplayer.core.player.PlayerBackAction
 import gomeng.dev.stashplayer.core.player.PlayerNextAction
 import gomeng.dev.stashplayer.core.player.PlayerPlaybackQueue
@@ -149,6 +150,7 @@ import gomeng.dev.stashplayer.core.player.buildResumePlaybackPromptState
 import gomeng.dev.stashplayer.core.player.buildPlayerStreamPreferenceOptions
 import gomeng.dev.stashplayer.core.player.buildPlayerStreamSourceOptions
 import gomeng.dev.stashplayer.core.player.buildSingleScenePlaybackQueue
+import gomeng.dev.stashplayer.core.player.canShowPlayerPlaylistAction
 import gomeng.dev.stashplayer.core.player.formatPlayerPosition
 import gomeng.dev.stashplayer.core.player.playerDebugOverlayText
 import gomeng.dev.stashplayer.core.player.playerAspectRatioHudText
@@ -173,22 +175,7 @@ import gomeng.dev.stashplayer.core.player.resolvePlayerResumeStartPositionMs
 import gomeng.dev.stashplayer.core.player.sanitizePlaybackErrorText
 import gomeng.dev.stashplayer.core.player.shouldAutoHidePlayerControls
 import gomeng.dev.stashplayer.core.player.shouldAutoFallbackPlaybackSource
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntSize
-import gomeng.dev.stashplayer.core.model.formatSimilarSceneDuration
-import gomeng.dev.stashplayer.core.player.PlayerQueueItem
-import gomeng.dev.stashplayer.core.player.VideoZoom
-import gomeng.dev.stashplayer.core.player.playerLockedTouchHint
-import gomeng.dev.stashplayer.core.player.shouldOfferSeekUndo
+import gomeng.dev.stashplayer.core.player.shouldExitPlayerFromFullscreenBack
 import gomeng.dev.stashplayer.core.player.shouldHidePlayerSystemBars
 import gomeng.dev.stashplayer.core.player.shouldPausePlayerForLifecycleStop
 import gomeng.dev.stashplayer.core.player.shouldExposePictureInPictureButton
@@ -292,10 +279,6 @@ fun PlayerRoute(
     resumePlaylistPositionMs: Long? = null,
     onSavePlaylist: (suspend (PlayerPlaybackQueue, Long) -> Boolean)? = null,
     onPlaylistCheckpoint: ((Long) -> Unit)? = null,
-    onMinimize: (() -> Unit)? = null,
-    minimized: Boolean = false,
-    miniSuspended: Boolean = false,
-    onExpand: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
@@ -379,15 +362,6 @@ fun PlayerRoute(
     val resumeEnabled = resumePlaybackEnabled
     val savedIntroSkipSeconds = introSkipSeconds
     when {
-        minimized && (loadError != null || stream == null || resumeEnabled == null || savedIntroSkipSeconds == null) -> {
-            if (!miniSuspended) PlayerMini(
-                title = playbackQueue.items.firstOrNull { it.sceneId == sceneId }?.title.orEmpty(),
-                progress = stashString(if (loadError != null) R.string.player_v5_load_error else R.string.player_v5_loading),
-                onExpand = onExpand,
-                onClose = onExitPlayer,
-                onRetry = if (loadError != null) ({ streamLoadRetryKey += 1L }) else null,
-            )
-        }
         loadError != null -> PlayerActionMessage(
             message = stashString(R.string.auto_kr_0471, loadError),
             primaryActionLabel = stashString(R.string.auto_kr_0031),
@@ -431,10 +405,6 @@ fun PlayerRoute(
             introSkipSeconds = savedIntroSkipSeconds,
             onSavePlaylist = onSavePlaylist,
             onPlaylistCheckpoint = onPlaylistCheckpoint,
-            onMinimize = onMinimize,
-            minimized = minimized,
-            miniSuspended = miniSuspended,
-            onExpand = onExpand,
         )
     }
 }
@@ -475,10 +445,6 @@ private fun RealPlayerRoute(
     introSkipSeconds: Int,
     onSavePlaylist: (suspend (PlayerPlaybackQueue, Long) -> Boolean)?,
     onPlaylistCheckpoint: ((Long) -> Unit)?,
-    onMinimize: (() -> Unit)?,
-    minimized: Boolean,
-    miniSuspended: Boolean,
-    onExpand: () -> Unit,
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
@@ -488,10 +454,6 @@ private fun RealPlayerRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val latestPlaylistCheckpoint by rememberUpdatedState(onPlaylistCheckpoint)
-    val latestQueue by rememberUpdatedState(playbackQueue)
-    val latestQueueChange by rememberUpdatedState(onPlaybackQueueChange)
-    val suspended by rememberUpdatedState(miniSuspended)
-    val notices = rememberPlayerNotices(sceneId, playbackQueue)
     val activity = remember(context, localView) { context.findActivity() ?: localView.context.findActivity() }
     val baseResolvedCandidates = stream.resolvedCandidates.ifEmpty {
         listOf(
@@ -561,7 +523,7 @@ private fun RealPlayerRoute(
         mutableStateOf(
             PlayerPresentationRouteState.initial(initialPresentationMode)
                 .copy(landscapeAutoFullscreen = initialLandscapeAutoFullscreen)
-                .forDeviceLandscape(isLandscape && !minimized),
+                .forDeviceLandscape(isLandscape),
         )
     }
     val canChangePlayerPresentation = allowsPlayerPresentationModeChanges(isLandscape)
@@ -569,12 +531,13 @@ private fun RealPlayerRoute(
     val presentationTransitionActive = presentationRouteState.presentationTransitionActive
     val fullscreenChromeActive = presentationRouteState.fullscreenChromeActive
     val playerSurfacePresentationMode = presentationRouteState.playerSurfacePresentationMode
+        .takeIf { canChangePlayerPresentation }
     val presentationDragUpdate = presentationRouteState.dragUpdate
     val presentationProgressAnimation = remember(sceneId) {
         Animatable(if (presentationRouteState.targetMode == PlayerPresentationMode.Fullscreen) 1f else 0f)
     }
     LaunchedEffect(isLandscape) {
-        if (!minimized) presentationRouteState = presentationRouteState.forDeviceLandscape(isLandscape)
+        presentationRouteState = presentationRouteState.forDeviceLandscape(isLandscape)
     }
     LaunchedEffect(presentationRouteState.targetMode, presentationRouteState.landscapeAutoFullscreen) {
         onPresentationStateChange(
@@ -621,8 +584,6 @@ private fun RealPlayerRoute(
     val infoDrawerLayout = fullscreenInfoPolicy.overlayLayout
     var playerGestureExclusionBounds by remember { mutableStateOf<PlayerGestureExclusionBounds?>(null) }
     var playerGesturesSuspendedByModalSurface by remember { mutableStateOf(false) }
-    var detailsVisible by remember { mutableStateOf(false) }
-    var quickActionPressed by remember { mutableStateOf(false) }
     var lastControlInteractionAtMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val resolvedResumeStartPositionMs = remember(stream) {
         resolvePlayerResumeStartPositionMs(
@@ -701,30 +662,6 @@ private fun RealPlayerRoute(
     var playbackSpeed by remember(stream.sceneId) { mutableFloatStateOf(initialPlaybackSpeed) }
     var fastPlaybackHoldState by remember { mutableStateOf(PlayerFastPlaybackHoldState.Idle) }
     var aspectRatioMode by remember { mutableStateOf(AspectRatioMode.Fit) }
-    var viewport by remember { mutableStateOf(IntSize.Zero) }
-    var zoom by remember(sceneId, fullscreenPlayerActive, aspectRatioMode, minimized) { mutableStateOf(VideoZoom()) }
-    fun transformVideo(factor: Float, translation: Offset, center: Offset) {
-        val size = controller.player.videoSize
-        val width = size.width.takeIf { it > 0 } ?: stream.width ?: 0
-        val height = size.height.takeIf { it > 0 } ?: stream.height ?: 0
-        val ratio = width.toFloat() * size.pixelWidthHeightRatio / height.coerceAtLeast(1)
-        sideControlOverlayVisible = false
-        zoom = zoom.transform(
-            factor, translation.x, translation.y, center.x - viewport.width / 2f, center.y - viewport.height / 2f,
-            viewport.width.toFloat(), viewport.height.toFloat(), ratio, aspectRatioMode,
-        )
-        markPlayerInteraction()
-    }
-    val changeZoom: (Float) -> Unit = { step ->
-        controlsVisible = true
-        transformVideo(
-            if (step == 0f) 1f / zoom.scale else (zoom.scale + step) / zoom.scale,
-            Offset.Zero, Offset(viewport.width / 2f, viewport.height / 2f),
-        )
-    }
-    LaunchedEffect(viewport) {
-        if (zoom.scale > 1f) transformVideo(1f, Offset.Zero, Offset.Zero)
-    }
     var ratingState by remember(stream.sceneId, stream.rating100) { mutableStateOf(PlayerRatingState(stream.rating100)) }
     var ratingSaveRequestId by remember(stream.sceneId) { mutableLongStateOf(0L) }
     var oCounter by remember(stream.sceneId, stream.oCounter) {
@@ -759,51 +696,35 @@ private fun RealPlayerRoute(
         isFavorite = sceneId in favoriteSceneIds,
         isInWatchLater = sceneId in watchLaterSceneIds,
     )
-    fun saveLocally(message: String, commit: suspend () -> Unit, rollback: (suspend () -> Unit)? = null) {
+    val addCurrentSceneToQueue: () -> Unit = {
         markPlayerInteraction()
         controlsVisible = true
-        scope.launch {
-            try {
-                commit()
-                notices.value = PlayerNotice(message, action = rollback?.let { undo ->
-                    { saveLocally(stashString(R.string.player_v5_undo), undo) }
-                })
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                notices.value = PlayerNotice(stashString(R.string.player_v5_save_error), retry = true) {
-                    saveLocally(message, commit, rollback)
-                }
+        if (sceneId in queueSceneIds) {
+            hudText = stashString(R.string.auto_kr_0484)
+        } else {
+            scope.launch {
+                localRepository.addToQueue(currentSceneCard)
+                hudText = stashString(R.string.auto_kr_0227)
             }
         }
     }
-    val addCurrentSceneToQueue: () -> Unit = {
-        if (sceneId in queueSceneIds) {
-            markPlayerInteraction()
-            notices.value = PlayerNotice(stashString(R.string.auto_kr_0484))
-        } else {
-            saveLocally(
-                stashString(R.string.auto_kr_0227),
-                commit = { localRepository.addToQueue(currentSceneCard) },
-                rollback = { localRepository.removeFromQueue(sceneId) },
-            )
+    val toggleFavorite: () -> Unit = {
+        markPlayerInteraction()
+        controlsVisible = true
+        val shouldEnable = sceneId !in favoriteSceneIds
+        scope.launch {
+            localRepository.setFavorite(currentSceneCard, shouldEnable)
+            hudText = if (shouldEnable) stashString(R.string.auto_kr_0485) else stashString(R.string.auto_kr_0121)
         }
     }
-    val toggleFavorite: () -> Unit = {
-        val enable = sceneId !in favoriteSceneIds
-        saveLocally(
-            stashString(if (enable) R.string.auto_kr_0485 else R.string.auto_kr_0121),
-            commit = { localRepository.setFavorite(currentSceneCard, enable) },
-            rollback = { localRepository.setFavorite(currentSceneCard, !enable) },
-        )
-    }
     val toggleWatchLater: () -> Unit = {
-        val enable = sceneId !in watchLaterSceneIds
-        saveLocally(
-            stashString(if (enable) R.string.auto_kr_0486 else R.string.auto_kr_0487),
-            commit = { localRepository.setWatchLater(currentSceneCard, enable) },
-            rollback = { localRepository.setWatchLater(currentSceneCard, !enable) },
-        )
+        markPlayerInteraction()
+        controlsVisible = true
+        val shouldEnable = sceneId !in watchLaterSceneIds
+        scope.launch {
+            localRepository.setWatchLater(currentSceneCard, shouldEnable)
+            hudText = if (shouldEnable) stashString(R.string.auto_kr_0486) else stashString(R.string.auto_kr_0487)
+        }
     }
     val retrySimilarRecommendations: () -> Unit = {
         markPlayerInteraction()
@@ -878,6 +799,7 @@ private fun RealPlayerRoute(
     val playClock = remember(sceneId) { PlaybackClock() }
     val applicationScope = (context.applicationContext as StashPlayerApp).applicationScope
     var resumeSaveState by remember(sceneId) { mutableStateOf(PlayerResumeSaveEffectState()) }
+    var autoAdvancedFromSceneId by remember(sceneId) { mutableStateOf<String?>(null) }
     var repeatedFromSceneId by remember(sceneId) { mutableStateOf<String?>(null) }
     var autoAdvanceArmed by remember(stream) { mutableStateOf(false) }
     var playbackPrepared by remember(stream) { mutableStateOf(false) }
@@ -894,19 +816,35 @@ private fun RealPlayerRoute(
     }
     var resumePromptVisible by remember(stream) { mutableStateOf(shouldShowResumePrompt) }
 
-    var resumeAfterSuspension by remember(controller) { mutableStateOf(false) }
-    LaunchedEffect(controller, miniSuspended) {
-        if (miniSuspended) {
-            resumeAfterSuspension = !playbackPrepared || controller.playbackRequested
-            controller.pause()
-        } else if (resumeAfterSuspension) {
-            resumeAfterSuspension = false
-            controller.resumePlaybackIfDesired(true)
+    BackHandler {
+        if (shouldExitPlayerFromFullscreenBack(fullscreenPlayerActive, isLandscape)) {
+            onExitPlayer()
+            return@BackHandler
+        }
+        when (
+            PlayerTransportController.resolveBackAction(
+                playlistDrawerOpen = false,
+                infoDrawerExpanded = infoDrawerState == PlayerInfoDrawerState.Expanded,
+                controlsVisible = controlsVisible && !locked,
+                fullscreenActive = fullscreenPlayerActive,
+            )
+        ) {
+            PlayerBackAction.DismissPlaybackOptions -> Unit
+            PlayerBackAction.DismissPlaylistDrawer -> Unit
+            PlayerBackAction.DismissDebugSurface -> Unit
+            PlayerBackAction.HideControls -> controlsVisible = false
+            PlayerBackAction.ExitPlayer -> {
+                if (fullscreenPlayerActive) {
+                    exitFullscreenToWatchPage()
+                } else {
+                    onExitPlayer()
+                }
+            }
         }
     }
     PlayerSystemBarsEffect(
         activity = activity,
-        hideSystemBars = !minimized && presentationDragUpdate == null &&
+        hideSystemBars = presentationDragUpdate == null &&
             (presentationMotionState.hideSystemBars ||
                 (fullscreenPlayerActive && shouldHidePlayerSystemBars(controlsVisible))),
     )
@@ -939,7 +877,7 @@ private fun RealPlayerRoute(
         resumeSaveState = PlayerResumeSyncPolicy.resetSeekThrottleForStreamRefresh(resumeSaveState)
     }
 
-    val similarRecommendationsLoadEligible = !minimized && fullscreenInfoPolicy.watchPageDetailsEnabled
+    val similarRecommendationsLoadEligible = fullscreenInfoPolicy.watchPageDetailsEnabled
 
     LaunchedEffect(
         sceneId,
@@ -1022,7 +960,7 @@ private fun RealPlayerRoute(
             uri = activeCandidate.uri,
             title = stream.title,
             startPositionMs = startPositionMs.coerceAtLeast(0L),
-            playWhenReady = !suspended,
+            playWhenReady = true,
         )
     }
 
@@ -1055,8 +993,7 @@ private fun RealPlayerRoute(
         if (playbackPrepared && currentDurationMs > 0 && seekPreviewState.preview == null) {
             latestPlaylistCheckpoint?.invoke(currentPositionMs.coerceAtMost(currentDurationMs))
         }
-        if (!playbackPrepared || currentPositionMs <= 0L || seekPreviewState.preview != null) return
-        val ended = controller.player.playbackState == Player.STATE_ENDED
+        if (!playbackPrepared || currentPositionMs <= 0L) return
         val playing = controller.player.isPlaying
         val played = playClock.seconds()
         applicationScope.launch {
@@ -1075,9 +1012,6 @@ private fun RealPlayerRoute(
                 try {
                     client.saveActivity(sceneId, payload.resumeTimeSeconds, payload.playDurationSeconds)
                     resumeSaveState = decision.state.copy(lastSeekAtMs = resumeSaveState.lastSeekAtMs)
-                    if (ended || payload.treatAsWatched || payload.resumeTimeSeconds > 0) {
-                        localRepository.setSceneCompleted(sceneId, ended || payload.treatAsWatched)
-                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -1094,17 +1028,6 @@ private fun RealPlayerRoute(
                 playClock.setPlaying(isPlaying)
                 if (isPlaying) {
                     autoAdvanceArmed = true
-                }
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    requestResumeActivitySave(PlayerResumeSaveReason.Final)
-                    applicationScope.launch {
-                        activitySaveMutex.withLock {
-                            localRepository.setSceneCompleted(sceneId, true)
-                        }
-                    }
                 }
             }
 
@@ -1167,7 +1090,7 @@ private fun RealPlayerRoute(
             uri = activeCandidate.uri,
             title = stream.title,
             startPositionMs = startPositionMs,
-            playWhenReady = !suspended,
+            playWhenReady = true,
             captionTracks = stream.captionTracks,
         )
         playbackPrepared = true
@@ -1203,7 +1126,6 @@ private fun RealPlayerRoute(
                 controller.player.playbackState == Player.STATE_READY -> PlayerPlaybackUiStatus.Ready
                 else -> PlayerPlaybackUiStatus.Loading
             }
-            if (isPlaying && suspended) controller.pause()
             if (isPlaying) {
                 autoAdvanceArmed = true
             }
@@ -1277,9 +1199,8 @@ private fun RealPlayerRoute(
         hudText,
         lastControlInteractionAtMs,
         playerGesturesSuspendedByModalSurface,
-        quickActionPressed,
     ) {
-        if (playerGesturesSuspendedByModalSurface || quickActionPressed) return@LaunchedEffect
+        if (playerGesturesSuspendedByModalSurface) return@LaunchedEffect
         delay(PLAYER_CONTROLS_AUTO_HIDE_MS)
         val elapsedSinceInteractionMs = System.currentTimeMillis() - lastControlInteractionAtMs
         if (
@@ -1343,14 +1264,13 @@ private fun RealPlayerRoute(
             .orEmpty()
     }
 
-    LaunchedEffect(playbackStatus, playbackEndAction, sceneId, autoAdvanceArmed, miniSuspended) {
+    LaunchedEffect(playbackStatus, playbackEndAction, sceneId, autoAdvanceArmed) {
         if (playbackStatus != PlayerPlaybackUiStatus.Ended) {
             repeatedFromSceneId = null
             return@LaunchedEffect
         }
-        notices.value = null
         if (
-            !miniSuspended && PlayerTransportController.shouldRepeatOnEnded(
+            PlayerTransportController.shouldRepeatOnEnded(
                 playbackStatus = playbackStatus,
                 playbackEndAction = playbackEndAction,
                 currentSceneId = sceneId,
@@ -1367,54 +1287,61 @@ private fun RealPlayerRoute(
         }
     }
 
-    val upNext = rememberPlayerUpNext(
-        sceneId = sceneId,
-        status = playbackStatus,
-        eligible = autoAdvanceArmed && PlayerTransportController.shouldAutoAdvanceOnEnded(playbackEndAction),
-        blocked = locked || playlistDrawerOpen || playerGesturesSuspendedByModalSurface || detailsVisible ||
-            playlistDeleteConfirmation.isVisible || stashTagDialogState != StashTagDialogState.Hidden ||
-            miniSuspended || pictureInPictureActive,
-        queue = playbackQueue,
-        recommendations = similarRecommendations,
-        ensurePage = onPlaylistDrawerOpen,
-        loadRecommendations = { loadRecommendationsForEndedAutoAdvance() },
-        advance = {
-            onPlaybackQueueChange(it.queue)
-            onOpenScene(it.nextSceneId)
-        },
-    )
-    val handleBack: () -> Unit = {
+    LaunchedEffect(playbackStatus, playbackQueue, sceneId, similarRecommendations, playbackEndAction) {
+        if (!PlayerTransportController.shouldAutoAdvanceOnEnded(playbackEndAction)) {
+            return@LaunchedEffect
+        }
         when (
-            PlayerTransportController.resolveBackAction(
-                playlistDrawerOpen = playlistDrawerOpen,
-                infoDrawerExpanded = infoDrawerState == PlayerInfoDrawerState.Expanded,
-                controlsVisible = controlsVisible,
-                fullscreenActive = fullscreenPlayerActive,
-                locked = locked,
-                countdownVisible = upNext != null,
-                zoomed = zoom.scale > 1f,
+            val decision = PlayerTransportController.resolveEndedAutoAdvance(
+                playbackStatus = playbackStatus,
+                currentSceneId = sceneId,
+                autoAdvancedFromSceneId = autoAdvancedFromSceneId,
+                queue = playbackQueue,
+                autoAdvanceArmed = autoAdvanceArmed,
             )
         ) {
-            PlayerBackAction.DismissPlaylistDrawer -> playlistDrawerOpen = false
-            PlayerBackAction.ShowUnlockHint -> {
-                hudText = playerLockedTouchHint()
-                controlsVisible = true
+            is PlayerAutoAdvanceDecision.Advance -> {
+                autoAdvancedFromSceneId = decision.autoAdvancedFromSceneId
+                onPlaybackQueueChange(decision.queue)
+                onOpenScene(decision.nextSceneId)
+                return@LaunchedEffect
             }
-            PlayerBackAction.CancelAutoAdvance -> upNext?.cancel?.invoke()
-            PlayerBackAction.ResetZoom -> changeZoom(0f)
-            PlayerBackAction.ExitFullscreen -> exitFullscreenToWatchPage()
-            PlayerBackAction.ExitPlayer -> onExitPlayer()
-            PlayerBackAction.DismissPlaybackOptions, PlayerBackAction.DismissDebugSurface -> Unit
+            PlayerAutoAdvanceDecision.None -> Unit
+        }
+
+        if (playbackStatus != PlayerPlaybackUiStatus.Ended || autoAdvancedFromSceneId == sceneId || !autoAdvanceArmed) {
+            return@LaunchedEffect
+        }
+        val queueAtTail = PlayerTransportController.updateCurrentScene(playbackQueue, sceneId)
+        if (queueAtTail.currentSceneId != sceneId || queueAtTail.nextSceneId() != null) {
+            return@LaunchedEffect
+        }
+
+        val recommendationCandidates = loadRecommendationsForEndedAutoAdvance()
+        when (
+            val decision = PlayerTransportController.resolveEndedRecommendedAutoAdvance(
+                playbackStatus = playbackStatus,
+                currentSceneId = sceneId,
+                autoAdvancedFromSceneId = autoAdvancedFromSceneId,
+                queue = playbackQueue,
+                recommendations = recommendationCandidates,
+                autoAdvanceArmed = autoAdvanceArmed,
+            )
+        ) {
+            is PlayerAutoAdvanceDecision.Advance -> {
+                autoAdvancedFromSceneId = decision.autoAdvancedFromSceneId
+                onPlaybackQueueChange(decision.queue)
+                onOpenScene(decision.nextSceneId)
+            }
+            PlayerAutoAdvanceDecision.None -> Unit
         }
     }
-    BackHandler(enabled = !minimized, onBack = handleBack)
 
     val previewFrameFor: (Long) -> gomeng.dev.stashplayer.core.network.StashSpriteFrame? = remember(stream.spriteFrames) {
         { targetPositionMs -> findStashSpriteAtTime(stream.spriteFrames, targetPositionMs / 1000.0) }
     }
 
-    fun performSeek(targetPositionMs: Long, resume: Boolean? = null, allowUndo: Boolean = false) {
-        val before = controller.player.currentPosition.coerceAtLeast(0L)
+    val seekTo: (Long) -> Unit = { targetPositionMs ->
         markPlayerInteraction()
         val update = PlayerSeekPreviewController.releaseSeek(
             state = seekPreviewState,
@@ -1425,18 +1352,12 @@ private fun RealPlayerRoute(
         )
         seekPreviewState = update.state
         resumeSaveState = PlayerResumeSyncPolicy.markSeekForResumeSave(resumeSaveState, update.markResumeSaveAtMs)
-        if (allowUndo && shouldOfferSeekUndo(before, update.targetPositionMs)) {
-            notices.value = PlayerNotice(stashString(R.string.player_v5_undo_seek, formatPlayerPosition(before))) {
-                performSeek(before, resume = update.resumePlayback)
-            }
-        }
-        controller.seekTo(update.targetPositionMs, resumePlayback = resume ?: update.resumePlayback)
+        controller.seekTo(update.targetPositionMs, resumePlayback = update.resumePlayback)
         positionMs = update.targetPositionMs
     }
-    val seekTo: (Long) -> Unit = { performSeek(it, allowUndo = true) }
     val seekBy: (Long) -> Unit = { deltaMs ->
         val basePositionMs = controller.player.currentPosition.coerceAtLeast(0L)
-        performSeek(basePositionMs + deltaMs)
+        seekTo(basePositionMs + deltaMs)
     }
     val updateSeekPreview: (PlayerSeekPreview?) -> Unit = { preview ->
         if (preview != null) {
@@ -1571,12 +1492,17 @@ private fun RealPlayerRoute(
             SimilarVideosRecommendationSource.GraphQlFallback -> stashString(R.string.auto_kr_0033)
         },
     )
-    val playlistItems = remember(playbackQueue, sceneId) {
+    val playlistItems = if (playlistDrawerOpen || canShowPlayerPlaylistAction(playbackQueue)) {
         buildPlayerPlaylistUiItems(playbackQueue.withCurrent(sceneId))
+    } else {
+        emptyList()
     }
     val playlistDrawerPresentationPolicy = resolvePlayerPlaylistDrawerPresentationPolicy(playlistDrawerOpen)
     val playerGesturesSuspended = playerGesturesSuspendedByModalSurface ||
         playlistDrawerPresentationPolicy.suspendsPlayerGestures
+    BackHandler(enabled = playlistDrawerOpen) {
+        playlistDrawerOpen = false
+    }
     val selectPlaylistScene: (String) -> Unit = { selectedSceneId ->
         val updatedQueue = PlayerTransportController.updateCurrentScene(playbackQueue.withCurrent(sceneId), selectedSceneId)
         markPlayerInteraction()
@@ -1591,22 +1517,7 @@ private fun RealPlayerRoute(
             markPlayerInteraction()
             controlsVisible = true
             onPlaybackQueueChange(updatedQueue)
-            notices.value = PlayerNotice(stashString(R.string.auto_kr_0476))
-        }
-    }
-    fun changeQueueWithUndo(updated: PlayerPlaybackQueue, message: String) {
-        if (updated == playbackQueue) return
-        val prior = playbackQueue
-        markPlayerInteraction()
-        controlsVisible = true
-        onPlaybackQueueChange(updated)
-        notices.value = PlayerNotice(message, queue = updated) {
-            if (latestQueue == updated) latestQueueChange(prior)
-        }
-    }
-    fun playNext(item: PlayerQueueItem) {
-        if (item.sceneId != sceneId && item.sceneId != playbackQueue.nextSceneId()) {
-            changeQueueWithUndo(playbackQueue.playNext(item), stashString(R.string.player_v5_scheduled, item.title))
+            hudText = stashString(R.string.auto_kr_0476)
         }
     }
     val removePlaylistScene: (String) -> Unit = { removedSceneId ->
@@ -1615,7 +1526,8 @@ private fun RealPlayerRoute(
         markPlayerInteraction()
         controlsVisible = true
         if (updatedQueue != currentQueue) {
-            changeQueueWithUndo(updatedQueue, stashString(R.string.auto_kr_0477))
+            onPlaybackQueueChange(updatedQueue)
+            hudText = stashString(R.string.auto_kr_0477)
         } else {
             hudText = stashString(R.string.auto_kr_0478)
         }
@@ -1709,7 +1621,6 @@ private fun RealPlayerRoute(
             sceneId = selectedSceneId,
             title = sceneTitle,
             thumbnailUrl = thumbnailUrl,
-            durationText = formatSimilarSceneDuration(recommendation?.scene?.durationSeconds),
         )
         StashDebugLogBuffer.record(
             "Player",
@@ -1741,10 +1652,8 @@ private fun RealPlayerRoute(
             sceneId = selectedSceneId,
             title = sceneTitle,
             thumbnailUrl = thumbnailUrl,
-            durationText = formatSimilarSceneDuration(recommendation?.scene?.durationSeconds),
         )
         val targetSceneId = updatedQueue.currentSceneId ?: selectedSceneId
-
         StashDebugLogBuffer.record(
             "Player",
             playerSimilarRecommendationClickLogMessage(
@@ -1782,7 +1691,7 @@ private fun RealPlayerRoute(
             PlayerPreviousAction.RestartCurrent -> {
                 markPlayerInteraction()
                 controlsVisible = true
-                performSeek(0L)
+                seekTo(0L)
                 hudText = stashString(R.string.auto_kr_0481)
             }
         }
@@ -1850,7 +1759,6 @@ private fun RealPlayerRoute(
     )
     val pictureInPictureRequest = remember(
         pictureInPictureEnabled,
-        miniSuspended,
         playbackStatus,
         isPlaying,
         locked,
@@ -1861,7 +1769,7 @@ private fun RealPlayerRoute(
         stream.height,
     ) {
         StashPictureInPictureRequest(
-            enabled = pictureInPictureEnabled && !miniSuspended,
+            enabled = pictureInPictureEnabled,
             playbackReady = playbackStatus == PlayerPlaybackUiStatus.Ready || playbackStatus == PlayerPlaybackUiStatus.Buffering,
             isPlaying = isPlaying,
             locked = locked,
@@ -1879,72 +1787,26 @@ private fun RealPlayerRoute(
         }
     }
 
-    val togglePlayback: () -> Unit = {
-        markPlayerInteraction()
-        controlsVisible = true
-        if (controller.player.playbackState == Player.STATE_ENDED) {
-            upNext?.cancel?.invoke()
-            performSeek(0L, resume = true)
-        } else {
-            controller.playPause()
-        }
-    }
-    val latestToggle by rememberUpdatedState(togglePlayback)
-    val latestPrevious by rememberUpdatedState(handlePreviousPictureInPicture)
-    val latestNext by rememberUpdatedState(handleNextTransport)
-    DisposableEffect(controller, miniSuspended) {
+    DisposableEffect(controller, previousPictureInPictureSceneId, nextTransportAction) {
         val handler = object : StashPictureInPictureActionHandler {
             override fun onPlayPause() {
-                latestToggle()
+                controller.playPause()
             }
 
             override fun onPrevious() {
-                latestPrevious()
+                handlePreviousPictureInPicture()
             }
 
             override fun onNext() {
-                latestNext()
+                handleNextTransport()
             }
         }
-        if (!miniSuspended) StashPictureInPictureController.registerActionHandler(handler)
+        StashPictureInPictureController.registerActionHandler(handler)
         onDispose {
             StashPictureInPictureController.unregisterActionHandler(handler)
         }
     }
 
-    if (minimized && !pictureInPictureActive) {
-        if (!miniSuspended) {
-            PlaybackMiniPlayer(
-                stream = stream,
-                profile = profile,
-                controller = controller,
-                aspectRatioMode = aspectRatioMode,
-                status = playbackStatus,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                playbackRequested = controller.playbackRequested,
-                upNext = upNext,
-                hasNext = nextTransportAction is PlayerNextAction.OpenNext,
-                onExpand = onExpand,
-                onClose = onExitPlayer,
-                onPlayPause = togglePlayback,
-                onNext = handleNextTransport,
-                onRetry = { retryPlaybackAt(positionMs) },
-            )
-        }
-        return
-    }
-
-    val minimize = onMinimize?.let { collapse ->
-        {
-            zoom = VideoZoom()
-            playlistDrawerOpen = false
-            presentationRouteState = PlayerPresentationRouteState.initial(PlayerPresentationMode.WatchPage)
-            playerGesturesSuspendedByModalSurface = false
-            controlsVisible = true
-            collapse()
-        }
-    }
     val overlayState = PlayerOverlayState(
         title = buildPlayerOverlayTitle(
             streamTitle = stream.title,
@@ -1981,7 +1843,7 @@ private fun RealPlayerRoute(
         currentStreamInfoText = currentStreamInfoText,
         quickActions = quickActions,
         fullscreenPlayerActive = fullscreenChromeActive,
-        showFullscreenToggle = true,
+        showFullscreenToggle = canChangePlayerPresentation,
         sceneId = sceneId,
         infoDrawerContentState = infoDrawerContentState,
         debugInfoUiState = debugInfoUiState,
@@ -1999,8 +1861,20 @@ private fun RealPlayerRoute(
     )
     val overlayCallbacks = PlayerOverlayCallbacks(
         onSeekPreview = updateSeekPreview,
-        onExitPlayer = handleBack,
-        onPlayPause = togglePlayback,
+        onExitPlayer = {
+            if (shouldExitPlayerFromFullscreenBack(fullscreenPlayerActive, isLandscape)) {
+                onExitPlayer()
+            } else if (fullscreenPlayerActive) {
+                exitFullscreenToWatchPage()
+            } else {
+                onExitPlayer()
+            }
+        },
+        onPlayPause = {
+            markPlayerInteraction()
+            controlsVisible = true
+            controller.playPause()
+        },
         onSeekTo = seekTo,
         onPreviousTransport = handlePreviousTransport,
         onNextTransport = handleNextTransport,
@@ -2136,21 +2010,10 @@ private fun RealPlayerRoute(
         },
     )
 
-    val keyboardFocus = remember { FocusRequester() }
-    LaunchedEffect(keyboardFocus) { keyboardFocus.requestFocus() }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
-            .focusRequester(keyboardFocus)
-            .onPreviewKeyEvent { event ->
-                if (event.key == Key.M && event.type == KeyEventType.KeyUp && minimize != null &&
-                    !locked && !playerGesturesSuspended && !pictureInPictureActive) {
-                    minimize()
-                    true
-                } else false
-            }
-            .focusable(),
+            .background(Color.Black),
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -2162,12 +2025,6 @@ private fun RealPlayerRoute(
                 .background(Color.Black),
         ) {
         PlayerSurface(
-            transformable = true,
-            thumbnailUrl = stream.thumbnailUrl,
-            profile = profile,
-            zoom = if (pictureInPictureActive) 1f else zoom.scale,
-            panX = if (pictureInPictureActive) 0f else zoom.x,
-            panY = if (pictureInPictureActive) 0f else zoom.y,
             controller = controller,
             aspectRatioMode = aspectRatioMode,
             modifier = Modifier
@@ -2181,9 +2038,6 @@ private fun RealPlayerRoute(
         )
 
         PlayerGestureLayer(
-            zoomed = zoom.scale > 1f,
-            allowPresentationDrag = canChangePlayerPresentation,
-            onTransform = ::transformVideo,
             locked = locked,
             currentPositionMs = positionMs,
             durationMs = durationMs,
@@ -2192,7 +2046,11 @@ private fun RealPlayerRoute(
                 val nextControlsVisible = !controlsVisible
                 controlsVisible = nextControlsVisible
             },
-            onPlayPause = togglePlayback,
+            onPlayPause = {
+                markPlayerInteraction()
+                controlsVisible = true
+                controller.playPause()
+            },
             onSeekBy = seekBy,
             onSeekTo = seekTo,
             brightnessFraction = { brightnessController?.currentFraction() ?: 0.5f },
@@ -2209,9 +2067,9 @@ private fun RealPlayerRoute(
             onFastPlaybackHoldStart = startFastPlaybackHold,
             onFastPlaybackHoldEnd = endFastPlaybackHold,
             previewFrameFor = previewFrameFor,
-            modifier = Modifier.fillMaxSize().onSizeChanged { viewport = it },
+            modifier = Modifier.fillMaxSize(),
             gestureExclusionBounds = playerGestureExclusionBounds,
-            gesturesSuspendedByModalSurface = playerGesturesSuspended || (upNext != null && !locked),
+            gesturesSuspendedByModalSurface = playerGesturesSuspended,
             presentationMode = playerSurfacePresentationMode,
             onPresentationDragUpdate = { update ->
                 markPlayerInteraction()
@@ -2230,13 +2088,9 @@ private fun RealPlayerRoute(
             )
         }
 
-        if (!pictureInPictureActive && !resumePromptVisible && (upNext == null || locked || playerGesturesSuspendedByModalSurface)) {
+        if (!pictureInPictureActive) {
             PlayerOverlay(
                 state = overlayState,
-                tools = PlayerTools(fullscreenPlayerActive, minimize, zoom.scale, changeZoom) { pressed ->
-                    quickActionPressed = pressed
-                    if (pressed) markPlayerInteraction()
-                },
                 callbacks = overlayCallbacks,
                 modifier = Modifier
                     .fillMaxSize()
@@ -2276,14 +2130,6 @@ private fun RealPlayerRoute(
             }
         }
 
-        if (!pictureInPictureActive && !locked && !playerGesturesSuspended) {
-            if (upNext != null) {
-                PlayerUpNextCard(upNext, profile, Modifier.align(Alignment.Center).padding(horizontal = 18.dp))
-            } else if (seekPreview == null) {
-                PlayerNoticeBar(notices, Modifier.align(Alignment.Center).padding(horizontal = 16.dp))
-            }
-        }
-
         SceneBulkDeleteConfirmationDialog(
             state = playlistDeleteConfirmation,
             onDeleteFileChange = { playlistDeleteConfirmation = playlistDeleteConfirmation.withDeleteFile(it) },
@@ -2313,13 +2159,13 @@ private fun RealPlayerRoute(
                         localRepository.removeScenesFromLocalSnapshots(result.deletedSceneIds)
                     }
                     val cleanup = applyPlayerPlaylistDeleteResult(
-                        queue = latestQueue,
+                        queue = playbackQueue,
                         currentSceneId = sceneId,
                         result = result,
                     )
                     onPlaybackQueueChange(cleanup.queue)
                     playlistDeleteConfirmation = playlistDeleteConfirmation.dismiss()
-                    notices.value = PlayerNotice(result.koreanSummary)
+                    hudText = result.koreanSummary
                     markPlayerInteraction()
                     controlsVisible = true
                     when {
@@ -2330,7 +2176,7 @@ private fun RealPlayerRoute(
             },
         )
 
-        if (resumePromptVisible && !pictureInPictureActive) {
+        if (resumePromptVisible) {
             ResumePlaybackPrompt(
                 resumePositionMs = resolvedResumeStartPositionMs,
                 onResume = {
@@ -2344,7 +2190,7 @@ private fun RealPlayerRoute(
                     positionMs = 0L
                     resumePromptVisible = false
                 },
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier.align(Alignment.BottomStart),
             )
         }
         }
@@ -2363,7 +2209,7 @@ private fun RealPlayerRoute(
             similarRecommendationsLoading = similarRecommendationsLoading,
             similarRecommendationsError = similarRecommendationsError,
             similarRecommendationsSource = similarRecommendationsSource,
-            queuedSceneIds = playbackQueue.items.mapTo(mutableSetOf()) { it.sceneId },
+            queuedSceneIds = queueSceneIds,
             serverProfile = profile,
             onSelectRatingStep = selectRatingStep,
             onAddCurrentSceneToQueue = addCurrentSceneToQueue,
@@ -2373,20 +2219,6 @@ private fun RealPlayerRoute(
             onToggleWatchLater = toggleWatchLater,
             onPlaySimilarScene = playSimilarScene,
             onAddSimilarSceneToQueue = addSimilarSceneToQueue,
-            onPlayNext = { id ->
-                similarScenePayload(id)?.scene?.let { scene ->
-                    playNext(
-                        PlayerQueueItem(
-                            id, scene.title.ifBlank { scene.fileName ?: id }, scene.thumbnailUrl ?: scene.spriteImageUrl,
-                            formatSimilarSceneDuration(scene.durationSeconds),
-                        ),
-                    )
-                }
-            },
-            nextSceneId = playbackQueue.nextSceneId(),
-            onOpenPlaylist = overlayCallbacks.onOpenPlaylistDrawer,
-            onDetailsVisible = { detailsVisible = it },
-            playlistSize = playlistItems.size,
             onRetrySimilarRecommendations = retrySimilarRecommendations,
             onPresentationDragUpdate = { update ->
                 markPlayerInteraction()
@@ -2400,8 +2232,7 @@ private fun RealPlayerRoute(
             },
             presentationGestureLocked = locked,
             modifier = Modifier
-                .heightIn(max = minOf(360.dp, LocalConfiguration.current.screenHeightDp.dp * 0.48f) *
-                    presentationMotionState.watchPageContentHeightFraction)
+                .heightIn(max = 360.dp * presentationMotionState.watchPageContentHeightFraction)
                 .graphicsLayer {
                     alpha = presentationMotionState.watchPageContentAlpha
                     translationY = presentationMotionState.watchPageContentTranslationYPx
@@ -2415,60 +2246,46 @@ private fun RealPlayerRoute(
             playlistDrawerOpen &&
             playlistDrawerPresentationPolicy.hostScope == PlayerPlaylistDrawerHostScope.FullPlayerPage
         ) {
-            // Keep the fullscreen menu dark even with a light library theme.
-            val drawer: @Composable () -> Unit = {
-                PlayerPlaylistDrawer(
-                    items = playlistItems,
-                    shuffleEnabled = playbackQueue.shuffleEnabled,
-                    serverProfile = profile,
-                    onDismiss = { playlistDrawerOpen = false },
-                    onSave = onSavePlaylist?.let { save ->
-                        {
-                            if (!playlistSaving) {
-                                val position = if (playbackPrepared) controller.player.currentPosition else positionMs
-                                playlistSaving = true
-                                scope.launch {
-                                    try {
-                                        hudText = if (save(playbackQueue, position)) {
-                                            stashString(R.string.saved_queues_saved)
-                                        } else {
-                                            stashString(R.string.saved_queues_limit_reached, SAVED_PLAYBACK_QUEUE_LIMIT)
-                                        }
-                                    } catch (_: IOException) {
-                                        hudText = stashString(R.string.saved_queues_save_failed)
-                                    } finally {
-                                        playlistSaving = false
+            PlayerPlaylistDrawer(
+                items = playlistItems,
+                shuffleEnabled = playbackQueue.shuffleEnabled,
+                serverProfile = profile,
+                onDismiss = { playlistDrawerOpen = false },
+                onSave = onSavePlaylist?.let { save ->
+                    {
+                        if (!playlistSaving) {
+                            val position = if (playbackPrepared) controller.player.currentPosition else positionMs
+                            playlistSaving = true
+                            scope.launch {
+                                try {
+                                    hudText = if (save(playbackQueue, position)) {
+                                        stashString(R.string.saved_queues_saved)
+                                    } else {
+                                        stashString(R.string.saved_queues_limit_reached, SAVED_PLAYBACK_QUEUE_LIMIT)
                                     }
+                                } catch (_: IOException) {
+                                    hudText = stashString(R.string.saved_queues_save_failed)
+                                } finally {
+                                    playlistSaving = false
                                 }
-                                playlistDrawerOpen = false
                             }
+                            playlistDrawerOpen = false
                         }
-                    },
-                    saving = playlistSaving,
-                    onSelectScene = { selectedSceneId ->
-                        playlistDrawerOpen = false
-                        selectPlaylistScene(selectedSceneId)
-                    },
-                    onReorderScene = reorderPlaylistScene,
-                    onRemoveScene = { item -> removePlaylistScene(item.sceneId) },
-                    nextSceneId = playbackQueue.nextSceneId(),
-                    onPlayNext = { item -> playbackQueue.items.firstOrNull { it.sceneId == item.sceneId }?.let(::playNext) },
-                    onShuffle = { overlayCallbacks.onSelectShuffleEnabled(!playbackQueue.shuffleEnabled) },
-                    notice = { PlayerNoticeBar(notices, Modifier.fillMaxWidth()) },
-                    currentProgress = (if (isPlaying) "▶  " else "Ⅱ  ") +
-                        formatPlayerPosition(positionMs) + " / " + formatPlayerPosition(durationMs),
-                    onRequestDeleteScene = { item ->
-                        markPlayerInteraction()
-                        controlsVisible = true
-                        playlistDeleteConfirmation = playlistDeleteConfirmation.request(listOf(item.sceneId))
-                    },
-                )
-            }
-            if (fullscreenPlayerActive) {
-                gomeng.dev.stashplayer.core.ui.theme.StashPlayerTheme(darkTheme = true, content = drawer)
-            } else {
-                drawer()
-            }
+                    }
+                },
+                saving = playlistSaving,
+                onSelectScene = { selectedSceneId ->
+                    playlistDrawerOpen = false
+                    selectPlaylistScene(selectedSceneId)
+                },
+                onReorderScene = reorderPlaylistScene,
+                onRemoveScene = { item -> removePlaylistScene(item.sceneId) },
+                onRequestDeleteScene = { item ->
+                    markPlayerInteraction()
+                    controlsVisible = true
+                    playlistDeleteConfirmation = playlistDeleteConfirmation.request(listOf(item.sceneId))
+                },
+            )
         }
         StashTagDialog(
             state = stashTagDialogState,
@@ -2748,7 +2565,7 @@ private fun ResumePlaybackPrompt(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedButton(onClick = onRestart) {
-                Text(state.restartLabel, color = Color.White)
+                Text(state.restartLabel)
             }
             if (state.showResumeButton) {
                 Button(onClick = onResume) {

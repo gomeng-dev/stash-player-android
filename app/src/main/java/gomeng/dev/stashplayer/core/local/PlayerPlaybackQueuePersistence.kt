@@ -43,8 +43,7 @@ fun serializePlayerPlaybackQueue(queue: PlayerPlaybackQueue): String {
     }
 
     return buildList {
-        val scope = if (queue.selectionOnly) "\tselection" else ""
-        add("$PLAYER_QUEUE_SNAPSHOT_VERSION\t${encodeValue(currentSceneId)}\t${if (queue.shuffleEnabled) 1 else 0}$scope")
+        add("$PLAYER_QUEUE_SNAPSHOT_VERSION\t${encodeValue(currentSceneId)}\t${if (queue.shuffleEnabled) 1 else 0}")
         items.forEach { add(it.toSnapshotLine("p")) }
         sequentialItems.forEach { add(it.toSnapshotLine("s")) }
     }.joinToString("\n")
@@ -53,8 +52,7 @@ fun serializePlayerPlaybackQueue(queue: PlayerPlaybackQueue): String {
 fun deserializePlayerPlaybackQueue(serialized: String): PlayerPlaybackQueue? = runCatching {
     val lines = serialized.lineSequence().filter { it.isNotBlank() }.toList()
     val header = lines.firstOrNull()?.split('\t') ?: return null
-    val selectionOnly = header.size == 4 && header.last() == "selection"
-    if ((header.size != 3 && !selectionOnly) || header[0] != PLAYER_QUEUE_SNAPSHOT_VERSION) return null
+    if (header.size != 3 || header[0] != PLAYER_QUEUE_SNAPSHOT_VERSION) return null
     val currentSceneId = decodeValue(header[1])?.takeIf { it.isNotBlank() } ?: return null
     val shuffleEnabled = when (header[2]) {
         "0" -> false
@@ -63,12 +61,11 @@ fun deserializePlayerPlaybackQueue(serialized: String): PlayerPlaybackQueue? = r
     }
     val parsedLines = lines.drop(1).map { line ->
         val fields = line.split('\t')
-        if (fields.size !in 4..5 || fields[0] !in setOf("p", "s")) return null
+        if (fields.size != 4 || fields[0] !in setOf("p", "s")) return null
         fields[0] to PlayerQueueItem(
             sceneId = decodeValue(fields[1])?.takeIf { it.isNotBlank() } ?: return null,
             title = decodeValue(fields[2]) ?: return null,
             thumbnailUrl = decodeNullableValue(fields[3]),
-            durationText = fields.getOrNull(4)?.let(::decodeNullableValue),
         )
     }
     val items = parsedLines.filter { it.first == "p" }.map { it.second }
@@ -92,7 +89,6 @@ fun deserializePlayerPlaybackQueue(serialized: String): PlayerPlaybackQueue? = r
         currentSceneId = currentSceneId,
         shuffleEnabled = shuffleEnabled,
         sequentialItems = sequentialItems.takeIf { shuffleEnabled },
-        selectionOnly = selectionOnly,
     )
 }.getOrNull()
 
@@ -101,7 +97,7 @@ private fun PlayerQueueItem.toSnapshotLine(type: String): String = listOf(
     encodeValue(sceneId),
     encodeValue(title),
     encodeNullableValue(thumbnailUrl.scrubLocalCredentialQueryParameters()),
-).plus(durationText?.let { listOf(encodeValue(it)) }.orEmpty()).joinToString("\t")
+).joinToString("\t")
 
 private fun encodeValue(value: String): String = VALUE_PREFIX + URLEncoder.encode(
     value,

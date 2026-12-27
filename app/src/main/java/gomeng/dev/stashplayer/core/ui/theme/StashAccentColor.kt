@@ -8,7 +8,7 @@ enum class StashAccentColor(val persistedValue: String) {
     Rose("rose");
 
     companion object {
-        val default: StashAccentColor = Blue
+        val default: StashAccentColor = Purple
 
         fun fromPersistedValue(value: String?): StashAccentColor =
             entries.firstOrNull { it.persistedValue == value?.trim()?.lowercase() } ?: default

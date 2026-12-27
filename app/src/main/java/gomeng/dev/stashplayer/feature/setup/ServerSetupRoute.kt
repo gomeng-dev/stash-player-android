@@ -10,10 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import top.yukonga.miuix.kmp.basic.Card
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,7 +48,6 @@ import gomeng.dev.stashplayer.core.ui.i18n.stashString
 @Composable
 fun ServerSetupRoute(
     isFoldLikeLayout: Boolean,
-    onSaveVerified: suspend (StashServerProfile, Boolean) -> Unit,
     onContinue: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -73,7 +69,35 @@ fun ServerSetupRoute(
     var isSaving by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var showBiometricOffer by remember { mutableStateOf(false) }
+    var biometricOfferDismissed by remember { mutableStateOf(false) }
+    var biometricOfferStatus by remember { mutableStateOf<String?>(null) }
     val scrollState = rememberScrollState()
+    val authenticateForBiometricOffer = rememberDeviceAuthenticationLauncher(
+        onAuthenticated = {
+            coroutineScope.launch {
+                repository.setBiometricAppLockEnabled(true)
+                onContinue()
+            }
+        },
+        onAuthenticationError = { message ->
+            biometricOfferStatus = message.toString()
+        },
+    )
+
+    fun continueOrOfferBiometricAppLock() {
+        val shouldOffer = !biometricOfferDismissed && shouldShowBiometricOnboardingPrompt(
+            connectionSaved = true,
+            appLockEnabled = biometricAppLockEnabled,
+            deviceAuthenticationAvailability = deviceAuthenticationAvailability,
+        )
+        if (shouldOffer) {
+            showBiometricOffer = true
+        } else {
+            onContinue()
+        }
+    }
+
     LaunchedEffect(savedProfile) {
         savedProfile?.let {
             serverName = it.name
@@ -146,7 +170,7 @@ fun ServerSetupRoute(
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                     )
-                } else if (authMode == SetupAuthMode.Password) {
+                } else {
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it },
@@ -221,17 +245,12 @@ fun ServerSetupRoute(
                             connectResult
                                 .mapCatching { authenticatedProfile ->
                                     val version = StashGraphQlClient(authenticatedProfile).testConnection()
-                                    val offer = shouldShowBiometricOnboardingPrompt(
-                                        connectionSaved = true,
-                                        appLockEnabled = biometricAppLockEnabled,
-                                        deviceAuthenticationAvailability = deviceAuthenticationAvailability,
-                                    )
-                                    onSaveVerified(authenticatedProfile, offer)
+                                    repository.saveServerProfile(authenticatedProfile)
                                     version
                                 }
                                 .onSuccess { version ->
                                     statusText = stashString(R.string.auto_kr_0534, version)
-                                    onContinue()
+                                    continueOrOfferBiometricAppLock()
                                 }
                                 .onFailure {
                                     StashDebugLogBuffer.record("Onboarding", "Connection failed", it)
@@ -273,6 +292,26 @@ fun ServerSetupRoute(
                 }
             }
         }
+        if (showBiometricOffer) {
+            BiometricOnboardingOfferCard(
+                availability = deviceAuthenticationAvailability,
+                statusMessage = biometricOfferStatus,
+                onEnable = {
+                    if (deviceAuthenticationAvailability == DeviceAuthenticationAvailability.Available) {
+                        authenticateForBiometricOffer?.invoke()
+                    } else {
+                        biometricOfferStatus = context.getString(
+                            deviceAuthenticationAvailabilityDescriptionRes(deviceAuthenticationAvailability),
+                        )
+                    }
+                },
+                onLater = {
+                    biometricOfferDismissed = true
+                    showBiometricOffer = false
+                    onContinue()
+                },
+            )
+        }
     }
 }
 
@@ -306,42 +345,13 @@ private fun SetupAuthModeRow(
     onClick: () -> Unit,
 ) {
     androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
+        RadioButton(selected = selected, onClick = onClick)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stashString(label), style = MaterialTheme.typography.bodyLarge)
         }
-    }
-}
-
-@Composable
-internal fun BiometricOnboardingOffer(
-    repository: StashSettingsRepository,
-    onDismiss: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    val availability = rememberDeviceAuthenticationAvailability()
-    var message by remember { mutableStateOf<String?>(null) }
-    val authenticate = rememberDeviceAuthenticationLauncher(
-        onAuthenticated = {
-            scope.launch {
-                repository.setBiometricAppLockEnabled(true)
-                onDismiss()
-            }
-        },
-        onAuthenticationError = { message = it.toString() },
-    )
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        BiometricOnboardingOfferCard(
-            availability = availability,
-            statusMessage = message,
-            onEnable = { authenticate?.invoke() },
-            onLater = onDismiss,
-        )
     }
 }
 

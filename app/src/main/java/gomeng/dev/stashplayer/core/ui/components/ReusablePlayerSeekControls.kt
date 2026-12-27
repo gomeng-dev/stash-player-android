@@ -3,11 +3,7 @@ package gomeng.dev.stashplayer.core.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import gomeng.dev.stashplayer.core.player.precisionDivisor
-import gomeng.dev.stashplayer.core.player.precisionSeek
-import kotlin.math.abs
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,8 +45,6 @@ fun ReusablePlayerSeekRow(
     onSliderFractionChange: (Float) -> Unit,
     onSliderChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
-    onPrecisionChange: ((Int) -> Unit)? = null,
-    onCancel: (() -> Unit)? = null,
 ) {
     val rowState = buildReusablePlayerSeekRowState(
         displayedPositionMs = displayedPositionMs,
@@ -78,8 +72,6 @@ fun ReusablePlayerSeekRow(
                 visualPolicy = visualPolicy,
                 onFractionChange = onSliderFractionChange,
                 onChangeFinished = onSliderChangeFinished,
-                onPrecisionChange = onPrecisionChange,
-                onCancel = onCancel,
             )
         }
         Text(
@@ -101,16 +93,8 @@ fun ReusableThinPlayerSeekBar(
     onFractionChange: (Float) -> Unit,
     onChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
-    onPrecisionChange: ((Int) -> Unit)? = null,
-    onCancel: (() -> Unit)? = null,
 ) {
-    val activeTint = if (onPrecisionChange != null) MaterialTheme.colorScheme.primary else StashColors.Primary
     val coercedFraction = fraction.coerceIn(0f, 1f)
-    val currentFraction by rememberUpdatedState(coercedFraction)
-    val updateFraction by rememberUpdatedState(onFractionChange)
-    val finish by rememberUpdatedState(onChangeFinished)
-    val cancel by rememberUpdatedState(onCancel)
-    val precision by rememberUpdatedState(onPrecisionChange)
     val accessibilityState = PlayerWatchPageController.buildPlayerSeekBarAccessibilityState(
         fraction = coercedFraction,
         enabled = enabled,
@@ -142,45 +126,16 @@ fun ReusableThinPlayerSeekBar(
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val width = size.width.toFloat().coerceAtLeast(1f)
-                    var lastX = down.position.x
-                    var target = if (precision != null && abs(lastX - currentFraction * width) <= 12.dp.toPx()) {
-                        currentFraction
-                    } else {
-                        (lastX / width).coerceIn(0f, 1f)
+                    fun updateFraction(x: Float) {
+                        val widthPx = size.width.toFloat().coerceAtLeast(1f)
+                        onFractionChange((x / widthPx).coerceIn(0f, 1f))
                     }
-                    var released = false
-                    try {
-                        down.consume()
-                        precision?.invoke(1)
-                        updateFraction(target)
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.singleOrNull() ?: break
-                            if (change.id != down.id || change.isConsumed) break
-                            val x = change.position.x
-                            target = if (precision != null) {
-                                val lift = (down.position.y - change.position.y) / density
-                                precision?.invoke(precisionDivisor(lift))
-                                precisionSeek(target, (x - lastX) / width, lift)
-                            } else {
-                                (x / width).coerceIn(0f, 1f)
-                            }
-                            if (x != lastX) {
-                                updateFraction(target)
-                            }
-                            lastX = x
-                            change.consume()
-                            if (change.pressed) {
-                                continue
-                            }
-                            released = true
-                            finish()
-                            break
-                        }
-                    } finally {
-                        if (!released) (cancel ?: finish)()
+                    updateFraction(down.position.x)
+                    drag(down.id) { change ->
+                        updateFraction(change.position.x)
+                        change.consume()
                     }
+                    onChangeFinished()
                 }
             },
     ) {
@@ -202,7 +157,7 @@ fun ReusableThinPlayerSeekBar(
                 .width(maxWidth * coercedFraction)
                 .height(visualPolicy.activeTrackHeightDp.dp)
                 .clip(CircleShape)
-                .background(activeTint),
+                .background(StashColors.Primary),
         )
         if (enabled) {
             val thumbSize = visualPolicy.thumbDiameterDp.dp
@@ -212,7 +167,7 @@ fun ReusableThinPlayerSeekBar(
                     .offset(x = maxWidth * coercedFraction - (thumbSize / 2))
                     .size(thumbSize)
                     .clip(CircleShape)
-                    .background(activeTint),
+                    .background(StashColors.Primary),
             )
         }
     }

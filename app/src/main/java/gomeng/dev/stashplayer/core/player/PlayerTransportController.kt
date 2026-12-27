@@ -58,7 +58,7 @@ object PlayerTransportController {
             return PlayerAutoAdvanceDecision.None
         }
         val playbackOrder = queue.playbackOrderSceneIds()
-        if (currentSceneId !in playbackOrder && queue.currentSceneId != currentSceneId) return PlayerAutoAdvanceDecision.None
+        if (currentSceneId !in playbackOrder) return PlayerAutoAdvanceDecision.None
         val queueWithCurrent = updateCurrentScene(queue, currentSceneId)
         val nextSceneId = queueWithCurrent.nextSceneId() ?: return PlayerAutoAdvanceDecision.None
         return PlayerAutoAdvanceDecision.Advance(
@@ -84,7 +84,7 @@ object PlayerTransportController {
             return PlayerAutoAdvanceDecision.None
         }
         val queueWithCurrent = updateCurrentScene(queue, currentSceneId)
-        if (queue.selectionOnly || queueWithCurrent.currentSceneId != currentSceneId) return PlayerAutoAdvanceDecision.None
+        if (queueWithCurrent.currentSceneId != currentSceneId) return PlayerAutoAdvanceDecision.None
         if (queueWithCurrent.nextSceneId() != null) return PlayerAutoAdvanceDecision.None
         val appendResult = appendTopRecommendedSceneToPlaybackQueue(
             queue = queueWithCurrent,
@@ -110,17 +110,11 @@ object PlayerTransportController {
         infoDrawerExpanded: Boolean,
         controlsVisible: Boolean,
         fullscreenActive: Boolean = false,
-        locked: Boolean = false,
-        countdownVisible: Boolean = false,
-        zoomed: Boolean = false,
     ): PlayerBackAction = when {
         playbackOptionsOpen -> PlayerBackAction.DismissPlaybackOptions
         playlistDrawerOpen -> PlayerBackAction.DismissPlaylistDrawer
         debugSurfaceOpen -> PlayerBackAction.DismissDebugSurface
-        locked -> PlayerBackAction.ShowUnlockHint
-        countdownVisible -> PlayerBackAction.CancelAutoAdvance
-        zoomed -> PlayerBackAction.ResetZoom
-        fullscreenActive -> PlayerBackAction.ExitFullscreen
+        controlsVisible && !fullscreenActive -> PlayerBackAction.HideControls
         else -> PlayerBackAction.ExitPlayer
     }
 }

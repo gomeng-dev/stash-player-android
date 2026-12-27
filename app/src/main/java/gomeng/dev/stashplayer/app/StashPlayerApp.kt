@@ -28,6 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -53,10 +56,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.async
-import androidx.compose.runtime.rememberCoroutineScope
-import gomeng.dev.stashplayer.feature.setup.BiometricOnboardingOffer
-import gomeng.dev.stashplayer.core.network.localStorageScope
 
 class StashPlayerApp : Application(), ImageLoaderFactory {
     internal val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -106,10 +105,6 @@ fun StashPlayerAppRoot() {
     val localView = LocalView.current
     val deviceConfiguration = LocalConfiguration.current
     val repository = remember(context) { StashSettingsRepository(context) }
-    // A successful first connection replaces the entire account-specific navigation tree.
-    // Finish the save and own the optional lock offer above that boundary.
-    val appScope = rememberCoroutineScope()
-    var offerForLibrary by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val themeMode by repository.themeMode.collectAsState(
         initial = StashSettingsRepository.DEFAULT_THEME_MODE,
     )
@@ -136,24 +131,19 @@ fun StashPlayerAppRoot() {
     LaunchedEffect(biometricAppLockEnabled) {
         if (biometricAppLockEnabled == false) {
             appSessionUnlocked = true
-        } else if (biometricAppLockEnabled == true) {
-            offerForLibrary = null
         }
     }
     val localizedContext = remember(context, appLanguage) {
         context.withStashAppLanguage(appLanguage)
     }
-    // Keep the current bounds and orientation when using an app-specific locale.
-    val localizedConfiguration = remember(deviceConfiguration, localizedContext) {
-        android.content.res.Configuration(deviceConfiguration).apply {
-            setLocales(localizedContext.resources.configuration.locales)
-        }
+    val localizedConfiguration = remember(localizedContext) {
+        localizedContext.resources.configuration
     }
     updateStashStringContext(localizedContext)
     val darkTheme = resolveStashDarkTheme(themeMode, isSystemInDarkTheme())
     val isFoldLikeLayout = isFoldLikeLayoutBySmallestWidthDp(deviceConfiguration.smallestScreenWidthDp)
     val activity = remember(context, localView) {
-        context.findHostActivity() ?: localView.context.findHostActivity()
+        context.findActivity() ?: localView.context.findActivity()
     }
 
     RecentsPrivacyEffect(
@@ -170,7 +160,20 @@ fun StashPlayerAppRoot() {
             accentColor = accentColor,
         ) {
             val background = MaterialTheme.colorScheme.background
-            Surface(modifier = Modifier.fillMaxSize(), color = background) {
+            val glowColor = MaterialTheme.colorScheme.primary.copy(alpha = if (darkTheme) 0.18f else 0.09f)
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        drawRect(background)
+                        drawCircle(
+                            color = glowColor,
+                            radius = size.width * 0.68f,
+                            center = Offset(size.width / 2f, 0f),
+                        )
+                    },
+                color = Color.Transparent,
+            ) {
                 val (savedProfile, storage) = binding ?: return@Surface
                 biometricAppLockEnabled?.let { appLockEnabled ->
                     BiometricAppLockGate(
@@ -189,18 +192,7 @@ fun StashPlayerAppRoot() {
                                 StashNavHost(
                                     isFoldLikeLayout = isFoldLikeLayout,
                                     uiScale = uiScale,
-                                    onSaveVerified = { profile, offer ->
-                                        appScope.async {
-                                            runCatching {
-                                                repository.saveServerProfile(profile)
-                                                offerForLibrary = if (offer) profile.localStorageScope() else null
-                                            }
-                                        }.await().getOrThrow()
-                                    },
                                 )
-                                if (offerForLibrary == storage.id && !appLockEnabled) {
-                                    BiometricOnboardingOffer(repository) { offerForLibrary = null }
-                                }
                             }
                         }
                     }
@@ -258,8 +250,8 @@ private fun setRecentsScreenshotEnabled(activity: Activity, enabled: Boolean) {
     activity.setRecentsScreenshotEnabled(enabled)
 }
 
-internal tailrec fun Context.findHostActivity(): Activity? = when (this) {
+private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
-    is ContextWrapper -> baseContext.findHostActivity()
+    is ContextWrapper -> baseContext.findActivity()
     else -> null
 }

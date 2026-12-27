@@ -42,10 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,9 +70,7 @@ import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
 @Composable
-internal fun PlayerTopControls(
-    tools: PlayerTools,
-    onOverflowChange: (Boolean) -> Unit,
+fun PlayerTopControls(
     title: String,
     playlistItemCount: Int,
     playbackSpeed: Float,
@@ -100,10 +94,6 @@ internal fun PlayerTopControls(
     onToggleWatchLater: () -> Unit,
 ) {
     var overflowExpanded by remember { mutableStateOf(false) }
-    DisposableEffect(overflowExpanded) {
-        onOverflowChange(overflowExpanded)
-        onDispose { onOverflowChange(false) }
-    }
     val playbackModeToggleTarget = nextPlayerPlaybackModeShuffleEnabled(
         shuffleEnabled = shuffleEnabled,
         canShuffleQueue = canShuffleQueue,
@@ -143,22 +133,6 @@ internal fun PlayerTopControls(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (fullscreenPlayerActive) {
-                val playlist = stashString(R.string.player_v5_playlist)
-                if (LocalConfiguration.current.screenWidthDp >= 600) {
-                    PlayerTopPillButton(playlist, playlist, onOpenPlaylistDrawer) {
-                        Icon(Icons.Outlined.Menu, null, Modifier.size(18.dp))
-                    }
-                } else {
-                    PlayerGlassIconButton(onClick = onOpenPlaylistDrawer) {
-                        Icon(Icons.Outlined.Menu, playlist, tint = Color.White)
-                    }
-                }
-            } else if (tools.minimize != null) {
-                PlayerGlassIconButton(onClick = tools.minimize) {
-                    Icon(Icons.Outlined.PictureInPictureAlt, stashString(R.string.player_v5_mini_label), tint = Color.White)
-                }
-            }
             PlayerGlassIconButton(onClick = onOpenStreamOptions) {
                 Icon(
                     Icons.Outlined.Tune,
@@ -194,24 +168,6 @@ internal fun PlayerTopControls(
                         onClick = {
                             overflowExpanded = false
                             onOpenPlaylistDrawer()
-                        },
-                    )
-                    tools.minimize?.let { minimize ->
-                        DropdownMenuItem(
-                            text = { Text(stashString(R.string.player_v5_mini_label)) },
-                            leadingIcon = { Icon(Icons.Outlined.PictureInPictureAlt, null) },
-                            onClick = {
-                                overflowExpanded = false
-                                minimize()
-                            },
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stashString(R.string.player_v5_zoom)) },
-                        leadingIcon = { Icon(Icons.Outlined.ZoomIn, null) },
-                        onClick = {
-                            overflowExpanded = false
-                            tools.changeZoom(0.5f)
                         },
                     )
                     quickActions.forEach { action ->

@@ -10,18 +10,15 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDark
-import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLight
 
 private object StashThemeArgb {
-    const val DarkBackground = 0xFF0B0C10
-    const val DarkSurface = 0xFF191A20
-    const val DarkSurfaceElevated = 0xFF222329
-    const val DarkSurfaceVariant = 0xFF2B2C34
-    const val DarkOnSurface = 0xFFF5F6FA
-    const val DarkOnSurfaceVariant = 0xFFBFC1CA
-    const val DarkOutline = 0xFF3F4048
+    const val DarkBackground = 0xFF070A12
+    const val DarkSurface = 0xFF0B1020
+    const val DarkSurfaceElevated = 0xFF111827
+    const val DarkSurfaceVariant = 0xFF1A2030
+    const val DarkOnSurface = 0xFFF8FAFC
+    const val DarkOnSurfaceVariant = 0xFFCBD5E1
+    const val DarkOutline = 0xFF2A2F3C
     const val DarkPrimary = 0xFF7C3AED
     const val DarkOnPrimary = 0xFFFFFFFF
     const val DarkPrimaryContainer = 0xFF312E81
@@ -37,13 +34,13 @@ private object StashThemeArgb {
     const val DarkErrorContainer = 0xFF7F1D1D
     const val DarkOnErrorContainer = 0xFFFEE2E2
 
-    const val LightBackground = 0xFFF5F6FA
+    const val LightBackground = 0xFFF8FAFC
     const val LightSurface = 0xFFFFFFFF
-    const val LightSurfaceElevated = 0xFFFDFDFF
-    const val LightSurfaceVariant = 0xFFE9EBF2
-    const val LightOnSurface = 0xFF18191E
-    const val LightOnSurfaceVariant = 0xFF616470
-    const val LightOutline = 0xFFBFC1CA
+    const val LightSurfaceElevated = 0xFFF1F5F9
+    const val LightSurfaceVariant = 0xFFE2E8F0
+    const val LightOnSurface = 0xFF0F172A
+    const val LightOnSurfaceVariant = 0xFF334155
+    const val LightOutline = 0xFFCBD5E1
     const val LightPrimary = 0xFF6D28D9
     const val LightOnPrimary = 0xFFFFFFFF
     const val LightPrimaryContainer = 0xFFEDE9FE
@@ -64,9 +61,6 @@ private val MediaDarkColors = darkColorScheme(
     background = Color(StashThemeArgb.DarkBackground),
     onBackground = Color(StashThemeArgb.DarkOnSurface),
     surface = Color(StashThemeArgb.DarkSurface),
-    surfaceContainerLowest = Color(StashThemeArgb.DarkBackground),
-    surfaceContainerLow = Color(StashThemeArgb.DarkSurface),
-    surfaceContainerHighest = Color(StashThemeArgb.DarkSurface),
     onSurface = Color(StashThemeArgb.DarkOnSurface),
     surfaceContainer = Color(StashThemeArgb.DarkSurface),
     surfaceContainerHigh = Color(StashThemeArgb.DarkSurfaceElevated),
@@ -94,9 +88,6 @@ private val MediaLightColors = lightColorScheme(
     background = Color(StashThemeArgb.LightBackground),
     onBackground = Color(StashThemeArgb.LightOnSurface),
     surface = Color(StashThemeArgb.LightSurface),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color.White,
-    surfaceContainerHighest = Color.White,
     onSurface = Color(StashThemeArgb.LightOnSurface),
     surfaceContainer = Color(StashThemeArgb.LightSurfaceElevated),
     surfaceContainerHigh = Color(StashThemeArgb.LightSurfaceVariant),
@@ -161,8 +152,8 @@ private fun stashAccentPalette(
 
     StashAccentColor.Blue -> if (darkTheme) {
         StashAccentPalette(
-            primary = 0xFF93ABFFu.toLong(),
-            onPrimary = 0xFF10205Eu.toLong(),
+            primary = 0xFF2563EBu.toLong(),
+            onPrimary = 0xFFFFFFFFu.toLong(),
             primaryContainer = 0xFF1E3A8Au.toLong(),
             onPrimaryContainer = 0xFFDBEAFEu.toLong(),
             secondary = 0xFF38BDF8u.toLong(),
@@ -172,7 +163,7 @@ private fun stashAccentPalette(
         )
     } else {
         StashAccentPalette(
-            primary = 0xFF475AD4u.toLong(),
+            primary = 0xFF2563EBu.toLong(),
             onPrimary = 0xFFFFFFFFu.toLong(),
             primaryContainer = 0xFFDBEAFEu.toLong(),
             onPrimaryContainer = 0xFF1E3A8Au.toLong(),
@@ -398,25 +389,6 @@ fun StashPlayerTheme(
             darkTheme = darkTheme,
         ),
         shapes = StashMediaShapes,
-    ) {
-        // Share the user's palette with both MIUIX controls and existing media surfaces.
-        val scheme = MaterialTheme.colorScheme
-        val colors = if (darkTheme) miuixDark() else miuixLight()
-        MiuixTheme(
-            colors = colors.copy(
-                primary = scheme.primary,
-                onPrimary = scheme.onPrimary,
-                primaryContainer = scheme.primaryContainer,
-                background = scheme.background,
-                onBackground = scheme.onBackground,
-                surface = scheme.surface,
-                onSurface = scheme.onSurface,
-                surfaceContainer = scheme.surfaceContainer,
-                onSurfaceContainer = scheme.onSurface,
-                surfaceContainerHigh = scheme.surfaceVariant,
-                dividerLine = scheme.outlineVariant,
-            ),
-            content = content,
-        )
-    }
+        content = content,
+    )
 }

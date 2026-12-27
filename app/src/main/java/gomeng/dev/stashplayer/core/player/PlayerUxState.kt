@@ -26,10 +26,7 @@ sealed interface PlayerBackAction {
     data object DismissPlaybackOptions : PlayerBackAction
     data object DismissPlaylistDrawer : PlayerBackAction
     data object DismissDebugSurface : PlayerBackAction
-    data object ShowUnlockHint : PlayerBackAction
-    data object CancelAutoAdvance : PlayerBackAction
-    data object ResetZoom : PlayerBackAction
-    data object ExitFullscreen : PlayerBackAction
+    data object HideControls : PlayerBackAction
     data object ExitPlayer : PlayerBackAction
 }
 

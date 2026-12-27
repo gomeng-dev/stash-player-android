@@ -7,7 +7,7 @@ enum class StashThemeMode(val persistedValue: String) {
     ;
 
     companion object {
-        val default: StashThemeMode = SYSTEM
+        val default: StashThemeMode = DARK
 
         fun fromPersistedValue(value: String?): StashThemeMode =
             entries.firstOrNull { it.persistedValue == value?.trim()?.lowercase() } ?: default

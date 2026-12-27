@@ -60,8 +60,8 @@ android {
         applicationId = "gomeng.dev.stashplayer"
         minSdk = 29
         targetSdk = 35
-        versionCode = 69
-        versionName = "1.16.1"
+        versionCode = 70
+        versionName = "1.15.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -120,7 +120,6 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
 
     implementation(composeBom)
-    implementation("top.yukonga.miuix.kmp:miuix:0.2.9")
     androidTestImplementation(composeBom)
 
     implementation("androidx.core:core-ktx:1.13.1")

@@ -24,11 +24,6 @@ internal class ShortsPlaybackIntent {
     private var current: String? = null
     private var wantsPlay = false
     var allowed = false
-    var obscured = false
-
-    fun replay(sceneId: String) {
-        if (sceneId == current) wantsPlay = true
-    }
 
     fun select(sceneId: String) {
         if (current == sceneId) return
@@ -42,7 +37,7 @@ internal class ShortsPlaybackIntent {
         return wantsPlay
     }
 
-    fun shouldPlay(sceneId: String): Boolean = sceneId == current && wantsPlay && allowed && !obscured
+    fun shouldPlay(sceneId: String): Boolean = sceneId == current && wantsPlay && allowed
 }
 
 internal class ShortsPlaybackControllerPool(
@@ -126,8 +121,6 @@ internal class ShortsPlaybackControllerPool(
 
     fun activate(sceneId: String) {
         intent.select(sceneId)
-        val player = controllerFor(sceneId)?.player
-        if (player?.playbackState == Player.STATE_ENDED) player.seekTo(0L)
         applyPlaybackIntent()
     }
 
@@ -146,22 +139,9 @@ internal class ShortsPlaybackControllerPool(
     }
 
     fun toggle(sceneId: String): Boolean {
-        val player = controllerFor(sceneId)?.player
-        if (player?.playbackState == Player.STATE_ENDED) {
-            player.seekTo(0L)
-            intent.replay(sceneId)
-            applyPlaybackIntent()
-            return true
-        }
         val playing = intent.toggle(sceneId)
         applyPlaybackIntent()
         return playing
-    }
-
-    fun setObscured(value: Boolean) {
-        if (intent.obscured == value) return
-        intent.obscured = value
-        applyPlaybackIntent()
     }
 
     fun releaseAll() {

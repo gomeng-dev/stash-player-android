@@ -49,7 +49,7 @@ data class SceneSelectionState(
     }
 
     fun selectedPlaybackRequest(visibleScenes: List<SceneCardModel>): SelectedScenePlaybackRequest? {
-        val selectedScenes = visibleScenes.filter { it.id in selectedSceneIds }.distinctBy { it.id }
+        val selectedScenes = visibleScenes.filter { it.id in selectedSceneIds }
         val startSceneId = selectedScenes.firstOrNull()?.id ?: return null
         return SelectedScenePlaybackRequest(
             startSceneId = startSceneId,
@@ -68,20 +68,10 @@ data class SceneSelectionState(
         )
     }
 
-    /** Within one query, a refresh or a completed item can remove only some of the selected IDs. */
-    fun reconcileLoadedResults(visibleIds: List<String>, transient: Boolean): SceneSelectionState {
-        if (!isActive || (transient && visibleIds.isEmpty())) return this
-        return copy(selectedSceneIds = selectedSceneIds.intersect(visibleIds.toSet()))
-    }
-
     fun clearIfResultIdentityChanged(
         previousSceneIds: List<String>,
         currentSceneIds: List<String>,
-    ): SceneSelectionState {
-        val appended = currentSceneIds.size >= previousSceneIds.size &&
-            currentSceneIds.subList(0, previousSceneIds.size) == previousSceneIds
-        return if (appended) this else clear()
-    }
+    ): SceneSelectionState = if (previousSceneIds == currentSceneIds) this else clear()
 }
 
 data class SelectedScenePlaybackRequest(

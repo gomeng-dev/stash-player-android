@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
-import gomeng.dev.stashplayer.app.StashPlayerApp
-import androidx.media3.common.Player
-import gomeng.dev.stashplayer.core.model.SceneCardModel
-import gomeng.dev.stashplayer.core.model.ShortsFeedItem
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.Icons
@@ -53,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.input.pointer.pointerInput
@@ -112,8 +107,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun ShortsRoute(
     isFoldLikeLayout: Boolean,
-    initialScene: SceneCardModel? = null,
-    onScenesDeleted: (Set<String>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
@@ -127,12 +120,7 @@ fun ShortsRoute(
     val watchLaterSceneIds by localRepository.watchLaterSceneIds.collectAsState(initial = emptySet())
     val activeProfile = profile
     val scope = rememberCoroutineScope()
-    var seed by remember(initialScene) { mutableIntStateOf(nextStashRandomSortSeed()) }
-    var firstScene by remember(initialScene) { mutableStateOf(initialScene) }
-    var sheet by remember { mutableStateOf<ShortsSheet?>(null) }
-    val pendingFeedback = remember(activeProfile) { androidx.compose.runtime.mutableStateMapOf<String, ShortsExplicitFeedback>() }
-    val tagUpdates = remember(activeProfile) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
-    val writeScope = (context.applicationContext as StashPlayerApp).applicationScope
+    val seed = remember { nextStashRandomSortSeed() }
     val videoFilter = remember(seed, shortsMaxDurationSeconds) {
         buildShortsVideoFilter(seed = seed, maxDurationSeconds = shortsMaxDurationSeconds)
     }
@@ -163,28 +151,28 @@ fun ShortsRoute(
             buildSimilarScenesRepository(StashGraphQlClient(serverProfile), serverProfile)
         }
     }
-    val activeId = feedState.items.getOrNull(feedState.activeIndex)?.scene?.id.orEmpty()
-    var replayToken by remember { mutableIntStateOf(0) }
-    val visit = remember(activeProfile, seed, activeId, retryToken, replayToken, shortsMaxDurationSeconds) {
-        ShortsViewSession(activeId)
-    }
-    val currentVisit by rememberUpdatedState(visit)
-    val pool = remember(activeProfile, seed, shortsMaxDurationSeconds) {
+    val pool = remember(activeProfile) {
         activeProfile?.let { serverProfile ->
             val graphQlClient = StashGraphQlClient(serverProfile)
             ShortsPlaybackControllerPool(
                 context = context.applicationContext,
                 resolver = GraphQlStashStreamResolver(graphQlClient, serverProfile),
                 profile = serverProfile,
-                onPlaybackEnded = ended@{ sceneId ->
-                    val session = currentVisit
-                    val index = feedState.activeIndex
-                    val scene = feedState.items.getOrNull(index)?.scene ?: return@ended
-                    if (session.sceneId != sceneId || scene.id != sceneId) return@ended
-                    val outcome = session.finish(0, 0, session.watchedMs, ended = true) ?: return@ended
-                    if (index + 1 < feedState.items.size) pagerScrollRequests = index + 1
-                    writeScope.launch {
-                        localRepository.recordShortsInteraction(scene, outcome, session.watchedMs, 1f)
+                onPlaybackEnded = { sceneId ->
+                    scope.launch {
+                        val currentIndex = feedState.items.indexOfFirst { it.scene.id == sceneId }
+                        feedState.items.getOrNull(currentIndex)?.scene?.let { scene ->
+                            localRepository.recordShortsInteraction(
+                                scene = scene,
+                                outcome = ShortsInteractionOutcome.Completed,
+                                watchMs = 0L,
+                                progress = 1f,
+                            )
+                        }
+                        val nextIndex = currentIndex + 1
+                        if (currentIndex >= 0 && nextIndex < feedState.items.size) {
+                            pagerScrollRequests = nextIndex
+                        }
                     }
                 },
                 onPlaybackError = { _, _ -> poolRevision += 1 },
@@ -214,19 +202,11 @@ fun ShortsRoute(
                         signals = recommendationSignals,
                         seed = seed,
                     )
-                    val requested = firstScene
-                    firstScene = null
-                    val items = if (requested == null) ranked else {
-                        listOf(ShortsFeedItem(requested)) + ranked.filterNot { it.scene.id == requested.id }
-                    }
                     feedState.withFirstPage(
                         scenes = result.scenes,
                         totalCount = result.totalCount,
                         perPage = DEFAULT_STASH_SHORTS_PAGE_SIZE,
-                    ).copy(
-                        items = items,
-                        status = if (items.isEmpty()) ShortsFeedStatus.Empty else ShortsFeedStatus.Ready,
-                    )
+                    ).copy(items = ranked)
                 } else {
                     val appended = appendDistinctShortsPage(feedState.items, result.scenes)
                     val appendedState = feedState.copy(
@@ -292,13 +272,14 @@ fun ShortsRoute(
         )
     }
 
-    LaunchedEffect(recommendationSignals, seed, feedState.items.size) {
+    LaunchedEffect(recommendationSignals, seed) {
         if (feedState.items.isNotEmpty()) {
             val interactionByScene = shortsInteractions.associateBy { it.sceneId }
             val withFeedback = feedState.items.map { item ->
-                val saved = interactionByScene[item.scene.id]?.explicitFeedback ?: ShortsExplicitFeedback.None
-                if (pendingFeedback[item.scene.id] == saved) pendingFeedback.remove(item.scene.id)
-                item.copy(explicitFeedback = pendingFeedback[item.scene.id] ?: saved)
+                item.copy(
+                    explicitFeedback = interactionByScene[item.scene.id]?.explicitFeedback
+                        ?: ShortsExplicitFeedback.None,
+                )
             }
             feedState = rerankShortsTail(
                 feedState = feedState.copy(items = withFeedback),
@@ -317,289 +298,255 @@ fun ShortsRoute(
         return
     }
 
-    LaunchedEffect(pool, sheet, deleteConfirmation) {
-        pool?.setObscured(sheet != null || deleteConfirmation != SceneBulkDeleteConfirmationState.Hidden)
-    }
-    Box(Modifier.fillMaxSize()) {
-        ShortsToolbar(
-            modifier = Modifier.align(Alignment.TopEnd).zIndex(1f),
-            onOpen = { sheet = it },
-        )
-        sheet?.let { page ->
-            ShortsTools(
-                sheet = page,
-                feed = feedState,
-                prepared = feedState.items.filter { pool?.controllerFor(it.scene.id) != null }.map { it.scene.id }.toSet(),
-                history = shortsInteractions,
-                tags = tagUpdates,
-                background = backgroundPlayback,
-                maxDuration = shortsMaxDurationSeconds,
-                onBackgroundChange = { writeScope.launch { settingsRepository.setBackgroundPlaybackEnabled(it) } },
-                onDurationChange = { writeScope.launch { settingsRepository.setShortsMaxDurationSeconds(it) } },
-                onShow = { sheet = it },
-                onPlay = { pagerScrollRequests = it },
-                onShuffle = { seed = nextStashRandomSortSeed() },
-                onLoadMore = { loadShortsPage(feedState.nextPage) },
+    when {
+        feedState.items.isEmpty() && feedState.status == ShortsFeedStatus.Loading -> {
+            ShortsMessageSurface(
+                title = stashString(R.string.shorts_loading_title),
+                message = stashString(R.string.shorts_loading_message),
+                isFoldLikeLayout = isFoldLikeLayout,
+                loading = true,
             )
         }
-        when {
-            feedState.items.isEmpty() && feedState.status == ShortsFeedStatus.Loading -> {
-                ShortsMessageSurface(
-                    title = stashString(R.string.shorts_loading_title),
-                    message = stashString(R.string.shorts_loading_message),
-                    isFoldLikeLayout = isFoldLikeLayout,
-                    loading = true,
-                )
-            }
-            feedState.items.isEmpty() && feedState.status == ShortsFeedStatus.Empty -> {
-                ShortsMessageSurface(
-                    title = stashString(R.string.shorts_empty_title),
-                    message = stashString(R.string.shorts_empty_message),
-                    isFoldLikeLayout = isFoldLikeLayout,
-                    actionLabel = stashString(R.string.shorts_retry_action),
-                    onAction = { loadShortsPage(page = 1, reset = true) },
-                )
-            }
-            feedState.items.isEmpty() && feedState.status == ShortsFeedStatus.Error -> {
-                ShortsMessageSurface(
-                    title = stashString(R.string.shorts_error_title),
-                    message = feedState.errorMessage ?: stashString(R.string.shorts_error_message),
-                    isFoldLikeLayout = isFoldLikeLayout,
-                    actionLabel = stashString(R.string.shorts_retry_action),
-                    onAction = { loadShortsPage(page = 1, reset = true) },
-                )
-            }
-            else -> {
-                val pagerState = rememberPagerState { feedState.items.size }
+        feedState.items.isEmpty() && feedState.status == ShortsFeedStatus.Empty -> {
+            ShortsMessageSurface(
+                title = stashString(R.string.shorts_empty_title),
+                message = stashString(R.string.shorts_empty_message),
+                isFoldLikeLayout = isFoldLikeLayout,
+                actionLabel = stashString(R.string.shorts_retry_action),
+                onAction = { loadShortsPage(page = 1, reset = true) },
+            )
+        }
+        feedState.items.isEmpty() && feedState.status == ShortsFeedStatus.Error -> {
+            ShortsMessageSurface(
+                title = stashString(R.string.shorts_error_title),
+                message = feedState.errorMessage ?: stashString(R.string.shorts_error_message),
+                isFoldLikeLayout = isFoldLikeLayout,
+                actionLabel = stashString(R.string.shorts_retry_action),
+                onAction = { loadShortsPage(page = 1, reset = true) },
+            )
+        }
+        else -> {
+            val pagerState = rememberPagerState { feedState.items.size }
 
-                LaunchedEffect(pagerState, feedState.items.size, feedState.hasMore, feedState.nextPage) {
-                    snapshotFlow { pagerState.currentPage }.collect { page ->
-                        feedState = feedState.copy(activeIndex = page)
-                        if (
-                            shouldLoadMoreShorts(
-                                activeIndex = page,
-                                itemCount = feedState.items.size,
-                                hasMore = feedState.hasMore,
+            LaunchedEffect(pagerState, feedState.items.size, feedState.hasMore, feedState.nextPage) {
+                snapshotFlow { pagerState.currentPage }.collect { page ->
+                    feedState = feedState.copy(activeIndex = page)
+                    if (
+                        shouldLoadMoreShorts(
+                            activeIndex = page,
+                            itemCount = feedState.items.size,
+                            hasMore = feedState.hasMore,
+                        )
+                    ) {
+                        loadShortsPage(page = feedState.nextPage)
+                    }
+                }
+            }
+
+            LaunchedEffect(pagerScrollRequests, feedState.items.size) {
+                val target = pagerScrollRequests
+                if (target in feedState.items.indices) {
+                    pagerState.animateScrollToPage(target)
+                    pagerScrollRequests = -1
+                }
+            }
+
+            val activeItem = feedState.items.getOrNull(feedState.activeIndex)
+            val windowSceneIds = remember(feedState.items, feedState.activeIndex) {
+                shortsControllerWindowSceneIds(feedState.items, feedState.activeIndex)
+            }
+            LaunchedEffect(activeItem?.scene?.id, windowSceneIds, retryToken, pool) {
+                val activePool = pool ?: return@LaunchedEffect
+                val activeScene = activeItem?.scene ?: return@LaunchedEffect
+                activePool.releaseOutside(windowSceneIds.toSet())
+                activePool.activate(activeScene.id)
+                activePool.ensurePrepared(activeScene)
+                poolRevision += 1
+                val prewarmIds = shortsPrewarmSceneIds(feedState.items, feedState.activeIndex).toSet()
+                val prewarmItems = feedState.items.filter { it.scene.id in prewarmIds }
+                prewarmItems.forEach { item ->
+                    launch {
+                        activePool.ensurePrepared(item.scene)
+                        poolRevision += 1
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
+            ) {
+                VerticalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    val item = feedState.items[page]
+                    val isActive = page == feedState.activeIndex
+                    val activeController = if (isActive) {
+                        poolRevision
+                        pool?.controllerFor(item.scene.id)
+                    } else {
+                        null
+                    }
+                    val stream = if (isActive) pool?.streamFor(item.scene.id) else null
+                    val error = if (isActive) pool?.errorFor(item.scene.id) else null
+                    ShortsPage(
+                        item = item,
+                        serverProfile = activeProfile,
+                        activeController = activeController,
+                        streamTitle = stream?.title,
+                        errorMessage = error,
+                        isActive = isActive,
+                        onLike = {
+                            val nextFeedback = toggleShortsExplicitFeedback(
+                                current = item.explicitFeedback,
+                                requested = ShortsExplicitFeedback.Liked,
                             )
-                        ) {
-                            loadShortsPage(page = feedState.nextPage)
-                        }
-                    }
-                }
-
-                LaunchedEffect(pagerScrollRequests, feedState.items.size) {
-                    val target = pagerScrollRequests
-                    if (target in feedState.items.indices) {
-                        pagerState.animateScrollToPage(target)
-                        pagerScrollRequests = -1
-                    }
-                }
-
-                val activeItem = feedState.items.getOrNull(feedState.activeIndex)
-                val windowSceneIds = remember(feedState.items, feedState.activeIndex) {
-                    shortsControllerWindowSceneIds(feedState.items, feedState.activeIndex)
-                }
-                LaunchedEffect(activeItem?.scene?.id, windowSceneIds, retryToken, pool) {
-                    val activePool = pool ?: return@LaunchedEffect
-                    val activeScene = activeItem?.scene ?: return@LaunchedEffect
-                    activePool.releaseOutside(windowSceneIds.toSet())
-                    activePool.activate(activeScene.id)
-                    activePool.ensurePrepared(activeScene)
-                    poolRevision += 1
-                    val prewarmIds = shortsPrewarmSceneIds(feedState.items, feedState.activeIndex).toSet()
-                    val prewarmItems = feedState.items.filter { it.scene.id in prewarmIds }
-                    prewarmItems.forEach { item ->
-                        launch {
-                            activePool.ensurePrepared(item.scene)
-                            poolRevision += 1
-                        }
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black),
-                ) {
-                    VerticalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                    ) { page ->
-                        val item = feedState.items[page]
-                        val isActive = page == feedState.activeIndex
-                        val activeController = if (isActive) {
-                            poolRevision
-                            pool?.controllerFor(item.scene.id)
-                        } else {
-                            null
-                        }
-                        val stream = if (isActive) pool?.streamFor(item.scene.id) else null
-                        val error = if (isActive) pool?.errorFor(item.scene.id) else null
-                        ShortsPage(
-                            item = item,
-                            serverProfile = activeProfile,
-                            activeController = activeController,
-                            session = visit,
-                            streamTitle = stream?.title,
-                            errorMessage = error,
-                            isActive = isActive,
-                            onLike = {
-                                val nextFeedback = toggleShortsExplicitFeedback(
-                                    current = feedState.items.firstOrNull { it.scene.id == item.scene.id }
-                                        ?.explicitFeedback ?: item.explicitFeedback,
-                                    requested = ShortsExplicitFeedback.Liked,
-                                )
-                                pendingFeedback[item.scene.id] = nextFeedback
-                                feedState = feedState.copy(
-                                    items = applyShortsFeedbackToItems(
-                                        items = feedState.items,
-                                        sceneId = item.scene.id,
-                                        feedback = nextFeedback,
-                                    ),
-                                )
-                                writeScope.launch {
-                                    localRepository.setShortsExplicitFeedback(item.scene, nextFeedback)
-                                    if (nextFeedback == ShortsExplicitFeedback.Liked) {
-                                        tagUpdates[item.scene.id] = runCatching {
-                                            client?.ensureShortsTagOnScene(item.scene)
-                                        }.isSuccess
+                            feedState = feedState.copy(
+                                items = applyShortsFeedbackToItems(
+                                    items = feedState.items,
+                                    sceneId = item.scene.id,
+                                    feedback = nextFeedback,
+                                ),
+                            )
+                            scope.launch {
+                                localRepository.setShortsExplicitFeedback(item.scene, nextFeedback)
+                                if (nextFeedback == ShortsExplicitFeedback.Liked) {
+                                    runCatching {
+                                        client?.ensureShortsTagOnScene(item.scene)
+                                    }.onFailure {
+                                        // The local learning signal should still be saved even if the server tag update fails.
                                     }
                                 }
-                            },
-                            onNotInterested = {
-                                val nextFeedback = toggleShortsExplicitFeedback(
-                                    current = feedState.items.firstOrNull { it.scene.id == item.scene.id }
-                                        ?.explicitFeedback ?: item.explicitFeedback,
-                                    requested = ShortsExplicitFeedback.NotInterested,
-                                )
-                                pendingFeedback[item.scene.id] = nextFeedback
-                                feedState = feedState.copy(
-                                    items = applyShortsFeedbackToItems(
-                                        items = feedState.items,
-                                        sceneId = item.scene.id,
-                                        feedback = nextFeedback,
-                                    ),
-                                )
-                                writeScope.launch {
-                                    localRepository.setShortsExplicitFeedback(item.scene, nextFeedback)
-                                }
-                            },
-                            onDelete = {
-                                deleteErrorMessage = null
-                                deleteConfirmation = deleteConfirmation.request(listOf(item.scene.id))
-                            },
-                            onTogglePlayback = {
-                                if (activeController?.player?.playbackState == Player.STATE_ENDED) replayToken++
-                                pool?.toggle(item.scene.id) == true
-                            },
-                            onSeekTo = { targetMs ->
-                                activeController?.seekTo(targetMs)
-                            },
-                            onRecord = { outcome, watchMs, progress ->
-                                writeScope.launch {
-                                    localRepository.recordShortsInteraction(
-                                        scene = item.scene,
-                                        outcome = outcome,
-                                        watchMs = watchMs,
-                                        progress = progress,
-                                    )
-                                }
-                            },
-                            onRetry = {
-                                pool?.clear(item.scene.id)
-                                retryToken += 1
-                                poolRevision += 1
-                            },
-                            onSkip = {
-                                val next = page + 1
-                                if (next in feedState.items.indices) {
-                                    scope.launch { pagerState.animateScrollToPage(next) }
-                                }
-                            },
-                        )
-                    }
-
-                    if (feedState.status == ShortsFeedStatus.Loading && feedState.items.isNotEmpty()) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(16.dp)
-                                .size(24.dp),
-                            color = Color.White,
-                        )
-                    }
-                    if (feedState.status == ShortsFeedStatus.Error && feedState.errorMessage != null) {
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = feedState.errorMessage.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            OutlinedButton(onClick = { loadShortsPage(page = feedState.nextPage) }) {
-                                Icon(Icons.Outlined.Refresh, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(stashString(R.string.shorts_retry_action))
                             }
-                        }
-                    }
-                    if (deleteErrorMessage != null) {
-                        Text(
-                            text = deleteErrorMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(16.dp)
-                                .background(Color.Black.copy(alpha = 0.62f), MaterialTheme.shapes.small)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
-                    }
-                    SceneBulkDeleteConfirmationDialog(
-                        state = deleteConfirmation,
-                        onDeleteFileChange = { deleteConfirmation = deleteConfirmation.withDeleteFile(it) },
-                        onDeleteGeneratedChange = { deleteConfirmation = deleteConfirmation.withDeleteGenerated(it) },
-                        onCancel = {
-                            deleteConfirmation = deleteConfirmation.dismiss()
+                        },
+                        onNotInterested = {
+                            val nextFeedback = toggleShortsExplicitFeedback(
+                                current = item.explicitFeedback,
+                                requested = ShortsExplicitFeedback.NotInterested,
+                            )
+                            feedState = feedState.copy(
+                                items = applyShortsFeedbackToItems(
+                                    items = feedState.items,
+                                    sceneId = item.scene.id,
+                                    feedback = nextFeedback,
+                                ),
+                            )
+                            scope.launch {
+                                localRepository.setShortsExplicitFeedback(item.scene, nextFeedback)
+                            }
                         },
                         onDelete = {
-                            val sceneId = deleteConfirmation.sceneIds.singleOrNull() ?: return@SceneBulkDeleteConfirmationDialog
-                            val activeClient = client ?: return@SceneBulkDeleteConfirmationDialog
-                            val deleteOptions = deleteConfirmation.deleteOptions
-                            deleteConfirmation = deleteConfirmation.deleting()
+                            deleteErrorMessage = null
+                            deleteConfirmation = deleteConfirmation.request(listOf(item.scene.id))
+                        },
+                        onTogglePlayback = { pool?.toggle(item.scene.id) == true },
+                        onSeekTo = { targetMs ->
+                            activeController?.seekTo(targetMs)
+                        },
+                        onRecordSkip = { watchMs, progress ->
                             scope.launch {
-                                val result = runCatching {
-                                    activeClient.deleteScenes(listOf(sceneId), deleteOptions)
-                                }.getOrElse { throwable ->
-                                    deleteErrorMessage = redactStashCredentialText(
-                                        throwable.message ?: stashString(R.string.shorts_delete_failed_message),
-                                    )
-                                    deleteConfirmation = deleteConfirmation.dismiss()
-                                    return@launch
-                                }
-                                if (result.deletedSceneIds.isNotEmpty()) {
-                                    if (visit.sceneId == sceneId) visit.discard()
-                                    onScenesDeleted(result.deletedSceneIds)
-                                    pool?.clear(sceneId)
-                                    localRepository.removeScenesFromLocalSnapshots(result.deletedSceneIds)
-                                    feedState = feedState.withoutDeletedShortsScenes(result)
-                                    poolRevision += 1
-                                } else {
-                                    deleteErrorMessage = result.failedSceneIds[sceneId]
-                                        ?: stashString(R.string.shorts_delete_failed_message)
-                                }
-                                deleteConfirmation = deleteConfirmation.dismiss()
+                                localRepository.recordShortsInteraction(
+                                    scene = item.scene,
+                                    outcome = ShortsInteractionOutcome.Skipped,
+                                    watchMs = watchMs,
+                                    progress = progress,
+                                )
+                            }
+                        },
+                        onRetry = {
+                            pool?.clear(item.scene.id)
+                            retryToken += 1
+                            poolRevision += 1
+                        },
+                        onSkip = {
+                            val next = page + 1
+                            if (next in feedState.items.indices) {
+                                scope.launch { pagerState.animateScrollToPage(next) }
                             }
                         },
                     )
                 }
+
+                if (feedState.status == ShortsFeedStatus.Loading && feedState.items.isNotEmpty()) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(16.dp)
+                            .size(24.dp),
+                        color = Color.White,
+                    )
+                }
+                if (feedState.status == ShortsFeedStatus.Error && feedState.errorMessage != null) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = feedState.errorMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        OutlinedButton(onClick = { loadShortsPage(page = feedState.nextPage) }) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stashString(R.string.shorts_retry_action))
+                        }
+                    }
+                }
+                if (deleteErrorMessage != null) {
+                    Text(
+                        text = deleteErrorMessage.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(16.dp)
+                            .background(Color.Black.copy(alpha = 0.62f), MaterialTheme.shapes.small)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+                SceneBulkDeleteConfirmationDialog(
+                    state = deleteConfirmation,
+                    onDeleteFileChange = { deleteConfirmation = deleteConfirmation.withDeleteFile(it) },
+                    onDeleteGeneratedChange = { deleteConfirmation = deleteConfirmation.withDeleteGenerated(it) },
+                    onCancel = {
+                        deleteConfirmation = deleteConfirmation.dismiss()
+                    },
+                    onDelete = {
+                        val sceneId = deleteConfirmation.sceneIds.singleOrNull() ?: return@SceneBulkDeleteConfirmationDialog
+                        val activeClient = client ?: return@SceneBulkDeleteConfirmationDialog
+                        val deleteOptions = deleteConfirmation.deleteOptions
+                        deleteConfirmation = deleteConfirmation.deleting()
+                        scope.launch {
+                            val result = runCatching {
+                                activeClient.deleteScenes(listOf(sceneId), deleteOptions)
+                            }.getOrElse { throwable ->
+                                deleteErrorMessage = redactStashCredentialText(
+                                    throwable.message ?: stashString(R.string.shorts_delete_failed_message),
+                                )
+                                deleteConfirmation = deleteConfirmation.dismiss()
+                                return@launch
+                            }
+                            if (result.deletedSceneIds.isNotEmpty()) {
+                                pool?.clear(sceneId)
+                                localRepository.removeScenesFromLocalSnapshots(result.deletedSceneIds)
+                                feedState = feedState.withoutDeletedShortsScenes(result)
+                                poolRevision += 1
+                            } else {
+                                deleteErrorMessage = result.failedSceneIds[sceneId]
+                                    ?: stashString(R.string.shorts_delete_failed_message)
+                            }
+                            deleteConfirmation = deleteConfirmation.dismiss()
+                        }
+                    },
+                )
             }
         }
     }
@@ -618,8 +565,7 @@ private fun ShortsPage(
     onDelete: () -> Unit,
     onTogglePlayback: () -> Boolean,
     onSeekTo: (Long) -> Unit,
-    session: ShortsViewSession,
-    onRecord: (ShortsInteractionOutcome, Long, Float) -> Unit,
+    onRecordSkip: (watchMs: Long, progress: Float) -> Unit,
     onRetry: () -> Unit,
     onSkip: () -> Unit,
 ) {
@@ -632,7 +578,10 @@ private fun ShortsPage(
     var playbackFeedbackRequested by remember(activeController) { mutableStateOf(false) }
     var playbackFeedbackSerial by remember(activeController) { mutableIntStateOf(0) }
     var playbackFeedbackPlaying by remember(activeController) { mutableStateOf(false) }
-    val latestLike by rememberUpdatedState(onLike)
+    val activeStartedAt = remember(activeController) { System.currentTimeMillis() }
+    val latestPositionMs by rememberUpdatedState(positionMs)
+    val latestDurationMs by rememberUpdatedState(durationMs)
+    val latestHeldSpeedRestore by rememberUpdatedState(heldSpeedRestore)
     val thumbnailModel = rememberStashThumbnailModel(item.scene.thumbnailUrl, serverProfile)
     val centerPlaybackFeedback = resolveShortsCenterPlaybackFeedback(
         active = isActive,
@@ -649,12 +598,8 @@ private fun ShortsPage(
         playbackFeedbackSerial += 1
     }
 
-    LaunchedEffect(activeController, session) {
-        var lastTime = android.os.SystemClock.elapsedRealtime()
+    LaunchedEffect(activeController) {
         while (activeController != null) {
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (activeController.player.isPlaying) session.played(now - lastTime)
-            lastTime = now
             positionMs = activeController.player.currentPosition.coerceAtLeast(0L)
             durationMs = activeController.player.duration.takeIf { it > 0L } ?: 0L
             if (!isSeeking) {
@@ -675,23 +620,18 @@ private fun ShortsPage(
         }
     }
 
-    // Keep this controller's state objects until disposal. The next page starts with zero samples.
-    DisposableEffect(activeController, session) {
+    DisposableEffect(activeController) {
         onDispose {
             val controller = activeController ?: return@onDispose
-            val progress = if (durationMs > 0L) {
-                (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+            val progress = if (latestDurationMs > 0L) {
+                (latestPositionMs.toFloat() / latestDurationMs.toFloat()).coerceIn(0f, 1f)
             } else {
                 0f
             }
-            if (session.watchedMs > 0 || positionMs > 0 || controller.player.playerError != null) {
-                session.finish(
-                    positionMs, durationMs, session.watchedMs,
-                    ended = controller.player.playbackState == Player.STATE_ENDED,
-                    errored = controller.player.playerError != null,
-                )?.let { onRecord(it, session.watchedMs, progress) }
+            if (progress < 0.25f) {
+                onRecordSkip(System.currentTimeMillis() - activeStartedAt, progress)
             }
-            heldSpeedRestore?.let { controller.setPlaybackSpeed(it) }
+            latestHeldSpeedRestore?.let { controller.setPlaybackSpeed(it) }
         }
     }
 
@@ -734,7 +674,7 @@ private fun ShortsPage(
                             },
                             onDoubleTap = {
                                 if (shouldToggleShortsLikeOnDoubleTap(isActive, ShortsGestureTarget.Surface)) {
-                                    latestLike()
+                                    onLike()
                                 }
                             },
                             onLongPress = {

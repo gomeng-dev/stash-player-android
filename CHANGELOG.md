@@ -11,20 +11,12 @@ When bumping `versionName`, add a new section for the release version and summar
 - 简体中文：暂无。
 - 繁體中文：暫無。
 
-## [1.16.1] - 2026-12-27
+## [1.15.3] - 2026-12-27
 
-- English: Updated the Android interface with MIUIX. Search settings and jump straight to the relevant control. Explore videos and galleries with suggestions, adjustable grids and fast scrolling. Keep selections across pages, play selected videos only or hide completed videos.
-- English: Keep watching in the mini player. Drag up from the timeline for fine seeking, undo large jumps, zoom and pan, save from fullscreen or play a video next. The next video has a cancellable countdown. Removing a playlist entry can be undone. Server deletion still uses your existing confirmation preference.
-- English: Browse photos across page boundaries with a filmstrip, chapter jumps and slideshow timings. View upcoming Shorts and recommendation history. Fixed duplicate watch outcomes and repeated double-tap likes.
-- 한국어: MIUIX로 화면을 개편했습니다. 설정에서 원하는 항목을 검색해 바로 이동할 수 있습니다. 탐색과 갤러리에 검색 제안과 열 수 조절, 빠른 스크롤을 추가했습니다. 여러 페이지에서 선택한 영상만 재생하거나 시청을 마친 영상을 숨길 수 있습니다.
-- 한국어: 미니 플레이어로 영상을 보면서 탐색할 수 있습니다. 진행 막대를 위로 끌어 정밀하게 이동하고, 큰 이동은 취소할 수 있습니다. 화면 확대와 이동, 전체화면 빠른 저장, 다음에 재생, 다음 편 예고와 취소를 추가했습니다. 재생목록에서 뺀 항목은 되돌릴 수 있습니다. 서버 원본 삭제는 기존 확인 생략 설정을 따릅니다.
-- 한국어: 사진을 다음 페이지까지 이어 보고 작은 사진 띠와 챕터로 이동하거나 슬라이드 간격을 바꿀 수 있습니다. 쇼츠에서는 다음 영상과 추천 학습 기록을 확인할 수 있습니다. 시청 결과 중복 기록과 더블 탭으로 좋아요를 해제할 때의 오류를 수정했습니다.
-- 简体中文：采用 MIUIX 更新界面。搜索设置可直接定位到对应选项。视频和图库支持搜索建议、网格列数调整和快速滚动。跨页保留选择，可只播放选中的视频或隐藏已看完的视频。
-- 简体中文：可用迷你播放器边看边浏览。向上拖动进度条可精细定位，大幅跳转后可撤消。新增画面缩放和平移、全屏快速收藏、下一项播放及可取消的倒计时。从播放列表移除的项目可恢复，服务器删除仍遵循现有确认设置。
-- 简体中文：照片支持跨页连续浏览、缩略图条、章节跳转和幻灯片间隔设置。可查看短视频队列和推荐学习记录。修复重复记录观看结果和连续双击切换点赞的问题。
-- 繁體中文：以 MIUIX 更新介面。搜尋設定可直接前往對應選項。影片和圖庫支援搜尋建議、調整格線欄數和快速捲動。跨頁保留選取項目，可只播放選取的影片或隱藏已看完的影片。
-- 繁體中文：可用迷你播放器邊看邊瀏覽。向上拖曳進度列可精細定位，大幅跳轉後可復原。新增畫面縮放與平移、全螢幕快速收藏、下一部播放及可取消的倒數計時。從播放清單移除的項目可復原，伺服器刪除仍沿用目前的確認設定。
-- 繁體中文：照片支援跨頁連續瀏覽、縮圖列、章節跳轉及幻燈片間隔設定。可查看短片佇列和推薦學習記錄。修正重複記錄觀看結果和連續點兩下切換喜歡的問題。
+- **English** This recovery update restores the screens and behavior of 1.15.2. If you use 1.16.x, the in-app update check will not offer 1.15.3. Download the APK from this release and install it over your existing app without uninstalling it. Some temporary playlists created in 1.16.x may reset or no longer appear.
+- **한국어** 1.15.2의 화면과 동작으로 복구하는 업데이트입니다. 1.16.x에서는 앱 내 업데이트 확인 시 1.15.3이 표시되지 않습니다. 기존 앱을 삭제하지 말고 이 릴리스의 APK를 직접 받아 덮어 설치하세요. 1.16.x에서 만든 일부 임시 재생목록은 초기화되거나 보이지 않을 수 있습니다.
+- **简体中文** 此修复版本恢复了 1.15.2 的界面和功能。1.16.x 的应用内更新检查不会提示安装 1.15.3。请直接下载本次发布的 APK 并覆盖安装，无需卸载现有应用。 在 1.16.x 中创建的部分临时播放列表可能会重置或无法显示。
+- **繁體中文** 此修復版本還原了 1.15.2 的介面和功能。1.16.x 的應用程式內更新檢查不會提示安裝 1.15.3。請直接下載本次發行的 APK 並覆蓋安裝，無需移除現有應用程式。 在 1.16.x 建立的部分暫存播放清單可能會重設或無法顯示。
 
 ## [1.15.2] - 2026-12-22
 

@@ -1,14 +1,11 @@
 package gomeng.dev.stashplayer.core.local
 
 import android.content.Context
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import java.util.concurrent.TimeUnit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Dao
 import androidx.room.Database
@@ -371,20 +368,6 @@ internal class StashLocalLibraryRepository(context: Context, val storage: Librar
     private val dao = StashLocalDatabase.get(appContext, storage.databaseName).localLibraryDao()
     private val keys = LocalFilterKeys(storage.prefix)
 
-    val completedSceneIds: Flow<Set<String>> = appContext.stashLocalFilterDataStore.data.map { prefs ->
-        prefs[keys.CompletedScenes].orEmpty()
-    }
-
-    suspend fun setSceneCompleted(sceneId: String, completed: Boolean) {
-        if (sceneId.isBlank()) return
-        appContext.stashLocalFilterDataStore.edit { prefs ->
-            val current = prefs[keys.CompletedScenes].orEmpty()
-            if ((sceneId in current) != completed) {
-                prefs[keys.CompletedScenes] = if (completed) current + sceneId else current - sceneId
-            }
-        }
-    }
-
     val favoriteSceneIds: Flow<Set<String>> = dao.observeFavoriteSceneIds().map { it.toSet() }
     val favoriteScenes: Flow<List<SceneCardModel>> = dao.observeFavoriteScenes().map { scenes ->
         scenes.map { it.toSceneCardModel(isInWatchLater = false) }
@@ -551,9 +534,6 @@ internal class StashLocalLibraryRepository(context: Context, val storage: Librar
         dao.deleteFavoriteScenes(ids)
         dao.deleteSceneListItemsForScenes(ids)
         dao.deleteShortsInteractionsForScenes(ids)
-        appContext.stashLocalFilterDataStore.edit { prefs ->
-            prefs[keys.CompletedScenes]?.let { prefs[keys.CompletedScenes] = it - ids.toSet() }
-        }
     }
 
     suspend fun saveVideoFilter(
@@ -643,16 +623,13 @@ internal class StashLocalLibraryRepository(context: Context, val storage: Librar
         dao.deleteSavedImageFilter(id)
     }
 
-    // Feedback and a view completion can update the same Room row in the same frame.
-    private val shortsWrites = Mutex()
-
     suspend fun recordShortsInteraction(
         scene: SceneCardModel,
         outcome: ShortsInteractionOutcome,
         watchMs: Long,
         progress: Float,
         nowMillis: Long = System.currentTimeMillis(),
-    ) = shortsWrites.withLock {
+    ) {
         val existing = dao.shortsInteraction(scene.id)
         val currentFeedback = ShortsExplicitFeedback.fromStorageValue(existing?.explicitFeedback)
         val updated = (existing ?: scene.toShortsInteractionEntity(nowMillis)).copy(
@@ -674,7 +651,7 @@ internal class StashLocalLibraryRepository(context: Context, val storage: Librar
         scene: SceneCardModel,
         feedback: ShortsExplicitFeedback,
         nowMillis: Long = System.currentTimeMillis(),
-    ) = shortsWrites.withLock {
+    ) {
         val existing = dao.shortsInteraction(scene.id)
         val updated = (existing ?: scene.toShortsInteractionEntity(nowMillis)).copy(
             explicitFeedback = feedback.storageValue,
@@ -685,7 +662,7 @@ internal class StashLocalLibraryRepository(context: Context, val storage: Librar
         dao.upsertShortsInteraction(updated)
     }
 
-    suspend fun clearShortsRecommendationHistory() = shortsWrites.withLock {
+    suspend fun clearShortsRecommendationHistory() {
         dao.clearShortsInteractions()
     }
 
@@ -813,7 +790,6 @@ internal class StashLocalLibraryRepository(context: Context, val storage: Librar
     }
 
     private class LocalFilterKeys(prefix: String) {
-        val CompletedScenes = stringSetPreferencesKey(prefix + "completed_scene_ids")
         val Browse = stringPreferencesKey(prefix + "browse_filter_state")
         val Search = stringPreferencesKey(prefix + "search_filter_state")
         val SearchTerms = stringPreferencesKey(prefix + "recent_search_terms")

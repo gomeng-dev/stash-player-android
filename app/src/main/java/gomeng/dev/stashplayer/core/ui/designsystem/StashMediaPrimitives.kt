@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import top.yukonga.miuix.kmp.basic.Card
-import androidx.compose.foundation.border
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -34,15 +34,20 @@ fun StashGlassSurface(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable () -> Unit,
 ) {
-    Card(
+    val treatment = stashSurfaceTreatment(StashSurfaceRole.ElevatedCard)
+    Surface(
         modifier = modifier,
-        cornerRadius = cornerRadius,
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(cornerRadius),
+        color = treatment.containerRole.toStashSurfaceThemeColor().copy(alpha = treatment.containerAlpha),
+        contentColor = treatment.contentRole.toStashSurfaceThemeColor(),
+        tonalElevation = treatment.tonalElevationDp.dp,
+        border = BorderStroke(
+            width = 1.dp,
+            color = treatment.borderRole.toStashSurfaceThemeColor().copy(alpha = treatment.borderAlpha),
+        ),
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-        ) {
-            Box(modifier = Modifier.padding(contentPadding)) { content() }
+        Box(modifier = Modifier.padding(contentPadding)) {
+            content()
         }
     }
 }
@@ -191,17 +196,32 @@ fun StashMediaCard(
     cornerRadius: Dp = stashMediaPrimitivePolicy().cardCornerRadiusDp.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val treatment = stashSurfaceTreatment(StashSurfaceRole.BaseCard)
     Card(
-        modifier = if (selected) modifier.border(2.dp, scheme.primary, RoundedCornerShape(cornerRadius)) else modifier,
-        cornerRadius = cornerRadius,
-        color = if (selected) scheme.primaryContainer else scheme.surface,
+        modifier = modifier,
+        shape = RoundedCornerShape(cornerRadius),
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                treatment.borderRole.toStashSurfaceThemeColor().copy(alpha = treatment.borderAlpha)
+            },
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = StashAlpha.SelectedContainer)
+            } else {
+                treatment.containerRole.toStashSurfaceThemeColor().copy(alpha = treatment.containerAlpha)
+            },
+            contentColor = if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                treatment.contentRole.toStashSurfaceThemeColor()
+            },
+        ),
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides if (selected) scheme.onPrimaryContainer else scheme.onSurface,
-        ) {
-            Box(content = content)
-        }
+        Box(content = content)
     }
 }
 

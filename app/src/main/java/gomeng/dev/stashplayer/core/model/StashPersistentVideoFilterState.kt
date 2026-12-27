@@ -45,9 +45,6 @@ data class StashPersistedExploreFilterState(
     val sortDirection: StashSortDirection? = null,
     val pageSize: Int = DEFAULT_STASH_DISCOVERY_PAGE_SIZE,
     val videoFilter: StashVideoFilterState = StashVideoFilterState(),
-    val columns: Int = 2,
-    val hideCompleted: Boolean = false,
-    val listView: Boolean = false,
 ) {
     fun serializeForStorage(): String = buildList {
         val normalizedQuery = normalizeStashDiscoveryQuery(query)
@@ -56,9 +53,6 @@ data class StashPersistedExploreFilterState(
         if (normalizedSort.isNotBlank()) add("sort=${encodePersistedValue(normalizedSort)}")
         sortDirection?.let { add("direction=${it.name}") }
         pageSize.takeIf { it > 0 }?.let { add("pageSize=$it") }
-        if (columns in 3..4) add("columns=$columns")
-        if (hideCompleted) add("hideCompleted=true")
-        if (listView) add("listView=true")
         val filterPayload = videoFilter.serializeForStorage()
         if (filterPayload.isNotBlank()) add("filter=${encodePersistedValue(filterPayload)}")
     }.joinToString(";")
@@ -92,9 +86,6 @@ fun deserializeStashPersistedSearchFilterState(serialized: String): StashPersist
 fun deserializeStashPersistedExploreFilterState(serialized: String): StashPersistedExploreFilterState {
     val fields = parsePersistedFields(serialized)
     return StashPersistedExploreFilterState(
-        columns = fields["columns"]?.toIntOrNull()?.takeIf { it in 2..4 } ?: 2,
-        hideCompleted = fields["hideCompleted"] == "true",
-        listView = fields["listView"] == "true",
         query = fields["query"]?.let(::normalizeStashDiscoveryQuery).orEmpty(),
         sortOptionId = fields["sort"].orEmpty(),
         sortDirection = fields["direction"]?.let { direction ->

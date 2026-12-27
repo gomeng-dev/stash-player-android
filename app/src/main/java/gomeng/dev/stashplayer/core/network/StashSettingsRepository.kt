@@ -43,7 +43,7 @@ import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-internal val Context.stashSettingsDataStore by preferencesDataStore(name = "stash_settings")
+private val Context.stashSettingsDataStore by preferencesDataStore(name = "stash_settings")
 
 class StashSettingsRepository(private val context: Context) {
     fun scanFavorites(profile: StashServerProfile): Flow<List<String>> =
