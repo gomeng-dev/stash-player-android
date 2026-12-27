@@ -11,6 +11,13 @@ When bumping `versionName`, add a new section for the release version and summar
 - 简体中文：暂无。
 - 繁體中文：暫無。
 
+## [1.16.2] - 2026-12-27
+
+- **English** You can now install the recovery update from the in-app update check in 1.16.1. Version 1.16.2 restores the original screens and behavior of 1.15.2 and is identical to 1.15.3 except for the version number. Some temporary playlists created in 1.16.x may reset or no longer appear.
+- **한국어** 1.16.1에서 앱 내 업데이트 확인으로 복구판을 설치할 수 있습니다. 1.16.2는 1.15.2의 원래 화면과 동작을 복원한 1.15.3과 버전 번호만 다릅니다. 1.16.x에서 만든 일부 임시 재생목록은 초기화되거나 보이지 않을 수 있습니다.
+- **简体中文** 现在可以在 1.16.1 应用内检查更新并安装修复版。1.16.2 恢复了 1.15.2 原有的界面和功能，与 1.15.3 仅版本号不同。在 1.16.x 中创建的部分临时播放列表可能会重置或无法显示。
+- **繁體中文** 現在可以在 1.16.1 應用程式內檢查更新並安裝修復版。1.16.2 還原了 1.15.2 原有的介面和功能，與 1.15.3 僅版本號不同。在 1.16.x 建立的部分暫存播放清單可能會重設或無法顯示。
+
 ## [1.15.3] - 2026-12-27
 
 - **English** This recovery update restores the screens and behavior of 1.15.2. If you use 1.16.x, the in-app update check will not offer 1.15.3. Download the APK from this release and install it over your existing app without uninstalling it. Some temporary playlists created in 1.16.x may reset or no longer appear.
