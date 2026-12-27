@@ -215,9 +215,11 @@ fun appendDistinctShortsPage(
 
 fun ShortsFeedState.withoutDeletedShortsScenes(
     result: SceneBulkDeleteResult,
-): ShortsFeedState {
-    if (result.deletedSceneIds.isEmpty()) return this
-    val remaining = items.filterNot { it.scene.id in result.deletedSceneIds }
+): ShortsFeedState = withoutShortsItems(result.deletedSceneIds)
+
+internal fun ShortsFeedState.withoutShortsItems(sceneIds: Set<String>): ShortsFeedState {
+    if (sceneIds.isEmpty()) return this
+    val remaining = items.filterNot { it.scene.id in sceneIds }
     return copy(
         items = remaining,
         activeIndex = if (remaining.isEmpty()) 0 else activeIndex.coerceIn(0, remaining.lastIndex),

@@ -13,16 +13,20 @@ internal class PlaybackClock(private val now: () -> Long = SystemClock::elapsedR
         startedMs = if (playing) time else null
     }
 
-    fun seconds(): Double = (playedMs + (startedMs?.let { now() - it } ?: 0L)) / 1000.0
+    private fun elapsedMs() = playedMs + (startedMs?.let { now() - it } ?: 0L)
+    fun seconds(): Double = elapsedMs() / 1000.0
+
+    fun millisUntilPlayCount(): Long? {
+        val remaining = (PLAYER_ADD_PLAY_MIN_PLAY_SECONDS * 1_000).toLong() - elapsedMs()
+        return when {
+            remaining <= 0 -> 0L
+            startedMs == null -> null
+            else -> remaining
+        }
+    }
 }
 
-/**
- * Pure policy seam for PlayerRoute resume-save side effects.
- *
- * Route/effect layers still own clocks, player snapshots, coroutine launches, and network calls.
- * This policy only decides whether a save should be attempted, which payload to send, and how
- * the local effect state should move forward after seeks/saves.
- */
+/** Only the owning playback session acknowledges server writes. */
 data class PlayerResumeSaveEffectState(
     val lastAttempt: PlayerResumeSaveAttempt? = null,
     val lastSeekAtMs: Long = 0L,
@@ -55,6 +59,11 @@ object PlayerResumeSyncPolicy {
         accumulatedPlaySeconds: Double,
         nowMs: Long,
     ): PlayerResumeSaveDecision {
+        // A delayed lifecycle flush must never move the acknowledged clock backwards.
+        val unreportedSeconds = accumulatedPlaySeconds - state.acknowledgedPlaySeconds
+        if (unreportedSeconds < 0.0 || nowMs < (state.lastAttempt?.attemptedAtMs ?: 0L)) {
+            return PlayerResumeSaveDecision(false, state, null)
+        }
         val shouldAttempt = shouldAttemptPlayerResumeSave(
             reason = reason,
             playbackPrepared = playbackPrepared,
@@ -64,6 +73,8 @@ object PlayerResumeSyncPolicy {
             nowMs = nowMs,
             lastAttempt = state.lastAttempt,
             lastSeekAtMs = state.lastSeekAtMs,
+            // Watching the same interval twice advances elapsed time even at an identical position.
+            minPositionDeltaMs = if (unreportedSeconds >= 1.0) 0 else PLAYER_RESUME_SAVE_MIN_POSITION_DELTA_MS,
         )
         if (!shouldAttempt) {
             return PlayerResumeSaveDecision(
@@ -84,7 +95,7 @@ object PlayerResumeSyncPolicy {
             payload = resolvePlayerResumeActivitySavePayload(
                 positionMs = positionMs,
                 durationMs = durationMs,
-                accumulatedPlaySeconds = accumulatedPlaySeconds - state.acknowledgedPlaySeconds,
+                accumulatedPlaySeconds = unreportedSeconds,
             ),
         )
     }

@@ -9,15 +9,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import gomeng.dev.stashplayer.design.StashAction
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import gomeng.dev.stashplayer.design.ModalBottomSheet
+import gomeng.dev.stashplayer.design.StashField
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +35,6 @@ import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import java.io.IOException
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlayerIntroSkipSheet(seconds: Int, onDismiss: () -> Unit, onSave: suspend (Int) -> Unit) {
     var draft by rememberSaveable { mutableStateOf(seconds.toString()) }
@@ -47,12 +44,10 @@ internal fun PlayerIntroSkipSheet(seconds: Int, onDismiss: () -> Unit, onSave: s
     val stepValue = value ?: 0
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !saving }),
+        onDismissRequest = { if (!saving) onDismiss() },
+        allowDismiss = !saving,
         sheetMaxWidth = 360.dp,
         containerColor = Color.Transparent,
-        scrimColor = Color.Black.copy(alpha = 0.24f),
-        dragHandle = null,
     ) {
         StashBottomSheetContainer(
             modifier = Modifier.padding(horizontal = 8.dp),
@@ -72,11 +67,11 @@ internal fun PlayerIntroSkipSheet(seconds: Int, onDismiss: () -> Unit, onSave: s
                 }) {
                     Icon(Icons.Outlined.Remove, stashString(R.string.player_intro_skip_decrease))
                 }
-                OutlinedTextField(
+                StashField(
                     value = draft,
                     onValueChange = { if (it.length <= 10 && it.all(Char::isDigit)) draft = it },
                     modifier = Modifier.weight(1f),
-                    label = { Text(stashString(R.string.player_intro_skip_seconds)) },
+                    label = stashString(R.string.player_intro_skip_seconds),
                     singleLine = true,
                     enabled = !saving,
                     isError = draft.isNotEmpty() && value == null,
@@ -87,9 +82,9 @@ internal fun PlayerIntroSkipSheet(seconds: Int, onDismiss: () -> Unit, onSave: s
                 }) {
                     Icon(Icons.Outlined.Add, stashString(R.string.player_intro_skip_increase))
                 }
-                Button(enabled = !saving && value != null, onClick = {
-                    val validSeconds = value ?: return@Button
-                    if (saving) return@Button
+                StashAction(enabled = !saving && value != null, onClick = {
+                    val validSeconds = value ?: return@StashAction
+                    if (saving) return@StashAction
                     saving = true
                     saveFailed = false
                     scope.launch {
@@ -107,7 +102,7 @@ internal fun PlayerIntroSkipSheet(seconds: Int, onDismiss: () -> Unit, onSave: s
                 }
             }
             if (saveFailed) {
-                Text(stashString(R.string.player_intro_skip_save_failed), color = MaterialTheme.colorScheme.error)
+                Text(stashString(R.string.player_intro_skip_save_failed), color = MiuixTheme.colorScheme.error)
             }
         }
     }

@@ -1,50 +1,65 @@
 package gomeng.dev.stashplayer.core.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import gomeng.dev.stashplayer.core.model.StashUnifiedFilterPanelSection
-import gomeng.dev.stashplayer.core.model.StashVideoFilterEditTarget
-import gomeng.dev.stashplayer.core.model.StashVideoFilterState
-import gomeng.dev.stashplayer.core.model.hasResettableUnifiedFilterPanelSection
-import gomeng.dev.stashplayer.core.model.recentFilterSummaryLabel
-import gomeng.dev.stashplayer.core.model.recentFiltersForQuickAccess
-import gomeng.dev.stashplayer.core.model.resetUnifiedFilterPanelSection
-import gomeng.dev.stashplayer.core.model.unifiedFilterPanelButtonLabel
-import gomeng.dev.stashplayer.core.model.unifiedFilterPanelSections
-import gomeng.dev.stashplayer.core.model.editTarget
-import gomeng.dev.stashplayer.core.ui.designsystem.StashVisibilityFilterChip
+import androidx.compose.ui.unit.sp
 import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
+import gomeng.dev.stashplayer.core.discovery.StashDiscoveryTagOptionsState
+import gomeng.dev.stashplayer.core.local.LocalSavedVideoFilter
+import gomeng.dev.stashplayer.core.model.StashVideoFilterState
+import gomeng.dev.stashplayer.core.model.unifiedFilterPanelButtonLabel
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import gomeng.dev.stashplayer.design.ModalBottomSheet
+import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val sections = listOf(
+    null to R.string.auto_kr_0126,
+    StashDiscoveryFilterSection.Tags to R.string.auto_kr_0066,
+    StashDiscoveryFilterSection.DateRange to R.string.renewal_library_release_date,
+    StashDiscoveryFilterSection.DurationRange to R.string.renewal_library_duration,
+    StashDiscoveryFilterSection.OCounter to R.string.renewal_library_o_count,
+    StashDiscoveryFilterSection.PlaybackState to R.string.renewal_library_playback_state,
+    StashDiscoveryFilterSection.RatingRange to R.string.auto_kr_0234,
+    StashDiscoveryFilterSection.MediaFormat to R.string.renewal_library_format,
+    StashDiscoveryFilterSection.LocalFavorite to R.string.renewal_library_local,
+)
 
 @Composable
 fun StashUnifiedFilterButton(
@@ -53,231 +68,195 @@ fun StashUnifiedFilterButton(
     savedFilterCount: Int,
     onClick: () -> Unit,
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
+    LibraryChip(videoFilter.unifiedFilterPanelButtonLabel(savedFilterCount), onClick, enabled = enabled)
+}
+
+@Composable
+internal fun VideoFilterHint(label: String) {
+    Text(label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 14.sp, lineHeight = 21.sp)
+}
+
+@Composable
+internal fun VideoFilterChip(label: String, onClick: () -> Unit, active: Boolean) {
+    LibraryChip(label, onClick, active = active, containerColor = MiuixTheme.colorScheme.surfaceContainerHigh)
+}
+
+@Composable
+internal fun VideoFilterLink(label: String, onClick: () -> Unit, description: String = label) {
+    Text(
+        label, Modifier.clip(RoundedCornerShape(12.dp)).semantics { contentDescription = description }
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
+        color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+    )
+}
+
+@Composable
+internal fun VideoFilterCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MiuixTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun FilterSectionTabs(active: StashDiscoveryFilterSection?, onSelect: (StashDiscoveryFilterSection?) -> Unit) {
+    val state = rememberLazyListState()
+    LaunchedEffect(active) {
+        val index = sections.indexOfFirst { it.first == active }
+        if (index > 0) state.scrollToItem(index - 1) else state.scrollToItem(0)
+    }
+    LazyRow(
+        state = state,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BadgedBox(
-            badge = {
-                if (videoFilter.activeFilterCount > 0) {
-                    Badge { Text(videoFilter.activeFilterCount.toString()) }
-                }
-            },
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Tune,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
+        itemsIndexed(sections) { _, (section, name) ->
+            LibraryChip(stashString(name), { onSelect(section) }, active = active == section)
         }
-        Spacer(modifier = Modifier.size(8.dp))
-        Text(videoFilter.unifiedFilterPanelButtonLabel(savedFilterCount))
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun StashUnifiedVideoFilterSheet(
+internal fun StashUnifiedVideoFilterSheet(
     videoFilter: StashVideoFilterState,
+    initialSection: StashDiscoveryFilterSection?,
+    initiallySaved: Boolean,
+    savedFilters: List<LocalSavedVideoFilter>,
     recentFilters: List<StashVideoFilterState>,
-    savedFilterCount: Int,
-    onApplyRecentFilter: (StashVideoFilterState) -> Unit,
-    onApplyVideoFilter: (StashVideoFilterState) -> Unit,
-    onOpenTagFilter: () -> Unit,
-    onOpenDateDurationPlaybackFilter: () -> Unit,
-    onOpenRatingMediaFormatFilter: () -> Unit,
-    onOpenLocalLibraryFilter: () -> Unit,
-    onToggleRandomShuffle: () -> Unit,
+    tagOptions: StashDiscoveryTagOptionsState,
+    tagSource: Int?,
+    onTagQueryChange: (String) -> Unit,
+    onLoadTags: () -> Unit,
+    onApplyRecent: (StashVideoFilterState) -> Unit,
+    onApplySaved: (LocalSavedVideoFilter) -> Unit,
+    onApplyDraft: (StashVideoFilterState) -> Unit,
+    onSave: (String, StashVideoFilterState) -> Unit,
+    onQuickSave: (String, StashVideoFilterState) -> Unit,
+    onDelete: (LocalSavedVideoFilter) -> Unit,
+    onDetach: (StashVideoFilterState) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sections = videoFilter.unifiedFilterPanelSections(savedFilterCount)
-    val visibleRecentFilters = recentFiltersForQuickAccess(recentFilters)
-
-    fun openSection(target: StashVideoFilterEditTarget) {
-        onDismiss()
-        when (target) {
-            StashVideoFilterEditTarget.Tags -> onOpenTagFilter()
-            StashVideoFilterEditTarget.DateDurationPlayback -> onOpenDateDurationPlaybackFilter()
-            StashVideoFilterEditTarget.RatingMedia -> onOpenRatingMediaFormatFilter()
-            StashVideoFilterEditTarget.LocalLibrary -> onOpenLocalLibraryFilter()
-            StashVideoFilterEditTarget.RandomShuffle -> onToggleRandomShuffle()
+    var section by rememberSaveable { mutableStateOf(initialSection) }
+    var saved by rememberSaveable { mutableStateOf(initiallySaved) }
+    var draft by rememberSaveable(stateSaver = VideoFilterDraft.Saver) { mutableStateOf(VideoFilterDraft(videoFilter)) }
+    val applied = draft.value()
+    val count = applied.copy(savedFilter = null, randomShuffle = false).activeFilterCount
+    var name by rememberSaveable(applied.savedFilter?.id) { mutableStateOf(applied.savedFilter?.name.orEmpty()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val local = !saved && section == StashDiscoveryFilterSection.LocalFavorite
+    val showTags = !saved && (section == null || section == StashDiscoveryFilterSection.Tags)
+    val list = rememberLazyListState()
+    LaunchedEffect(showTags, tagOptions.query, tagSource) {
+        if (showTags && tagSource != null) {
+            delay(250)
+            onLoadTags()
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 720.dp),
-        ) {
-            LazyColumn(
-                modifier = Modifier.weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-            ) {
-                item(key = "header") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-                                Text(stashString(R.string.auto_kr_0375), style = MaterialTheme.typography.titleLarge)
-                                Text(
-                                    text = if (videoFilter.isEmpty) {
-                                        savedFilterCount.takeIf { it > 0 }?.let { stashString(R.string.auto_kr_0376, it) } ?: stashString(R.string.auto_kr_0354)
-                                    } else {
-                                        stashString(R.string.auto_kr_0377, videoFilter.activeFilterCount)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            TextButton(
-                                onClick = { onApplyVideoFilter(StashVideoFilterState()) },
-                                enabled = !videoFilter.isEmpty,
-                            ) {
-                                Text(stashString(R.string.auto_kr_0378))
-                            }
-                        }
-
-                        val activeChips = videoFilter.activeFilterChips()
-                        if (activeChips.isNotEmpty()) {
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                activeChips.forEach { chip ->
-                                    StashVisibilityFilterChip(
-                                        selected = true,
-                                        onClick = { openSection(chip.category.editTarget()) },
-                                        label = {
-                                            Text(
-                                                text = chip.label,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (visibleRecentFilters.isNotEmpty()) {
-                    item(key = "recent_filters") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stashString(R.string.auto_kr_0351), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = stashString(R.string.auto_kr_0379),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                visibleRecentFilters.forEach { filter ->
-                                    StashVisibilityFilterChip(
-                                        selected = false,
-                                        onClick = {
-                                            onApplyRecentFilter(filter)
-                                            onDismiss()
-                                        },
-                                        label = {
-                                            Text(
-                                                text = filter.recentFilterSummaryLabel(),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-                            HorizontalDivider()
-                        }
-                    }
-                }
-
-                items(sections, key = { it.title }) { section ->
-                    val resetAction = if (videoFilter.hasResettableUnifiedFilterPanelSection(section.editTarget)) {
-                        { onApplyVideoFilter(videoFilter.resetUnifiedFilterPanelSection(section.editTarget)) }
-                    } else {
-                        null
-                    }
-                    UnifiedFilterHubSectionCard(
-                        section = section,
-                        onOpen = { openSection(section.editTarget) },
-                        onReset = resetAction,
-                    )
-                }
-            }
-
-            HorizontalDivider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismiss) { Text(stashString(R.string.auto_kr_0192)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun UnifiedFilterHubSectionCard(
-    section: StashUnifiedFilterPanelSection,
-    onOpen: () -> Unit,
-    onReset: (() -> Unit)?,
-) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+    val colors = MiuixTheme.colorScheme
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.background) {
+        val short = currentWindowSizeDp().height < 500.dp && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        Column(Modifier.fillMaxWidth().heightIn(max = 850.dp)) {
+            if (!short) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(section.title, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = if (section.isActive) section.summary else stashString(R.string.auto_kr_0380, section.summary),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        stashString(if (saved) R.string.renewal_library_save_filters else R.string.renewal_library_video_filters),
+                        Modifier.weight(1f).padding(start = 6.dp), color = colors.onSurface,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                    LibraryIconButton(Icons.Outlined.Close, stashString(R.string.renewal_library_close), onDismiss)
                 }
-                if (section.isActive) {
-                    Badge { Text("ON") }
+                if (!saved) FilterSectionTabs(section) { target ->
+                    section = target
+                    list.requestScrollToItem(0)
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+
+            LazyColumn(
+                Modifier.weight(1f, fill = false).fillMaxWidth(), state = list,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (onReset != null) {
-                    TextButton(onClick = onReset) { Text(stashString(R.string.auto_kr_0374)) }
+                if (!saved) {
+                    if (section == null) recentFilterRow(recentFilters, onApplyRecent)
+                    sections.forEach { (group, title) ->
+                        if (group == null || (section != null && section != group)) return@forEach
+                        item(group.name) {
+                            VideoFilterCard {
+                                val heading = stashString(title)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(heading, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = colors.onSurface)
+                                    VideoFilterLink(
+                                        stashString(R.string.renewal_library_reset), { draft.reset(group) },
+                                        stashString(R.string.renewal_library_reset_group, heading),
+                                    )
+                                }
+                                when (group) {
+                                    StashDiscoveryFilterSection.Tags -> TagFields(draft, tagOptions, onTagQueryChange, onLoadTags, tagSource != null)
+                                    StashDiscoveryFilterSection.DateRange -> DateFields(draft)
+                                    StashDiscoveryFilterSection.DurationRange -> DurationFields(draft)
+                                    StashDiscoveryFilterSection.OCounter -> CounterFields(draft)
+                                    StashDiscoveryFilterSection.PlaybackState -> PlaybackFields(draft)
+                                    StashDiscoveryFilterSection.RatingRange -> RatingFields(draft)
+                                    StashDiscoveryFilterSection.MediaFormat -> MediaFormatFields(draft)
+                                    StashDiscoveryFilterSection.LocalFavorite -> LocalLibraryFields(draft)
+                                    else -> Unit
+                                }
+                            }
+                        }
+                    }
                 }
-                Button(onClick = onOpen) {
-                    Text(if (section.editTarget == StashVideoFilterEditTarget.RandomShuffle) stashString(R.string.auto_kr_0381) else stashString(R.string.auto_kr_0382))
+                if (local || saved) {
+                    savedFilterPanel(
+                        savedFilters, recentFilters, applied, local,
+                        name, { name = it }, query, { query = it },
+                        onApplyRecent, onApplySaved, onSave, onQuickSave,
+                        onDelete = { entry ->
+                            if (entry.id == applied.savedFilter?.id) draft.reset(StashDiscoveryFilterSection.SavedFilter)
+                            onDelete(entry)
+                        },
+                        onDetach = {
+                            draft.reset(StashDiscoveryFilterSection.SavedFilter)
+                            onDetach(draft.value())
+                        },
+                    )
+                } else {
+                    item("manage") {
+                        LibraryAction(
+                            label = stashString(R.string.renewal_library_filter_manage),
+                            icon = Icons.Outlined.BookmarkBorder,
+                            modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(colors.surface),
+                            onClick = {
+                                saved = true
+                                list.requestScrollToItem(0)
+                            },
+                        ) {
+                            if (savedFilters.isNotEmpty()) VideoFilterHint(savedFilters.size.toString())
+                        }
+                    }
                 }
+            }
+            if (!saved) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                LibraryPill(
+                    stashString(R.string.auto_kr_0378),
+                    onClick = {
+                        draft = VideoFilterDraft(StashVideoFilterState())
+                        name = ""
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                LibraryPill(
+                    if (count == 0) stashString(R.string.auto_kr_0316) else stashString(R.string.renewal_library_filter_apply, count),
+                    { onApplyDraft(applied) }, Modifier.weight(1f), primary = true,
+                )
             }
         }
     }

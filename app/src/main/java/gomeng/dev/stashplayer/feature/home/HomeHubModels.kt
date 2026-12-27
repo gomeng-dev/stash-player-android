@@ -1,11 +1,11 @@
 package gomeng.dev.stashplayer.feature.home
 
+import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.model.ShortsExplicitFeedback
 import gomeng.dev.stashplayer.core.model.ShortsInteractionRecord
 import gomeng.dev.stashplayer.core.model.SimilarSceneRecommendation
 import gomeng.dev.stashplayer.core.network.redactStashCredentialText
-import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import java.util.Locale
 
@@ -21,6 +21,7 @@ enum class HomeHubAction {
     OpenSettings,
     RetryServerSections,
     OpenQueue,
+    OpenWatchLater,
     OpenFavorites,
     OpenExplore,
     OpenShorts,
@@ -100,9 +101,19 @@ fun selectHomeHeroScene(
         favoriteScenes to false,
     )
     val (scenes, resumesPlaybackQueue) = orderedBuckets.firstOrNull { it.first.isNotEmpty() } ?: return null
+    val first = scenes.first()
+    // A playback history row owns the current position and duration. Room does not retain all
+    // card metadata, so reuse a matching card that already arrived on a server shelf.
+    val card = serverScenes.firstOrNull { it.id == first.id }
+    val display = if (card == null || card === first) first else first.copy(
+        studio = card.studio.ifBlank { first.studio },
+        thumbnailUrl = card.thumbnailUrl ?: first.thumbnailUrl,
+        metadataBadges = card.metadataBadges.ifEmpty { first.metadataBadges },
+        tagChips = card.tagChips.ifEmpty { first.tagChips },
+    )
     return HomeHeroSelection(
-        scene = scenes.first(),
-        playbackScenes = scenes,
+        scene = display,
+        playbackScenes = scenes.distinctBy { it.id },
         resumesPlaybackQueue = resumesPlaybackQueue,
     )
 }
@@ -157,7 +168,7 @@ fun buildHomeQuickActions(
     HomeQuickActionModel(
         key = HomeQuickActionKey.OpenWatchLater,
         label = stashString(R.string.auto_kr_0016),
-        action = HomeHubAction.OpenQueue,
+        action = HomeHubAction.OpenWatchLater,
         enabled = true,
     ),
     HomeQuickActionModel(
@@ -308,6 +319,7 @@ fun buildHomeHubState(
         if (hasProfile && hasServerError) add(HomeHubAction.RetryServerSections)
         if (hasProfile) {
             add(HomeHubAction.OpenQueue)
+            add(HomeHubAction.OpenWatchLater)
             add(HomeHubAction.OpenFavorites)
             add(HomeHubAction.OpenExplore)
             add(HomeHubAction.OpenShorts)

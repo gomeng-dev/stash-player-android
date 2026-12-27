@@ -21,12 +21,12 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.Badge
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +52,7 @@ import gomeng.dev.stashplayer.core.ui.designsystem.buildStashTagChipOverflowStat
 import gomeng.dev.stashplayer.core.ui.designsystem.stashSurfaceTreatment
 import gomeng.dev.stashplayer.core.ui.designsystem.toStashSurfaceThemeColor
 import gomeng.dev.stashplayer.core.ui.designsystem.stashThumbnailClip
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
@@ -98,7 +98,7 @@ fun SceneCard(
                     .fillMaxWidth()
                     .height(thumbnailHeight)
                     .stashThumbnailClip()
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MiuixTheme.colorScheme.surfaceVariant),
             ) {
                 if (thumbnailModel != null) {
                     AsyncImage(
@@ -197,12 +197,12 @@ fun SceneCard(
                 }
                 if (showProgress && scene.progress > 0f) {
                     LinearProgressIndicator(
-                        progress = { scene.progress },
+                        progress = scene.progress,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
                             .height(4.dp),
-                        trackColor = Color.Transparent,
+                        colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(backgroundColor = Color.Transparent),
                     )
                 }
                 val playerChrome = stashSurfaceTreatment(StashSurfaceRole.PlayerFullscreenChrome)
@@ -231,7 +231,7 @@ fun SceneCard(
             ) {
                 Text(
                     text = scene.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.title3,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -243,7 +243,7 @@ fun SceneCard(
                 ) {
                     Text(
                         text = scene.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.body2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

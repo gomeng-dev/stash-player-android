@@ -1,7 +1,7 @@
 package gomeng.dev.stashplayer.core.network
 
 import okio.ByteString.Companion.encodeUtf8
-import java.net.URI
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URLEncoder
 
 private const val DEFAULT_SCHEME = "http://"
@@ -29,6 +29,8 @@ data class StashServerProfile(
     val username: String = "",
     val password: String = "",
     val allowInsecureLocalApiKey: Boolean = false,
+    // Runtime only. Requests and origin checks use baseUrl, storage belongs to the saved server.
+    @Transient private val primaryWhenOnFallback: String? = null,
 ) {
     fun isConfigured(): Boolean = baseUrl.isNotBlank()
 
@@ -38,19 +40,29 @@ data class StashServerProfile(
 
     fun normalizedFallbackBaseUrl(): String = normalizeStashServerBaseUrl(fallbackBaseUrl)
 
+    internal fun primaryProfile(): StashServerProfile {
+        val primary = primaryWhenOnFallback ?: return this
+        return copy(
+            baseUrl = if (normalizedBaseUrl() == normalizedFallbackBaseUrl()) primary else baseUrl,
+            primaryWhenOnFallback = null,
+        )
+    }
+
+    internal fun fallbackProfile(): StashServerProfile =
+        copy(baseUrl = normalizedFallbackBaseUrl(), primaryWhenOnFallback = primaryProfile().baseUrl)
+
     fun absoluteUrl(url: String): String {
         val value = url.trim()
-        if (value.startsWith("http://") || value.startsWith("https://")) return value
+        if (value.startsWith("http://", true) || value.startsWith("https://", true)) return value
         val base = normalizedBaseUrl()
+        if (value.startsWith("//")) return base.substringBefore(':') + ":" + value
         return if (value.startsWith("/")) base + value else "$base/$value"
     }
 
     fun isSameOrigin(url: String): Boolean {
-        val target = parseHttpUri(absoluteUrl(url)) ?: return false
-        val base = parseHttpUri(normalizedBaseUrl()) ?: return false
-        return target.scheme.equals(base.scheme, ignoreCase = true) &&
-            target.host.equals(base.host, ignoreCase = true) &&
-            target.effectivePort() == base.effectivePort()
+        val target = absoluteUrl(url).toHttpUrlOrNull() ?: return false
+        val base = normalizedBaseUrl().toHttpUrlOrNull() ?: return false
+        return target.hasSameOriginAs(base)
     }
 
     fun authHeadersFor(url: String): Map<String, String> {
@@ -67,7 +79,8 @@ data class StashServerProfile(
 
     fun authenticatedUrl(url: String): String {
         val absolute = absoluteUrl(url)
-        if (authMode != StashServerAuthMode.ApiKey || apiKey.isBlank() || !isSameOrigin(absolute) || absolute.contains("apikey=")) return absolute
+        if (authMode != StashServerAuthMode.ApiKey || apiKey.isBlank() || !isSameOrigin(absolute)) return absolute
+        if (absolute.toHttpUrlOrNull()?.queryParameterNames?.any { it.equals("apikey", true) } == true) return absolute
         val encoded = URLEncoder.encode(apiKey, Charsets.UTF_8.name())
         val fragmentStart = absolute.indexOf('#')
         val main = if (fragmentStart >= 0) absolute.substring(0, fragmentStart) else absolute
@@ -79,7 +92,7 @@ data class StashServerProfile(
     override fun toString(): String =
         "StashServerProfile(" +
             "name=$name, " +
-            "baseUrl=$baseUrl, " +
+            "baseUrl=${redactStashCredentialText(baseUrl)}, " +
             "apiKey=${apiKey.redactedCredentialLabel()}, " +
             "authMode=$authMode, " +
             "sessionCookie=${sessionCookie.redactedCredentialLabel()}, " +
@@ -87,18 +100,6 @@ data class StashServerProfile(
             "password=${password.redactedCredentialLabel()}, " +
             "allowInsecureLocalApiKey=$allowInsecureLocalApiKey" +
             ")"
-
-    private fun parseHttpUri(value: String): URI? = runCatching { URI(value) }
-        .getOrNull()
-        ?.takeIf { uri ->
-            uri.host != null && (uri.scheme.equals("http", ignoreCase = true) || uri.scheme.equals("https", ignoreCase = true))
-        }
-
-    private fun URI.effectivePort(): Int = when {
-        port >= 0 -> port
-        scheme.equals("https", ignoreCase = true) -> 443
-        else -> 80
-    }
 
     private fun String.redactedCredentialLabel(): String = if (isBlank()) "" else "[REDACTED]"
 }
@@ -110,7 +111,7 @@ internal fun StashServerProfile.localStorageScope(): String {
         StashServerAuthMode.ApiKey -> apiKey
         StashServerAuthMode.SessionCookie -> username.ifBlank { sessionCookie }
     }
-    return listOf(normalizedBaseUrl(), authMode.persistedValue, identity)
+    return listOf(primaryProfile().normalizedBaseUrl(), authMode.persistedValue, identity)
         .joinToString { "${it.length}:$it" }.encodeUtf8().sha256().hex()
 }
 
@@ -120,15 +121,17 @@ suspend fun resolveReachableStashServerProfile(
     profile: StashServerProfile,
     canConnect: suspend (StashServerProfile) -> Boolean,
 ): StashServerProfile {
-    val fallbackBaseUrl = profile.normalizedFallbackBaseUrl()
-    if (fallbackBaseUrl.isBlank() || canConnect(profile)) return profile
-    return profile.copy(baseUrl = fallbackBaseUrl)
+    val primary = profile.primaryProfile()
+    if (primary.normalizedFallbackBaseUrl().isBlank() || canConnect(primary)) return primary
+    return primary.fallbackProfile()
 }
 
 private fun normalizeStashServerBaseUrl(value: String): String {
     val trimmed = value.trim().trimEnd('/')
     if (trimmed.isBlank()) return ""
-    return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed else DEFAULT_SCHEME + trimmed
+    // Keep explicit non-HTTP schemes intact so validation can reject them.
+    if (!trimmed.contains("://")) return DEFAULT_SCHEME + trimmed
+    return trimmed.substringBefore("://").lowercase() + "://" + trimmed.substringAfter("://")
 }
 
 fun stashServerAuthModeFromPersistedValue(value: String?): StashServerAuthMode =

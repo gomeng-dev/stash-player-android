@@ -1,0 +1,32 @@
+<resources>
+    <plurals name="library_column_count">
+        <item quantity="one">%1$d col</item>
+        <item quantity="other">%1$d cols</item>
+    </plurals>
+    <string name="library_fast_scroll_position">%2$d / %3$d · %1$s</string>
+    <string name="library_fast_scroll">Scroll quickly</string>
+    <plurals name="library_select_loaded">
+        <item quantity="one">Select %1$d loaded video</item>
+        <item quantity="other">Select all %1$d loaded videos</item>
+    </plurals>
+    <string name="library_title">Title</string>
+    <string name="library_tag">Tag</string>
+    <string name="library_hide_completed">Hide watched</string>
+    <string name="library_next">Play next</string>
+    <string name="library_more">More for %1$s</string>
+    <string name="library_select">Select</string>
+    <plurals name="library_loaded_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+    <string name="library_queue">Queue</string>
+    <string name="library_saved">Playlists</string>
+    <string name="library_favorites">Favorites</string>
+    <string name="library_later">Watch later</string>
+    <string name="library_history">History</string>
+    <string name="library_see_all">View all</string>
+    <string name="library_section">Library</string>
+    <string name="library_page_count">%1$d / %2$d</string>
+    <string name="library_results">Results</string>
+    <string name="library_all_videos">All videos</string>
+</resources>

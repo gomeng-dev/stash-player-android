@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="renewal_scan_online">%1$s · Connected</string>
+    <string name="renewal_scan_folder_album">Create galleries from folders</string>
+    <string name="renewal_scan_metadata">Galleries and metadata</string>
+    <string name="renewal_scan_preview_dependency">Turn on video previews first.</string>
+    <string name="renewal_scan_task">Metadata scan #%1$s</string>
+    <string name="renewal_scan_job_id">%1$s · #%2$s</string>
+    <string name="renewal_scan_all_libraries">All libraries</string>
+    <string name="renewal_scan_submitted_options">Applied options</string>
+    <string name="renewal_scan_no_options">No options enabled</string>
+    <string name="renewal_scan_select_count">Selected paths (%1$d)</string>
+    <string name="renewal_scan_submit_count">Scan (%1$d)</string>
+    <string name="renewal_scan_empty_folder">No subfolders</string>
+    <string name="renewal_scan_path_action">%1$s · %2$s</string>
+    <string name="renewal_scan_invalid_path">Check the selected folder path.</string>
+    <string name="renewal_scan_added">Selected</string>
+    <string name="renewal_scan_check_queue">Checking the job queue…</string>
+    <string name="renewal_scan_queue_blocked">You can scan when the current job finishes.</string>
+    <string name="renewal_scan_restored">Could not save. Previous settings restored.</string>
+    <string name="renewal_scan_parent_roots">Back to library roots</string>
+    <string name="renewal_scan_confirm_submitting">Submitting scan…</string>
+    <string name="renewal_scan_expand">Expand</string>
+    <string name="renewal_scan_collapse">Collapse</string>
+</resources>

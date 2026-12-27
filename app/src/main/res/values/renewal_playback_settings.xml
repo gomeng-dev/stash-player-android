@@ -1,0 +1,16 @@
+<resources>
+    <string name="settings_shorts_background_playback_title">@string/settings_background_playback_title</string>
+    <string name="phone_playback_controls">조작과 멀티태스킹</string>
+    <string name="phone_playback_reverse">좌우 제스처 반전</string>
+    <string name="phone_playback_stream">스트림 상세 정보 표시</string>
+    <string name="phone_playback_shorts_limit">%1$d초 미만</string>
+    <string name="phone_playback_shorts_history">추천</string>
+    <string name="phone_playback_reset_failed">학습 기록을 초기화하지 못했어요.</string>
+    <string name="phone_playback_sample">노을이 강물에 비칩니다.</string>
+    <string name="phone_playback_sample_ko" translatable="false">노을이 강물에 비칩니다.</string>
+    <string name="phone_playback_sample_en" translatable="false">Sunset glows on the river.</string>
+    <string name="phone_playback_sample_ja" translatable="false">夕焼けが川面に映っています。</string>
+    <string name="phone_playback_sample_zh" translatable="false">晚霞倒映在河面上。</string>
+    <string name="phone_playback_sample_ru" translatable="false">В реке отражается закат.</string>
+    <string name="phone_playback_sample_es" translatable="false">El río refleja el atardecer.</string>
+</resources>

@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.SkipPrevious
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +22,8 @@ import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportAction
 import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportButtonVisualStyle
 import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportUiState
 import gomeng.dev.stashplayer.core.player.buildPlayerOverlayTransportButtonVisualStyles
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 
 @Composable
 fun PlayerOverlayTransportControls(
@@ -55,7 +55,7 @@ fun PlayerOverlayTransportControls(
         ) {
             val style = visualStyles.styleFor(PlayerOverlayTransportAction.Previous)
             Icon(
-                Icons.Outlined.SkipPrevious,
+                Icons.Filled.SkipPrevious,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = style.contentAlpha),
                 modifier = Modifier.size(style.iconSizeDp.dp),
@@ -69,7 +69,7 @@ fun PlayerOverlayTransportControls(
         ) {
             val style = visualStyles.styleFor(PlayerOverlayTransportAction.PlayPause)
             Icon(
-                imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 contentDescription = null,
                 tint = Color(0xFF05070D).copy(alpha = style.contentAlpha),
                 modifier = Modifier.size(style.iconSizeDp.dp),
@@ -83,7 +83,7 @@ fun PlayerOverlayTransportControls(
         ) {
             val style = visualStyles.styleFor(PlayerOverlayTransportAction.Next)
             Icon(
-                Icons.Outlined.SkipNext,
+                Icons.Filled.SkipNext,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = style.contentAlpha),
                 modifier = Modifier.size(style.iconSizeDp.dp),

@@ -60,8 +60,11 @@ fun resolvePlayerOpeningPositionMs(
 fun shouldPromptForPlayerResumePosition(
     startPositionMs: Long,
     durationSeconds: Double? = null,
+    minimized: Boolean = false,
+    pictureInPicture: Boolean = false,
 ): Boolean =
-    startPositionMs >= PLAYER_RESUME_PROMPT_MIN_POSITION_MS &&
+    !minimized && !pictureInPicture &&
+        startPositionMs >= PLAYER_RESUME_PROMPT_MIN_POSITION_MS &&
         resolvePlayerResumeStartPositionMs(startPositionMs, durationSeconds) > 0L
 
 fun buildResumePlaybackPromptState(
@@ -78,10 +81,15 @@ fun buildResumePlaybackPromptState(
 fun resolvePlayerPictureInPictureAspectRatio(
     width: Int?,
     height: Int?,
-): PlayerPictureInPictureAspectRatio = PlayerPictureInPictureAspectRatio(
-    width = (width?.takeIf { it > 0 } ?: 16).coerceIn(1, 239),
-    height = (height?.takeIf { it > 0 } ?: 9).coerceIn(1, 239),
-)
+): PlayerPictureInPictureAspectRatio {
+    if (width == null || height == null || width <= 0 || height <= 0) return PlayerPictureInPictureAspectRatio(16, 9)
+    // Android limits the ratio, not the two dimensions independently.
+    return when {
+        width * 100L > height * 239L -> PlayerPictureInPictureAspectRatio(239, 100)
+        height * 100L > width * 239L -> PlayerPictureInPictureAspectRatio(100, 239)
+        else -> PlayerPictureInPictureAspectRatio(width, height)
+    }
+}
 
 fun buildPlayerOverlayTitle(
     streamTitle: String,

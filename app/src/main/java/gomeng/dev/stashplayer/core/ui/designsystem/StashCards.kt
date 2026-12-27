@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
@@ -200,16 +200,16 @@ fun StashStatCard(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = model.label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceSecondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = model.value,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title1,
+                color = MiuixTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -217,8 +217,8 @@ fun StashStatCard(
             if (model.subtitle != null) {
                 Text(
                     text = model.subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -257,9 +257,9 @@ fun StashHeroMediaCard(
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.secondaryContainer,
-                            MaterialTheme.colorScheme.surface,
+                            MiuixTheme.colorScheme.primaryContainer,
+                            MiuixTheme.colorScheme.secondaryContainer,
+                            MiuixTheme.colorScheme.surface,
                         ),
                     ),
                 ),
@@ -292,7 +292,7 @@ fun StashHeroMediaCard(
                 }
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MiuixTheme.textStyles.title1,
                     color = Color.White,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 2,
@@ -300,7 +300,7 @@ fun StashHeroMediaCard(
                 )
                 Text(
                     text = subtitle.ifBlank { stashString(R.string.auto_kr_0383) },
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MiuixTheme.textStyles.body1,
                     color = Color.White.copy(alpha = 0.78f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -318,7 +318,7 @@ fun StashHeroMediaCard(
                     Text(
                         text = primaryActionLabel,
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MiuixTheme.textStyles.subtitle,
                         fontWeight = FontWeight.ExtraBold,
                     )
                 }
@@ -338,20 +338,20 @@ fun StashServerStatusCard(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stashString(R.string.auto_kr_0384, model.statusLabel),
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.title3,
                 color = statusTitleColor(model.tone),
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = model.detail,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurfaceSecondary,
             )
             if (model.errorMessage != null) {
                 Text(
                     text = stashString(R.string.auto_kr_0385, model.errorMessage),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.error,
                 )
             }
             Row(
@@ -379,7 +379,7 @@ fun StashServerStatusCard(
 
 @Composable
 private fun statusTitleColor(tone: StashServerStatusTone): Color = when (tone) {
-    StashServerStatusTone.SetupRequired -> MaterialTheme.colorScheme.primary
-    StashServerStatusTone.Error -> MaterialTheme.colorScheme.error
-    StashServerStatusTone.Connected -> MaterialTheme.colorScheme.onSurface
+    StashServerStatusTone.SetupRequired -> MiuixTheme.colorScheme.primary
+    StashServerStatusTone.Error -> MiuixTheme.colorScheme.error
+    StashServerStatusTone.Connected -> MiuixTheme.colorScheme.onSurface
 }

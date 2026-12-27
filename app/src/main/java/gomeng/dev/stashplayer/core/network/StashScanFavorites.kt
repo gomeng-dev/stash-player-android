@@ -14,7 +14,7 @@ internal fun isValidStashScanPath(path: String): Boolean {
 internal object StashScanFavorites {
     fun canSubmit(running: Boolean, pendingJob: String?, queueLoading: Boolean, queueError: String?, jobs: List<StashJob>): Boolean =
         !running && pendingJob == null && !queueLoading && queueError == null &&
-            jobs.none { it.status in listOf(StashJobStatus.Ready, StashJobStatus.Running, StashJobStatus.Stopping) }
+            jobs.none { it.status.active }
 
     fun key(profile: StashServerProfile): Preferences.Key<Set<String>> =
         stringSetPreferencesKey("scan_favorites_${profile.localStorageScope()}")

@@ -1,0 +1,26 @@
+<resources>
+    <string name="gallery_renewal_filmstrip">相片膠捲列</string>
+    <string name="gallery_renewal_next_page">載入並開啟下一張相片</string>
+    <string name="gallery_renewal_previous_page">載入並開啟上一張相片</string>
+    <string name="gallery_renewal_linked_album">開啟所屬相簿 %1$s</string>
+    <string name="gallery_renewal_select_album">選取相簿</string>
+    <string name="gallery_renewal_selected_albums">已選取 %1$d 個</string>
+    <string name="gallery_renewal_clear_conditions">清除條件</string>
+    <string name="gallery_renewal_remove_condition">移除 %1$s</string>
+    <string name="gallery_renewal_counter_saved">O %1$d · 已儲存</string>
+    <string name="gallery_renewal_interval_changed">投影片間隔 %1$d 秒</string>
+    <string name="gallery_renewal_zoom">%1$.1f×</string>
+    <string name="gallery_renewal_current_photo">目前相片</string>
+    <string name="gallery_renewal_album_layout">相簿版面</string>
+    <string name="gallery_renewal_album_details">相簿資訊</string>
+    <string name="gallery_renewal_files">檔案</string>
+    <string name="gallery_renewal_linked_video">連結的影片</string>
+    <string name="gallery_renewal_select_layout">返回清單</string>
+    <string name="gallery_renewal_more_albums">更多相簿操作</string>
+    <string name="gallery_renewal_current_sort">%1$s · %2$s</string>
+    <string name="gallery_renewal_saved">已儲存篩選條件</string>
+    <string name="gallery_renewal_deleted">已刪除篩選條件</string>
+    <string name="gallery_renewal_save_failed">無法儲存篩選條件</string>
+    <string name="gallery_renewal_done">完成</string>
+    <string name="gallery_renewal_page_size">每頁載入 %1$d 個項目</string>
+</resources>

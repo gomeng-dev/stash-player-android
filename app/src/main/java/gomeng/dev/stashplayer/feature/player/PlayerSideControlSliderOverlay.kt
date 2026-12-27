@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -71,9 +71,9 @@ internal fun PlayerSideControlSliderOverlay(
     ) {
         Surface(
             modifier = Modifier.graphicsLayer { alpha = overlayAlpha },
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 6.dp,
+            color = MiuixTheme.colorScheme.surface.copy(alpha = 0.86f),
+            contentColor = MiuixTheme.colorScheme.onSurface,
+            shadowElevation = 6.dp,
             shape = RoundedCornerShape(28.dp),
         ) {
             Column(
@@ -85,7 +85,7 @@ internal fun PlayerSideControlSliderOverlay(
             ) {
                 Text(
                     text = "${(state.fraction.coerceIn(0f, 1f) * 100f).roundToInt()}%",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MiuixTheme.textStyles.footnote1,
                 )
                 PlayerVerticalSideControlSlider(
                     fraction = state.fraction,
@@ -122,7 +122,7 @@ private fun PlayerVerticalSideControlSlider(
                 .width(7.dp)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(percent = 50))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)),
+                .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.22f)),
         )
         Box(
             modifier = Modifier
@@ -130,7 +130,7 @@ private fun PlayerVerticalSideControlSlider(
                 .width(7.dp)
                 .fillMaxHeight(boundedFraction)
                 .clip(RoundedCornerShape(percent = 50))
-                .background(MaterialTheme.colorScheme.primary),
+                .background(MiuixTheme.colorScheme.primary),
         )
         Box(
             modifier = Modifier
@@ -138,7 +138,7 @@ private fun PlayerVerticalSideControlSlider(
                 .offset(y = thumbOffsetY)
                 .size(thumbSize)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+                .background(MiuixTheme.colorScheme.primary),
         )
     }
 }

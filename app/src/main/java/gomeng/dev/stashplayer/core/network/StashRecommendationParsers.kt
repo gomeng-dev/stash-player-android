@@ -6,22 +6,16 @@ import gomeng.dev.stashplayer.core.model.SimilarSceneSummary
 import gomeng.dev.stashplayer.core.model.filterSimilarRecommendationsForCurrentScene
 import gomeng.dev.stashplayer.core.model.normalizeSimilarRecommendationReasons
 import com.squareup.moshi.Json
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.net.URI
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
-
-private val recommendationMoshi: Moshi = Moshi.Builder()
-    .add(KotlinJsonAdapterFactory())
-    .build()
 
 fun parseSimilarSceneRecommendationsResponse(
     json: String,
     currentSceneId: String,
     stashServerProfile: StashServerProfile? = null,
 ): List<SimilarSceneRecommendation> {
-    val envelope = recommendationMoshi.adapter(ApiSimilarRecommendationsEnvelope::class.java).fromJson(json)
+    val envelope = stashMoshi.adapter(ApiSimilarRecommendationsEnvelope::class.java).fromJson(json)
         ?: error("Empty similar recommendations response")
     return filterSimilarRecommendationsForCurrentScene(
         currentSceneId = currentSceneId,

@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "StashAndroidPlayer"
-include(":app")
+include(":app", ":design", ":domain")

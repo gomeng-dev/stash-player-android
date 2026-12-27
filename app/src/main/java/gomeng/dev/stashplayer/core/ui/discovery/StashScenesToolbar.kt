@@ -1,127 +1,138 @@
 package gomeng.dev.stashplayer.core.ui.discovery
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
-import gomeng.dev.stashplayer.core.local.RecentSearchTerm
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
 import gomeng.dev.stashplayer.core.model.StashGalleryDisplayMode
 import gomeng.dev.stashplayer.core.model.StashGallerySortOption
 import gomeng.dev.stashplayer.core.model.StashScenesViewMode
 import gomeng.dev.stashplayer.core.model.StashSortDirection
 import gomeng.dev.stashplayer.core.model.StashVideoFilterState
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarDropdownContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarFilterContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarImmediateActionContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarRandomActionContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarSavedFiltersContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarSelectionCountContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarSelectionCountLabel
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarSectionFilterContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarSurfaceDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarRandomActionLabel
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarSectionFilterLabel
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarSavedFiltersLabel
-import gomeng.dev.stashplayer.core.model.stashToolbarAllFiltersBadgeCount
-import gomeng.dev.stashplayer.core.model.stashToolbarDateDurationPlaybackBadgeCount
 import gomeng.dev.stashplayer.core.model.isRandomSort
 import gomeng.dev.stashplayer.core.model.label
 import gomeng.dev.stashplayer.core.model.stashGalleryDisplayModes
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarDropdownContentDescription
 import gomeng.dev.stashplayer.core.model.stashScenesToolbarDropdownLabel
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarFilterLabel
-import gomeng.dev.stashplayer.core.model.stashToolbarLocalLibraryBadgeCount
-import gomeng.dev.stashplayer.core.model.stashToolbarRatingMediaBadgeCount
-import gomeng.dev.stashplayer.core.model.stashToolbarTagFilterBadgeCount
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarImmediateActionContentDescription
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarRandomActionContentDescription
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarRandomActionLabel
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarSavedFiltersContentDescription
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarSelectionCountContentDescription
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarSelectionCountLabel
+import gomeng.dev.stashplayer.core.model.stashScenesToolbarSurfaceDescription
 import gomeng.dev.stashplayer.core.model.stashScenesToolbarViewModeContentDescription
-import gomeng.dev.stashplayer.core.model.stashScenesToolbarViewModeLabel
+import gomeng.dev.stashplayer.core.ui.components.LibraryAction
+import gomeng.dev.stashplayer.core.ui.components.LibraryActionSheet
+import gomeng.dev.stashplayer.core.ui.components.LibraryChip
+import gomeng.dev.stashplayer.core.ui.components.LibraryIconButton
+import gomeng.dev.stashplayer.core.ui.components.LibraryPill
+import gomeng.dev.stashplayer.core.ui.components.currentWindowSizeDp
 import gomeng.dev.stashplayer.core.ui.designsystem.StashActionPill
 import gomeng.dev.stashplayer.core.ui.designsystem.StashGlassSurface
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadii
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
-import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import gomeng.dev.stashplayer.design.StashMenu
+import gomeng.dev.stashplayer.design.StashMenuItem
+import gomeng.dev.stashplayer.design.StashSwitch
+import gomeng.dev.stashplayer.design.StashTextAction
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal fun librarySortLabel(id: String, fallback: String): String {
+    val label = when (id) {
+        "updated" -> R.string.renewal_library_sort_updated
+        "released" -> R.string.renewal_library_release_date
+        "added" -> R.string.renewal_library_sort_added
+        "plays" -> R.string.renewal_library_sort_plays
+        "duration" -> R.string.renewal_library_duration
+        "framerate" -> R.string.renewal_library_sort_framerate
+        "interactive" -> R.string.renewal_library_sort_interactive
+        "last_o_at" -> R.string.renewal_library_sort_last_o
+        "last_played_at" -> R.string.renewal_library_sort_last_played
+        "o_counter" -> R.string.renewal_library_o_count
+        "organized" -> R.string.renewal_library_sort_organized
+        "play_duration" -> R.string.renewal_library_sort_play_duration
+        "resume_time" -> R.string.renewal_library_sort_resume
+        "perceptual_similarity" -> R.string.renewal_library_sort_similarity
+        "random" -> R.string.renewal_library_sort_random
+        else -> return fallback
+    }
+    return stashString(label)
+}
 
 @Composable
-fun <T> StashScenesToolbar(
+internal fun <T> StashScenesToolbar(
     horizontalPadding: Dp,
     isConfigured: Boolean,
     sortValue: String,
     sortOptions: List<T>,
     sortOptionLabel: (T) -> String,
+    randomSort: Boolean,
     onSelectSort: (T) -> Unit,
     videoFilter: StashVideoFilterState,
     savedFilterCount: Int,
-    onOpenSavedFilters: () -> Unit,
-    onOpenFilter: () -> Unit,
+    filterPanel: VideoFilterPanelState,
     onToggleRandomShuffle: () -> Unit,
-    showFilterShortcuts: Boolean = true,
-    onOpenTagFilter: (() -> Unit)? = null,
-    onOpenDateDurationPlaybackFilter: (() -> Unit)? = null,
-    onOpenRatingMediaFormatFilter: (() -> Unit)? = null,
-    onOpenLocalLibraryFilter: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    searchValue: String? = null,
-    onSearchChange: ((String) -> Unit)? = null,
-    onClearSearch: (() -> Unit)? = null,
-    recentSearchTerms: List<RecentSearchTerm> = emptyList(),
-    onSubmitSearch: ((String) -> Unit)? = null,
-    onSearchFavoriteChange: (RecentSearchTerm) -> Unit = {},
+    showFilterShortcuts: Boolean = true,
     sortDirectionLabel: String? = null,
+    sortDirection: StashSortDirection? = null,
     onToggleSortDirection: (() -> Unit)? = null,
     pageSizeValue: String? = null,
     pageSizeOptions: List<Int> = emptyList(),
@@ -135,233 +146,177 @@ fun <T> StashScenesToolbar(
     onInvertSelection: (() -> Unit)? = null,
     onPlaySelection: (() -> Unit)? = null,
     onDeleteSelection: (() -> Unit)? = null,
+    hideCompleted: Boolean = false,
+    onToggleHideCompleted: (() -> Unit)? = null,
+    activeFilters: @Composable () -> Unit = {},
 ) {
-    val isSelectionMode = selectionCount > 0
-    StashGlassSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding)
-            .semantics { contentDescription = stashScenesToolbarSurfaceDescription(isSelectionMode) },
-        cornerRadius = StashRadii.Card,
-        contentPadding = PaddingValues(StashSpacing.ChipGap),
+    val colors = MiuixTheme.colorScheme
+    val selection = selectionCount > 0
+    val screen = currentWindowSizeDp().width
+    val narrow = screen < 370.dp
+    val buttonWidth = if (narrow) 33.dp else 40.dp
+    var menu by remember { mutableStateOf<SceneMenu?>(null) }
+    val sortLabel = stashString(R.string.renewal_library_sort)
+    val pageLabel = stashString(R.string.renewal_library_page)
+    val moreLabel = stashString(R.string.renewal_library_more)
+    val random = videoFilter.randomShuffle || randomSort
+    Column(
+        modifier.fillMaxWidth().semantics { contentDescription = stashScenesToolbarSurfaceDescription(selection) },
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-        ) {
-            if (!isSelectionMode && searchValue != null && onSearchChange != null) {
-                StashDiscoverySearchInput(
-                    value = searchValue,
-                    enabled = isConfigured,
-                    onValueChange = onSearchChange,
-                    onClear = onClearSearch,
-                    recentSearchTerms = recentSearchTerms,
-                    onSubmit = onSubmitSearch,
-                    onFavoriteChange = onSearchFavoriteChange,
+        if (selection) {
+            Box(Modifier.padding(horizontal = horizontalPadding)) {
+                SelectionToolbarContents(
+                    visibleCount, selectionCount, onClearSelection, onSelectAll, onInvertSelection,
+                    onPlaySelection, onDeleteSelection,
                 )
             }
+            return@Column
+        }
+        if (showFilterShortcuts) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = horizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp),
             ) {
-                if (isSelectionMode) {
-                    SelectionToolbarContents(
-                        selectionCount = selectionCount,
-                        onClearSelection = onClearSelection,
-                        onSelectAll = onSelectAll,
-                        onInvertSelection = onInvertSelection,
-                        onPlaySelection = onPlaySelection,
-                        onDeleteSelection = onDeleteSelection,
-                    )
-                } else {
-                    if (showFilterShortcuts) {
-                        VideoFilterShortcutButtons(
-                            isConfigured = isConfigured,
-                            videoFilter = videoFilter,
-                            savedFilterCount = savedFilterCount,
-                            onOpenSavedFilters = onOpenSavedFilters,
-                            onOpenTagFilter = onOpenTagFilter,
-                            onOpenDateDurationPlaybackFilter = onOpenDateDurationPlaybackFilter,
-                            onOpenRatingMediaFormatFilter = onOpenRatingMediaFormatFilter,
-                            onOpenLocalLibraryFilter = onOpenLocalLibraryFilter,
-                            onOpenUnifiedFilter = onOpenFilter,
-                        )
-                    }
-                    ToolbarDropdown(
-                        icon = Icons.AutoMirrored.Outlined.Sort,
-                        label = stashString(R.string.auto_kr_0071),
-                        value = sortValue,
-                        enabled = isConfigured,
-                        options = sortOptions,
-                        optionLabel = sortOptionLabel,
-                        onSelect = onSelectSort,
-                    )
-                    if (sortDirectionLabel != null && onToggleSortDirection != null) {
-                        ToolbarPillButton(
-                            icon = Icons.Outlined.SwapVert,
-                            label = stashScenesToolbarDropdownLabel(stashString(R.string.auto_kr_0072), sortDirectionLabel),
-                            contentDescription = stashScenesToolbarImmediateActionContentDescription(stashString(R.string.auto_kr_0401), sortDirectionLabel),
-                            enabled = isConfigured,
-                            onClick = onToggleSortDirection,
-                        )
-                    }
-                    ToolbarPillButton(
-                        icon = Icons.Outlined.Shuffle,
-                        label = stashScenesToolbarRandomActionLabel(videoFilter.randomShuffle),
-                        contentDescription = stashScenesToolbarRandomActionContentDescription(videoFilter.randomShuffle),
-                        enabled = isConfigured,
-                        selected = videoFilter.randomShuffle,
-                        onClick = onToggleRandomShuffle,
-                    )
-                    if (pageSizeValue != null && onSelectPageSize != null && pageSizeOptions.isNotEmpty()) {
-                        ToolbarDropdown(
-                            icon = Icons.AutoMirrored.Outlined.ViewList,
-                            label = stashString(R.string.auto_kr_0074),
-                            value = pageSizeValue,
-                            enabled = isConfigured,
-                            options = pageSizeOptions,
-                            optionLabel = { stashString(R.string.auto_kr_0398, it) },
-                            onSelect = onSelectPageSize,
-                        )
-                    }
-                    OperationsOverflowMenu(
-                        enabled = isConfigured,
-                        visibleCount = visibleCount,
-                        videoFilter = videoFilter,
-                        onPlayFirstOrSelected = onPlaySelection,
-                        onSelectAll = onSelectAll,
-                        onInvertSelection = onInvertSelection,
-                        onOpenSavedFilters = onOpenSavedFilters,
-                        onOpenFilter = onOpenFilter,
-                        onToggleRandomShuffle = onToggleRandomShuffle,
-                    )
-                    ToolbarPillButton(
-                        icon = if (viewMode == StashScenesViewMode.Grid) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
-                        label = viewMode.stashScenesToolbarViewModeLabel(),
-                        contentDescription = viewMode.stashScenesToolbarViewModeContentDescription(),
-                        enabled = isConfigured && onToggleViewMode != null,
-                        onClick = { onToggleViewMode?.invoke() },
-                    )
+                val count = videoFilter.copy(randomShuffle = false, savedFilter = null).activeFilterCount
+                LibraryChip(
+                    stashString(R.string.renewal_library_filters), { filterPanel.open() },
+                    icon = Icons.Outlined.Tune, count = count.takeIf { it > 0 },
+                    active = count > 0, enabled = isConfigured,
+                )
+                if (onToggleHideCompleted != null) LibraryChip(
+                    stashString(R.string.library_hide_completed), onToggleHideCompleted,
+                    icon = if (hideCompleted) Icons.Outlined.Check else Icons.Outlined.VisibilityOff,
+                    active = hideCompleted, enabled = isConfigured,
+                )
+                val savedDescription = stashScenesToolbarSavedFiltersContentDescription(savedFilterCount)
+                LibraryChip(
+                    stashString(R.string.renewal_library_save_filters), filterPanel::showSaved,
+                    modifier = Modifier.semantics { contentDescription = savedDescription },
+                    icon = Icons.Outlined.BookmarkBorder, enabled = isConfigured,
+                )
+                listOf(
+                    R.string.library_tag to StashDiscoveryFilterSection.Tags,
+                    R.string.renewal_library_date_duration to StashDiscoveryFilterSection.DateRange,
+                    R.string.renewal_library_playback_state to StashDiscoveryFilterSection.PlaybackState,
+                    R.string.renewal_library_rating_media to StashDiscoveryFilterSection.RatingRange,
+                    R.string.library_favorites to StashDiscoveryFilterSection.LocalFavorite,
+                ).forEach { (label, section) ->
+                    LibraryChip(stashString(label), { filterPanel.open(section) }, enabled = isConfigured, dropdown = true)
                 }
             }
         }
-    }
-}
-
-@Composable
-fun StashVideoFilterGroupRow(
-    horizontalPadding: Dp,
-    isConfigured: Boolean,
-    videoFilter: StashVideoFilterState,
-    savedFilterCount: Int,
-    onOpenSavedFilters: () -> Unit,
-    onOpenFilter: () -> Unit,
-    onOpenTagFilter: (() -> Unit)? = null,
-    onOpenDateDurationPlaybackFilter: (() -> Unit)? = null,
-    onOpenRatingMediaFormatFilter: (() -> Unit)? = null,
-    onOpenLocalLibraryFilter: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    StashGlassSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding),
-        cornerRadius = StashRadii.Card,
-        contentPadding = PaddingValues(StashSpacing.ChipGap),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-        ) {
-            VideoFilterShortcutButtons(
-                isConfigured = isConfigured,
-                videoFilter = videoFilter,
-                savedFilterCount = savedFilterCount,
-                onOpenSavedFilters = onOpenSavedFilters,
-                onOpenTagFilter = onOpenTagFilter,
-                onOpenDateDurationPlaybackFilter = onOpenDateDurationPlaybackFilter,
-                onOpenRatingMediaFormatFilter = onOpenRatingMediaFormatFilter,
-                onOpenLocalLibraryFilter = onOpenLocalLibraryFilter,
-                onOpenUnifiedFilter = onOpenFilter,
+        activeFilters()
+        Row(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding), verticalAlignment = Alignment.CenterVertically) {
+            // Reserve the three trailing actions first. Only wrap when the actual labels need it.
+            FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SceneMenuButton(
+                        sortLabel, sortValue, isConfigured, Modifier.weight(1f, fill = false),
+                    ) { menu = SceneMenu.Sort }
+                    if (sortDirectionLabel != null && onToggleSortDirection != null) {
+                        LibraryIconButton(
+                            if (sortDirection == StashSortDirection.Asc) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                            stashScenesToolbarImmediateActionContentDescription(stashString(R.string.auto_kr_0401), sortDirectionLabel),
+                            onToggleSortDirection, Modifier.width(buttonWidth), enabled = isConfigured, size = 18.dp,
+                        )
+                    }
+                }
+                if (pageSizeValue != null && onSelectPageSize != null && pageSizeOptions.isNotEmpty()) {
+                    SceneMenuButton(pageLabel, pageSizeValue, isConfigured, Modifier) { menu = SceneMenu.Page }
+                }
+            }
+            LibraryIconButton(
+                Icons.Outlined.Shuffle, stashScenesToolbarRandomActionContentDescription(random), onToggleRandomShuffle,
+                Modifier.width(buttonWidth).semantics { selected = random }, enabled = isConfigured,
+                tint = if (random) colors.primary else colors.onSurface,
+            )
+            LibraryIconButton(
+                if (viewMode == StashScenesViewMode.Grid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                viewMode.stashScenesToolbarViewModeContentDescription(), { onToggleViewMode?.invoke() },
+                Modifier.width(buttonWidth), enabled = isConfigured && onToggleViewMode != null,
+            )
+            LibraryIconButton(
+                Icons.Outlined.MoreHoriz, moreLabel, { menu = SceneMenu.Actions },
+                Modifier.width(buttonWidth), enabled = isConfigured,
             )
         }
     }
+    when (menu) {
+        SceneMenu.Sort -> LibraryActionSheet(sortLabel, { menu = null }) {
+            sortOptions.forEach { option ->
+                val label = sortOptionLabel(option)
+                LibraryAction(label, { menu = null; onSelectSort(option) }, checked = label == sortValue)
+            }
+        }
+        SceneMenu.Page -> LibraryActionSheet(pageLabel, { menu = null }) {
+            pageSizeOptions.forEach { size ->
+                val label = stashString(R.string.auto_kr_0398, size)
+                LibraryAction(label, { menu = null; onSelectPageSize?.invoke(size) }, checked = label == pageSizeValue)
+            }
+        }
+        SceneMenu.Actions -> LibraryActionSheet(moreLabel, { menu = null }) {
+            if (visibleCount > 0) {
+                LibraryAction(
+                    stashString(R.string.renewal_library_play_all), { menu = null; onPlaySelection?.invoke() },
+                    icon = Icons.Outlined.PlayArrow, enabled = onPlaySelection != null,
+                )
+                LibraryAction(
+                    pluralStringResource(R.plurals.library_select_loaded, visibleCount, visibleCount), { menu = null; onSelectAll?.invoke() },
+                    icon = Icons.Outlined.SelectAll, enabled = onSelectAll != null,
+                )
+                LibraryAction(
+                    stashString(R.string.auto_kr_0089), { menu = null; onInvertSelection?.invoke() },
+                    icon = Icons.Outlined.Check, enabled = onInvertSelection != null,
+                )
+            }
+            LibraryAction(
+                stashScenesToolbarRandomActionLabel(random), { menu = null; onToggleRandomShuffle() },
+                icon = Icons.Outlined.Shuffle,
+            )
+            if (onToggleHideCompleted != null) {
+                LibraryAction(
+                    stashString(R.string.library_hide_completed), { menu = null; onToggleHideCompleted() },
+                    icon = Icons.Outlined.VisibilityOff, checked = hideCompleted,
+                ) {
+                    StashSwitch(checked = hideCompleted, onCheckedChange = null)
+                }
+            }
+            LibraryAction(
+                stashString(R.string.renewal_library_filters), { menu = null; filterPanel.open() }, icon = Icons.Outlined.Tune,
+            )
+            LibraryAction(
+                stashString(R.string.renewal_library_save_filters), { menu = null; filterPanel.showSaved() },
+                icon = Icons.Outlined.BookmarkBorder,
+            )
+        }
+        null -> Unit
+    }
 }
+
+private enum class SceneMenu { Sort, Page, Actions }
 
 @Composable
-private fun VideoFilterShortcutButtons(
-    isConfigured: Boolean,
-    videoFilter: StashVideoFilterState,
-    savedFilterCount: Int,
-    onOpenSavedFilters: () -> Unit,
-    onOpenTagFilter: (() -> Unit)?,
-    onOpenDateDurationPlaybackFilter: (() -> Unit)?,
-    onOpenRatingMediaFormatFilter: (() -> Unit)?,
-    onOpenLocalLibraryFilter: (() -> Unit)?,
-    onOpenUnifiedFilter: () -> Unit,
+private fun SceneMenuButton(
+    label: String,
+    value: String,
+    enabled: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
 ) {
-    ToolbarPillButton(
-        icon = Icons.Outlined.Bookmarks,
-        label = stashScenesToolbarSavedFiltersLabel(savedFilterCount),
-        contentDescription = stashScenesToolbarSavedFiltersContentDescription(savedFilterCount),
-        enabled = isConfigured,
-        selected = savedFilterCount > 0,
-        onClick = onOpenSavedFilters,
-    )
-    if (onOpenTagFilter != null) {
-        ToolbarPillButton(
-            icon = Icons.Outlined.LocalOffer,
-            label = stashScenesToolbarSectionFilterLabel(stashString(R.string.auto_kr_0066), videoFilter.stashToolbarTagFilterBadgeCount()),
-            contentDescription = stashScenesToolbarSectionFilterContentDescription(stashString(R.string.auto_kr_0066), videoFilter.stashToolbarTagFilterBadgeCount()),
-            enabled = isConfigured,
-            selected = videoFilter.stashToolbarTagFilterBadgeCount() > 0,
-            onClick = onOpenTagFilter,
+    val colors = MiuixTheme.colorScheme
+    val description = stashScenesToolbarDropdownContentDescription(label, value)
+    Row(
+        modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            value, Modifier.weight(1f, fill = false), color = colors.onSurface, fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
         )
+        Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.onSurface)
     }
-    if (onOpenDateDurationPlaybackFilter != null) {
-        ToolbarPillButton(
-            icon = Icons.Outlined.Event,
-            label = stashScenesToolbarSectionFilterLabel(stashString(R.string.auto_kr_0067), videoFilter.stashToolbarDateDurationPlaybackBadgeCount()),
-            contentDescription = stashScenesToolbarSectionFilterContentDescription(stashString(R.string.auto_kr_0399), videoFilter.stashToolbarDateDurationPlaybackBadgeCount()),
-            enabled = isConfigured,
-            selected = videoFilter.stashToolbarDateDurationPlaybackBadgeCount() > 0,
-            onClick = onOpenDateDurationPlaybackFilter,
-        )
-    }
-    if (onOpenRatingMediaFormatFilter != null) {
-        ToolbarPillButton(
-            icon = Icons.Outlined.Star,
-            label = stashScenesToolbarSectionFilterLabel(stashString(R.string.auto_kr_0068), videoFilter.stashToolbarRatingMediaBadgeCount()),
-            contentDescription = stashScenesToolbarSectionFilterContentDescription(stashString(R.string.auto_kr_0068), videoFilter.stashToolbarRatingMediaBadgeCount()),
-            enabled = isConfigured,
-            selected = videoFilter.stashToolbarRatingMediaBadgeCount() > 0,
-            onClick = onOpenRatingMediaFormatFilter,
-        )
-    }
-    if (onOpenLocalLibraryFilter != null) {
-        ToolbarPillButton(
-            icon = Icons.Outlined.Favorite,
-            label = stashScenesToolbarSectionFilterLabel(stashString(R.string.auto_kr_0069), videoFilter.stashToolbarLocalLibraryBadgeCount()),
-            contentDescription = stashScenesToolbarSectionFilterContentDescription(stashString(R.string.auto_kr_0400), videoFilter.stashToolbarLocalLibraryBadgeCount()),
-            enabled = isConfigured,
-            selected = videoFilter.stashToolbarLocalLibraryBadgeCount() > 0,
-            onClick = onOpenLocalLibraryFilter,
-        )
-    }
-    ToolbarPillButton(
-        icon = Icons.Outlined.Tune,
-        label = stashScenesToolbarFilterLabel(videoFilter.activeFilterCount),
-        contentDescription = stashScenesToolbarFilterContentDescription(videoFilter.activeFilterCount),
-        enabled = isConfigured,
-        selected = videoFilter.stashToolbarAllFiltersBadgeCount() > 0,
-        onClick = onOpenUnifiedFilter,
-    )
 }
-
 @Composable
 fun StashGalleryToolbar(
     horizontalPadding: Dp,
@@ -372,7 +327,6 @@ fun StashGalleryToolbar(
     pageSize: Int,
     pageSizeOptions: List<Int>,
     displayMode: StashGalleryDisplayMode,
-    displayModeOptions: List<StashGalleryDisplayMode> = stashGalleryDisplayModes(),
     visibleCount: Int,
     onSelectSort: (StashGallerySortOption) -> Unit,
     onToggleSortDirection: () -> Unit,
@@ -380,6 +334,7 @@ fun StashGalleryToolbar(
     onSelectPageSize: (Int) -> Unit,
     onSelectDisplayMode: (StashGalleryDisplayMode) -> Unit,
     modifier: Modifier = Modifier,
+    displayModeOptions: List<StashGalleryDisplayMode> = stashGalleryDisplayModes(),
     selectionCount: Int = 0,
     onClearSelection: (() -> Unit)? = null,
     onSelectAll: (() -> Unit)? = null,
@@ -477,82 +432,6 @@ private fun StashSortDirection.galleryDirectionLabel(): String = when (this) {
     StashSortDirection.Asc -> stashString(R.string.auto_kr_0423)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun StashDiscoverySearchInput(
-    value: String,
-    enabled: Boolean,
-    onValueChange: (String) -> Unit,
-    onClear: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    recentSearchTerms: List<RecentSearchTerm> = emptyList(),
-    onSubmit: ((String) -> Unit)? = null,
-    onFavoriteChange: (RecentSearchTerm) -> Unit = {},
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    fun submit(query: String) {
-        expanded = false
-        onSubmit?.invoke(query)
-        focusManager.clearFocus()
-    }
-
-    ExposedDropdownMenuBox(
-        modifier = modifier,
-        expanded = expanded && enabled && recentSearchTerms.isNotEmpty(),
-        onExpandedChange = { expanded = it },
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {
-                expanded = false
-                onValueChange(it)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(min = 220.dp)
-                .then(if (onSubmit != null) Modifier.menuAnchor(MenuAnchorType.PrimaryEditable, enabled) else Modifier),
-            enabled = enabled,
-            singleLine = true,
-            label = { Text(stashString(R.string.auto_kr_0003)) },
-            placeholder = { Text(stashString(R.string.auto_kr_0402)) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            trailingIcon = {
-                if (value.isNotEmpty() && onClear != null) {
-                    IconButton(onClick = onClear) {
-                        Icon(Icons.Outlined.Clear, contentDescription = stashString(R.string.auto_kr_0403))
-                    }
-                }
-            },
-            keyboardOptions = if (onSubmit != null) KeyboardOptions(imeAction = ImeAction.Search) else KeyboardOptions.Default,
-            keyboardActions = if (onSubmit != null) KeyboardActions(onSearch = { submit(value) }) else KeyboardActions.Default,
-        )
-        ExposedDropdownMenu(
-            expanded = expanded && enabled && recentSearchTerms.isNotEmpty(),
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.heightIn(max = 320.dp),
-        ) {
-            recentSearchTerms.forEach { term ->
-                DropdownMenuItem(
-                    text = { Text(term.query, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    onClick = { submit(term.query) },
-                    trailingIcon = {
-                        IconButton(onClick = { onFavoriteChange(term) }) {
-                            Icon(
-                                if (term.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                contentDescription = stashString(
-                                    if (term.favorite) R.string.search_history_unfavorite else R.string.search_history_favorite,
-                                    term.query,
-                                ),
-                            )
-                        }
-                    },
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun ToolbarPillButton(
     icon: ImageVector,
@@ -608,23 +487,38 @@ private fun <T> ToolbarDropdown(
     options: List<T>,
     optionLabel: (T) -> String,
     onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        ToolbarPillButton(
-            icon = icon,
-            label = stashScenesToolbarDropdownLabel(label, value),
-            contentDescription = stashScenesToolbarDropdownContentDescription(label, value),
-            enabled = enabled,
-            onClick = { expanded = true },
-        )
-        DropdownMenu(
+    val description = stashScenesToolbarDropdownContentDescription(label, value)
+    Box(modifier) {
+        if (compact) {
+            StashTextAction(
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
+                enabled = enabled,
+                insideMargin = PaddingValues(horizontal = 2.dp),
+                onClick = { expanded = true },
+            ) {
+                Text(value, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp))
+            }
+        } else {
+            ToolbarPillButton(
+                icon = icon,
+                label = stashScenesToolbarDropdownLabel(label, value),
+                contentDescription = description,
+                enabled = enabled,
+                onClick = { expanded = true },
+            )
+        }
+        StashMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             modifier = Modifier.heightIn(max = 420.dp),
         ) {
             options.forEach { option ->
-                DropdownMenuItem(
+                StashMenuItem(
                     text = { Text(optionLabel(option)) },
                     onClick = {
                         expanded = false
@@ -650,15 +544,15 @@ private fun GalleryOperationsOverflowMenu(
         ToolbarPillButton(
             icon = Icons.Outlined.MoreVert,
             label = stashString(R.string.auto_kr_0075),
-            contentDescription = stashString(R.string.gallery_toolbar_operations_content_description, visibleCount),
+            contentDescription = pluralStringResource(R.plurals.gallery_toolbar_operations_content_description, visibleCount, visibleCount),
             enabled = enabled,
             onClick = { expanded = true },
         )
-        DropdownMenu(
+        StashMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.gallery_operations_open_first_action)) },
                 onClick = {
                     expanded = false
@@ -666,7 +560,7 @@ private fun GalleryOperationsOverflowMenu(
                 },
                 enabled = onOpenFirst != null && visibleCount > 0,
             )
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.gallery_operations_open_random_action)) },
                 onClick = {
                     expanded = false
@@ -674,7 +568,7 @@ private fun GalleryOperationsOverflowMenu(
                 },
                 enabled = onOpenRandom != null && visibleCount > 0,
             )
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.auto_kr_0079)) },
                 onClick = {
                     expanded = false
@@ -682,7 +576,7 @@ private fun GalleryOperationsOverflowMenu(
                 },
                 enabled = onSelectAll != null && visibleCount > 0,
             )
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.auto_kr_0089)) },
                 onClick = {
                     expanded = false
@@ -714,8 +608,8 @@ private fun GallerySelectionToolbarContents(
         modifier = Modifier.semantics {
             contentDescription = stashScenesToolbarSelectionCountContentDescription(selectionCount)
         },
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        style = MiuixTheme.textStyles.title4,
+        color = MiuixTheme.colorScheme.onPrimaryContainer,
     )
     CompactToolbarButton(
         icon = Icons.Outlined.SelectAll,
@@ -744,11 +638,11 @@ private fun GallerySelectionToolbarContents(
             enabled = true,
             onClick = { expanded = true },
         )
-        DropdownMenu(
+        StashMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.auto_kr_0077)) },
                 onClick = {
                     expanded = false
@@ -756,7 +650,7 @@ private fun GallerySelectionToolbarContents(
                 },
                 enabled = onClearSelection != null,
             )
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.auto_kr_0079)) },
                 onClick = {
                     expanded = false
@@ -764,7 +658,7 @@ private fun GallerySelectionToolbarContents(
                 },
                 enabled = onSelectAll != null,
             )
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.auto_kr_0089)) },
                 onClick = {
                     expanded = false
@@ -772,7 +666,7 @@ private fun GallerySelectionToolbarContents(
                 },
                 enabled = onInvertSelection != null,
             )
-            DropdownMenuItem(
+            StashMenuItem(
                 text = { Text(stashString(R.string.gallery_selection_random_action)) },
                 onClick = {
                     expanded = false
@@ -785,81 +679,8 @@ private fun GallerySelectionToolbarContents(
 }
 
 @Composable
-private fun OperationsOverflowMenu(
-    enabled: Boolean,
-    visibleCount: Int,
-    videoFilter: StashVideoFilterState,
-    onPlayFirstOrSelected: (() -> Unit)?,
-    onSelectAll: (() -> Unit)?,
-    onInvertSelection: (() -> Unit)?,
-    onOpenSavedFilters: () -> Unit,
-    onOpenFilter: () -> Unit,
-    onToggleRandomShuffle: () -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        ToolbarPillButton(
-            icon = Icons.Outlined.MoreVert,
-            label = stashString(R.string.auto_kr_0075),
-            contentDescription = stashString(R.string.auto_kr_0404),
-            enabled = enabled,
-            onClick = { expanded = true },
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0088)) },
-                onClick = {
-                    expanded = false
-                    onPlayFirstOrSelected?.invoke()
-                },
-                enabled = onPlayFirstOrSelected != null && visibleCount > 0,
-            )
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0079)) },
-                onClick = {
-                    expanded = false
-                    onSelectAll?.invoke()
-                },
-                enabled = onSelectAll != null && visibleCount > 0,
-            )
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0089)) },
-                onClick = {
-                    expanded = false
-                    onInvertSelection?.invoke()
-                },
-                enabled = onInvertSelection != null && visibleCount > 0,
-            )
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0090)) },
-                onClick = {
-                    expanded = false
-                    onOpenSavedFilters()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0091)) },
-                onClick = {
-                    expanded = false
-                    onOpenFilter()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stashScenesToolbarRandomActionLabel(videoFilter.randomShuffle)) },
-                onClick = {
-                    expanded = false
-                    onToggleRandomShuffle()
-                },
-            )
-        }
-    }
-}
-
-@Composable
 private fun SelectionToolbarContents(
+    visibleCount: Int,
     selectionCount: Int,
     onClearSelection: (() -> Unit)?,
     onSelectAll: (() -> Unit)?,
@@ -867,75 +688,45 @@ private fun SelectionToolbarContents(
     onPlaySelection: (() -> Unit)?,
     onDeleteSelection: (() -> Unit)?,
 ) {
-    CompactToolbarButton(
-        icon = Icons.Outlined.Clear,
-        label = stashString(R.string.auto_kr_0077),
-        enabled = onClearSelection != null,
-        onClick = { onClearSelection?.invoke() },
-    )
-    Text(
-        text = stashScenesToolbarSelectionCountLabel(selectionCount),
-        modifier = Modifier.semantics {
-            contentDescription = stashScenesToolbarSelectionCountContentDescription(selectionCount)
-        },
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
-    )
-    CompactToolbarButton(
-        icon = Icons.Outlined.SelectAll,
-        label = stashString(R.string.auto_kr_0079),
-        enabled = onSelectAll != null,
-        onClick = { onSelectAll?.invoke() },
-    )
-    CompactToolbarButton(
-        icon = Icons.Outlined.PlayArrow,
-        label = stashString(R.string.auto_kr_0039),
-        enabled = onPlaySelection != null,
-        onClick = { onPlaySelection?.invoke() },
-    )
-    CompactToolbarButton(
-        icon = Icons.Outlined.Delete,
-        label = stashString(R.string.auto_kr_0081),
-        enabled = onDeleteSelection != null,
-        destructive = true,
-        onClick = { onDeleteSelection?.invoke() },
-    )
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        ToolbarPillButton(
-            icon = Icons.Outlined.MoreVert,
-            label = stashString(R.string.auto_kr_0082),
-            contentDescription = stashString(R.string.auto_kr_0405),
-            enabled = true,
-            onClick = { expanded = true },
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
+    val colors = MiuixTheme.colorScheme
+    val label = stashScenesToolbarSelectionCountLabel(selectionCount)
+    val countDescription = stashScenesToolbarSelectionCountContentDescription(selectionCount)
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 14.dp).background(colors.surface, RoundedCornerShape(20.dp))
+            .padding(horizontal = 10.dp).padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0077)) },
-                onClick = {
-                    expanded = false
-                    onClearSelection?.invoke()
-                },
-                enabled = onClearSelection != null,
+            LibraryIconButton(
+                Icons.Outlined.Clear, stashString(R.string.auto_kr_0077), { onClearSelection?.invoke() },
+                Modifier.width(35.dp), enabled = onClearSelection != null,
             )
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0079)) },
-                onClick = {
-                    expanded = false
-                    onSelectAll?.invoke()
-                },
-                enabled = onSelectAll != null,
+            Text(
+                label, Modifier.semantics { contentDescription = countDescription; liveRegion = LiveRegionMode.Polite },
+                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface,
             )
-            DropdownMenuItem(
-                text = { Text(stashString(R.string.auto_kr_0089)) },
-                onClick = {
-                    expanded = false
-                    onInvertSelection?.invoke()
-                },
-                enabled = onInvertSelection != null,
+            Text(
+                pluralStringResource(R.plurals.library_select_loaded, visibleCount, visibleCount),
+                Modifier.clickable(enabled = onSelectAll != null, role = Role.Button) { onSelectAll?.invoke() }.padding(vertical = 14.dp),
+                fontSize = 14.sp, color = colors.primary,
+            )
+            Text(
+                stashString(R.string.renewal_library_invert),
+                Modifier.clickable(enabled = onInvertSelection != null, role = Role.Button) { onInvertSelection?.invoke() }.padding(vertical = 14.dp),
+                fontSize = 14.sp, color = colors.primary,
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LibraryPill(
+                stashString(R.string.auto_kr_0080), { onPlaySelection?.invoke() }, Modifier.weight(1f),
+                icon = Icons.Outlined.PlayArrow, primary = true, enabled = onPlaySelection != null,
+            )
+            LibraryPill(
+                stashString(R.string.auto_kr_0081), { onDeleteSelection?.invoke() }, Modifier.weight(1f),
+                icon = Icons.Outlined.Delete, destructive = true, enabled = onDeleteSelection != null,
             )
         }
     }

@@ -26,7 +26,10 @@ sealed interface PlayerBackAction {
     data object DismissPlaybackOptions : PlayerBackAction
     data object DismissPlaylistDrawer : PlayerBackAction
     data object DismissDebugSurface : PlayerBackAction
-    data object HideControls : PlayerBackAction
+    data object ShowUnlockHint : PlayerBackAction
+    data object CancelAutoAdvance : PlayerBackAction
+    data object ResetZoom : PlayerBackAction
+    data object ExitFullscreen : PlayerBackAction
     data object ExitPlayer : PlayerBackAction
 }
 
@@ -209,11 +212,16 @@ fun togglePlayerLockState(currentlyLocked: Boolean): PlayerLockToggleResult =
 
 fun playerLockedTouchHint(): String = stashString(R.string.auto_kr_0275)
 
+private val playbackSpeeds = listOf(0.5f, 1f, 1.25f, 1.5f, 2f)
+
+internal fun nextPlayerPlaybackSpeed(currentSpeed: Float): Float =
+    playbackSpeeds.getOrNull(playbackSpeeds.indexOf(currentSpeed) + 1) ?: playbackSpeeds.first()
+
 fun buildPlayerPlaybackSpeedQuickOptions(currentSpeed: Float): List<PlayerPlaybackSpeedQuickOption> =
-    listOf(0.5f, 1f, 1.25f, 1.5f, 2f).map { speed ->
+    playbackSpeeds.map { speed ->
         PlayerPlaybackSpeedQuickOption(
             speed = speed,
-            label = playerPlaybackSpeedLabel(speed),
+            label = if (speed == 1f) stashString(R.string.player_v5_normal_speed) else "${formatPlayerPlaybackSpeed(speed)}×",
             selected = speed == currentSpeed,
         )
     }
@@ -226,7 +234,7 @@ fun playerPlaybackSpeedLabel(speed: Float): String = if (speed == 1f) {
 
 fun playerPlaybackSpeedHudText(speed: Float): String = stashString(R.string.auto_kr_0277, formatPlayerPlaybackSpeed(speed))
 
-private fun formatPlayerPlaybackSpeed(speed: Float): String {
+internal fun formatPlayerPlaybackSpeed(speed: Float): String {
     val roundedInt = speed.toInt()
     return if (speed == roundedInt.toFloat()) roundedInt.toString() else speed.toString()
 }
@@ -387,9 +395,11 @@ fun shouldAutoHidePlayerControls(
     hasTransientOverlay: Boolean,
     elapsedSinceInteractionMs: Long,
     timeoutMs: Long = PLAYER_CONTROLS_AUTO_HIDE_MS,
+    touchExplorationEnabled: Boolean = false,
 ): Boolean =
     controlsVisible &&
         !locked &&
+        !touchExplorationEnabled &&
         isPlaying &&
         !hasTransientOverlay &&
         elapsedSinceInteractionMs >= timeoutMs

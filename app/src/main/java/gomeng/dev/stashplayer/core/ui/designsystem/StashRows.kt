@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
@@ -260,7 +260,7 @@ fun StashListMediaRow(
         shape = RoundedCornerShape(policy.rowCornerRadiusDp.dp),
         color = colors.container,
         contentColor = colors.content,
-        tonalElevation = 2.dp,
+        shadowElevation = 2.dp,
         border = BorderStroke(1.dp, colors.border),
     ) {
         Row(
@@ -289,7 +289,7 @@ fun StashListMediaRow(
             ) {
                 Text(
                     text = model.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.title4,
                     color = colors.content,
                     fontWeight = if (model.current || model.selected) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 2,
@@ -298,7 +298,7 @@ fun StashListMediaRow(
                 if (model.subtitle != null) {
                     Text(
                         text = model.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.body2,
                         color = colors.secondaryContent,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -306,13 +306,15 @@ fun StashListMediaRow(
                 }
                 if (model.progress != null) {
                     LinearProgressIndicator(
-                        progress = { model.progress },
+                        progress = model.progress,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
                             .clip(RoundedCornerShape(StashRadii.Pill)),
-                        color = colors.accent,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.GlassStrong),
+                        colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = colors.accent,
+                            backgroundColor = MiuixTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.GlassStrong),
+                        ),
                     )
                 }
             }
@@ -383,8 +385,8 @@ fun StashSectionHeaderV2(
             ) {
                 Text(
                     text = model.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.title3,
+                    color = MiuixTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -396,8 +398,8 @@ fun StashSectionHeaderV2(
             if (model.subtitle != null) {
                 Text(
                     text = model.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -424,7 +426,7 @@ private fun StashRowThumbnail(
         modifier = Modifier
             .size(policy.thumbnailSizeDp.dp)
             .clip(RoundedCornerShape(policy.thumbnailCornerRadiusDp.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.GlassStrong)),
+            .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.GlassStrong)),
     ) {
         if (thumbnailModel != null) {
             AsyncImage(
@@ -461,35 +463,35 @@ private data class StashListMediaRowColors(
 @Composable
 private fun stashListMediaRowColors(tone: StashListMediaRowTone): StashListMediaRowColors = when (tone) {
     StashListMediaRowTone.Normal -> StashListMediaRowColors(
-        container = MaterialTheme.colorScheme.surface.copy(alpha = StashAlpha.GlassStrong),
-        content = MaterialTheme.colorScheme.onSurface,
-        secondaryContent = MaterialTheme.colorScheme.onSurfaceVariant,
-        border = MaterialTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderSubtle),
-        accent = MaterialTheme.colorScheme.primary,
+        container = MiuixTheme.colorScheme.surface.copy(alpha = StashAlpha.GlassStrong),
+        content = MiuixTheme.colorScheme.onSurface,
+        secondaryContent = MiuixTheme.colorScheme.onSurfaceSecondary,
+        border = MiuixTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderSubtle),
+        accent = MiuixTheme.colorScheme.primary,
     )
 
     StashListMediaRowTone.Selected -> StashListMediaRowColors(
-        container = MaterialTheme.colorScheme.primaryContainer.copy(alpha = StashAlpha.SelectedContainer),
-        content = MaterialTheme.colorScheme.onPrimaryContainer,
-        secondaryContent = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f),
-        border = MaterialTheme.colorScheme.primary.copy(alpha = StashAlpha.BorderStrong),
-        accent = MaterialTheme.colorScheme.primary,
+        container = MiuixTheme.colorScheme.primaryContainer.copy(alpha = StashAlpha.SelectedContainer),
+        content = MiuixTheme.colorScheme.onPrimaryContainer,
+        secondaryContent = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f),
+        border = MiuixTheme.colorScheme.primary.copy(alpha = StashAlpha.BorderStrong),
+        accent = MiuixTheme.colorScheme.primary,
     )
 
     StashListMediaRowTone.Current -> StashListMediaRowColors(
-        container = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = StashAlpha.SelectedContainer),
-        content = MaterialTheme.colorScheme.onSecondaryContainer,
-        secondaryContent = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.76f),
-        border = MaterialTheme.colorScheme.secondary.copy(alpha = StashAlpha.BorderStrong),
-        accent = MaterialTheme.colorScheme.secondary,
+        container = MiuixTheme.colorScheme.secondaryContainer.copy(alpha = StashAlpha.SelectedContainer),
+        content = MiuixTheme.colorScheme.onSecondaryContainer,
+        secondaryContent = MiuixTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.76f),
+        border = MiuixTheme.colorScheme.secondary.copy(alpha = StashAlpha.BorderStrong),
+        accent = MiuixTheme.colorScheme.secondary,
     )
 
     StashListMediaRowTone.Disabled -> StashListMediaRowColors(
-        container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.Glass),
-        content = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
-        secondaryContent = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
-        border = MaterialTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderSubtle),
-        accent = MaterialTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderStrong),
+        container = MiuixTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.Glass),
+        content = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.48f),
+        secondaryContent = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.42f),
+        border = MiuixTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderSubtle),
+        accent = MiuixTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderStrong),
     )
 }
 

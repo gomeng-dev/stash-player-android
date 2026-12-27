@@ -1,11 +1,16 @@
 package gomeng.dev.stashplayer.feature.player
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -13,35 +18,53 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.StashSpriteFrame
 import gomeng.dev.stashplayer.core.player.DoubleTapRegion
 import gomeng.dev.stashplayer.core.player.PlayerGestureExclusionBounds
 import gomeng.dev.stashplayer.core.player.PlayerGestureMode
 import gomeng.dev.stashplayer.core.player.PlayerLongPressTimeoutAction
 import gomeng.dev.stashplayer.core.player.PlayerPresentationDragRelease
-import gomeng.dev.stashplayer.core.player.PlayerPresentationDragSession
 import gomeng.dev.stashplayer.core.player.PlayerPresentationDragUpdate
 import gomeng.dev.stashplayer.core.player.PlayerPresentationGestureMode
 import gomeng.dev.stashplayer.core.player.PlayerPresentationGestureStartArea
 import gomeng.dev.stashplayer.core.player.PlayerPresentationMode
 import gomeng.dev.stashplayer.core.player.PlayerSeekDragState
 import gomeng.dev.stashplayer.core.player.PlayerSideGestureLayout
+import gomeng.dev.stashplayer.core.player.buildPlayerPresentationDragUpdate
 import gomeng.dev.stashplayer.core.player.calculateVerticalSideControlGestureFraction
 import gomeng.dev.stashplayer.core.player.classifyDoubleTapRegion
-import gomeng.dev.stashplayer.core.player.buildPlayerPresentationDragUpdate
 import gomeng.dev.stashplayer.core.player.classifyPlayerDrag
 import gomeng.dev.stashplayer.core.player.dragBy
-import gomeng.dev.stashplayer.core.player.formatPlayerPosition
 import gomeng.dev.stashplayer.core.player.playerLockedTouchHint
-import gomeng.dev.stashplayer.core.player.remainingPlayerLongPressTimeoutMillis
 import gomeng.dev.stashplayer.core.player.release
+import gomeng.dev.stashplayer.core.player.remainingPlayerLongPressTimeoutMillis
 import gomeng.dev.stashplayer.core.player.resolvePlayerLongPressTimeoutAction
 import gomeng.dev.stashplayer.core.player.shouldPlayerGestureLayerHandlePointerStart
 import gomeng.dev.stashplayer.core.player.startPlayerPresentationDragSession
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.hypot
-import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import kotlin.math.hypot
+import kotlinx.coroutines.withTimeoutOrNull
+
+// Android's recommended timeout is finite even while TalkBack is reading a focused transport button.
+@Composable
+internal fun rememberPlayerTouchExploration(): Boolean {
+    val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java) ?: return false
+    val enabled by produceState(manager.isTouchExplorationEnabled, manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { value = it }
+        manager.addTouchExplorationStateChangeListener(listener)
+        value = manager.isTouchExplorationEnabled
+        awaitDispose { manager.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return enabled
+}
 
 @Composable
 fun PlayerGestureLayer(
@@ -58,18 +81,24 @@ fun PlayerGestureLayer(
     onVolumeFraction: (Float) -> String,
     onHudText: (String?) -> Unit,
     onSeekPreview: (PlayerSeekPreview?) -> Unit,
+    modifier: Modifier = Modifier,
     sideGestureLayout: PlayerSideGestureLayout = PlayerSideGestureLayout.default,
     fastPlaybackHoldEnabled: Boolean = true,
     onFastPlaybackHoldStart: () -> Unit,
     onFastPlaybackHoldEnd: () -> Unit,
     previewFrameFor: (Long) -> StashSpriteFrame?,
-    modifier: Modifier = Modifier,
+    zoomed: Boolean = false,
+    allowPresentationDrag: Boolean = true,
+    onTransform: ((Float, Offset, Offset) -> Unit)? = null,
     gestureExclusionBounds: PlayerGestureExclusionBounds? = null,
     gesturesSuspendedByModalSurface: Boolean = false,
     presentationMode: PlayerPresentationMode? = null,
     onPresentationDragUpdate: (PlayerPresentationDragUpdate?) -> Unit = {},
     onPresentationDragRelease: (PlayerPresentationDragRelease) -> Unit = {},
 ) {
+    val latestZoomed by rememberUpdatedState(zoomed)
+    val latestAllowPresentationDrag by rememberUpdatedState(allowPresentationDrag)
+    val latestTransform by rememberUpdatedState(onTransform)
     val latestLocked by rememberUpdatedState(locked)
     val latestCurrentPositionMs by rememberUpdatedState(currentPositionMs)
     val latestDurationMs by rememberUpdatedState(durationMs)
@@ -93,11 +122,23 @@ fun PlayerGestureLayer(
     val latestPresentationMode by rememberUpdatedState(presentationMode)
     val latestOnPresentationDragUpdate by rememberUpdatedState(onPresentationDragUpdate)
     val latestOnPresentationDragRelease by rememberUpdatedState(onPresentationDragRelease)
+    val controlsLabel = stringResource(R.string.player_v5_guide_controls)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
+            .semantics {
+                if (!locked && !gesturesSuspendedByModalSurface) {
+                    contentDescription = controlsLabel
+                    role = Role.Button
+                    onClick {
+                        if (latestLocked || latestGesturesSuspendedByModalSurface) return@onClick false
+                        latestOnToggleOverlay()
+                        true
+                    }
+                }
+            }
+            .pointerInput(gesturesSuspendedByModalSurface, locked) {
                 awaitEachGesture {
                     val firstDown = awaitFirstDown(requireUnconsumed = false)
                     if (!shouldPlayerGestureLayerHandlePointerStart(
@@ -114,6 +155,9 @@ fun PlayerGestureLayer(
                         val firstGesture = awaitTapOrHandleDrag(
                             down = firstDown,
                             isLocked = { latestLocked },
+                            zoomed = latestZoomed,
+                            allowPresentationDrag = latestAllowPresentationDrag,
+                            onTransform = latestTransform,
                             currentPositionMs = { latestCurrentPositionMs },
                             durationMs = { latestDurationMs },
                             onSeekTo = latestOnSeekTo,
@@ -134,7 +178,7 @@ fun PlayerGestureLayer(
                         )
                     ) {
                         is PlayerPointerGestureResult.Tap -> {
-                            val secondDown = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis.toLong()) {
+                            val secondDown = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) {
                                 awaitFirstDown(requireUnconsumed = false)
                             }
                             if (secondDown == null) {
@@ -156,6 +200,9 @@ fun PlayerGestureLayer(
                                     val secondGesture = awaitTapOrHandleDrag(
                                         down = secondDown,
                                         isLocked = { latestLocked },
+                                        zoomed = latestZoomed,
+                                        allowPresentationDrag = latestAllowPresentationDrag,
+                                        onTransform = latestTransform,
                                         currentPositionMs = { latestCurrentPositionMs },
                                         durationMs = { latestDurationMs },
                                         onSeekTo = latestOnSeekTo,
@@ -176,7 +223,7 @@ fun PlayerGestureLayer(
                                     )
                                 ) {
                                     is PlayerPointerGestureResult.Tap -> {
-                                        handlePlayerDoubleTap(
+                                        if (latestZoomed && !latestLocked) latestOnToggleOverlay() else handlePlayerDoubleTap(
                                             offset = secondGesture.position,
                                             width = size.width.toFloat(),
                                             locked = latestLocked,
@@ -214,6 +261,9 @@ private sealed class PlayerPointerGestureResult {
 private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
     down: PointerInputChange,
     isLocked: () -> Boolean,
+    zoomed: Boolean,
+    allowPresentationDrag: Boolean,
+    onTransform: ((Float, Offset, Offset) -> Unit)?,
     currentPositionMs: () -> Long,
     durationMs: () -> Long,
     onSeekTo: (Long) -> Unit,
@@ -234,7 +284,7 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
 ): PlayerPointerGestureResult {
     val dragStart = down.position
     var totalDrag = Offset.Zero
-    var presentationSession: PlayerPresentationDragSession? = presentationMode()?.let { mode ->
+    var presentationSession = presentationMode()?.takeIf { allowPresentationDrag && !zoomed }?.let { mode ->
         startPlayerPresentationDragSession(
             currentMode = mode,
             startArea = PlayerPresentationGestureStartArea.PlayerSurface,
@@ -247,12 +297,13 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
     var dragMode = PlayerGestureMode.None
     var seekDragState = PlayerSeekDragState.Idle
     var sideControlLastTargetFraction = 0f
+    var sideControlOriginalFraction = 0f
     var sideControlVelocityYPxPerSecond = 0f
     var sideControlAccelerationYPxPerSecondSquared = 0f
     var movedPastTapSlop = false
     var handledDrag = false
     var fastPlaybackHoldActive = false
-    var longPressArmed = true
+    var longPressArmed = !zoomed
     var latestPointerUptimeMs = down.uptimeMillis
 
     fun finishFastPlaybackHoldIfNeeded() {
@@ -297,6 +348,37 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
                 }
             }
 
+            // Compose represents ACTION_CANCEL as consumed up changes. Only an unconsumed
+            // finger-up may commit a seek or a presentation transition.
+            if (event.changes.any { it.isConsumed }) return PlayerPointerGestureResult.Handled
+
+            if (event.changes.count { it.pressed } >= 2 && onTransform != null && !isLocked()) {
+                finishFastPlaybackHoldIfNeeded()
+                if (seekDragState.active) {
+                    seekDragState = PlayerSeekDragState.Idle
+                    onSeekPreview(null)
+                }
+                // Restore the original value silently when the second finger turns a swipe into a pinch.
+                val _ = when (dragMode) {
+                    PlayerGestureMode.Brightness -> onBrightnessFraction(sideControlOriginalFraction)
+                    PlayerGestureMode.Volume -> onVolumeFraction(sideControlOriginalFraction)
+                    else -> null
+                }
+                onHudText(null)
+                if (presentationSession?.isPresentationActive == true) onPresentationDragUpdate(null)
+                presentationSession = null
+                var pointers = requireNotNull(event)
+                while (pointers.changes.count { it.pressed } >= 2) {
+                    val center = pointers.calculateCentroid(useCurrent = false)
+                    if (center != Offset.Unspecified) {
+                        onTransform(pointers.calculateZoom(), pointers.calculatePan(), center)
+                    }
+                    pointers.changes.forEach { it.consume() }
+                    pointers = awaitPointerEvent()
+                }
+                return PlayerPointerGestureResult.Handled
+            }
+
             val change = event.changes.firstOrNull { it.id == down.id }
                 ?: event.changes.firstOrNull { it.pressed }
                 ?: run {
@@ -311,23 +393,18 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
                 if (activePresentationSession != null) {
                     onPresentationDragRelease(activePresentationSession.release())
                     presentationSession = null
-                    onSeekPreview(null)
                     return PlayerPointerGestureResult.Handled
                 }
                 if (fastPlaybackHoldActive) {
                     finishFastPlaybackHoldIfNeeded()
-                    onSeekPreview(null)
                     return PlayerPointerGestureResult.Handled
                 }
                 if (handledDrag || movedPastTapSlop) {
                     if (!isLocked() && dragMode == PlayerGestureMode.Seek && seekDragState.active) {
                         onSeekTo(seekDragState.targetPositionMs)
                     }
-                    // An active seek is cleaned up once in finally, including pointer cancellation.
-                    if (!seekDragState.active) onSeekPreview(null)
                     return PlayerPointerGestureResult.Handled
                 }
-                onSeekPreview(null)
                 return PlayerPointerGestureResult.Tap(change.position)
             }
 
@@ -361,11 +438,19 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
                 continue
             }
 
+            if (zoomed && onTransform != null) {
+                if (movedPastTapSlop) {
+                    handledDrag = true
+                    onTransform(1f, dragAmount, change.position)
+                    change.consume()
+                }
+                continue
+            }
+
             val activePresentationSession = presentationSession?.takeIf { it.isPresentationActive }
             if (activePresentationSession != null) {
                 handledDrag = true
                 buildPlayerPresentationDragUpdate(activePresentationSession)?.let(onPresentationDragUpdate)
-                onSeekPreview(null)
                 change.consume()
                 continue
             }
@@ -399,10 +484,12 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
                     )
                 } else if (dragMode == PlayerGestureMode.Brightness) {
                     sideControlLastTargetFraction = brightnessFraction()
+                    sideControlOriginalFraction = sideControlLastTargetFraction
                     sideControlVelocityYPxPerSecond = pointerVelocityYPxPerSecond
                     sideControlAccelerationYPxPerSecondSquared = 0f
                 } else if (dragMode == PlayerGestureMode.Volume) {
                     sideControlLastTargetFraction = volumeFraction()
+                    sideControlOriginalFraction = sideControlLastTargetFraction
                     sideControlVelocityYPxPerSecond = pointerVelocityYPxPerSecond
                     sideControlAccelerationYPxPerSecondSquared = 0f
                 }
@@ -462,10 +549,9 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
             }
         }
     } finally {
+        // Only dismiss a preview opened by this drag. The seek bar owns its own preview and pause.
         if (seekDragState.active) onSeekPreview(null)
-        presentationSession?.takeIf { it.isPresentationActive }?.let { session ->
-            onPresentationDragRelease(session.release())
-        }
+        if (presentationSession?.isPresentationActive == true) onPresentationDragUpdate(null)
         finishFastPlaybackHoldIfNeeded()
     }
 }

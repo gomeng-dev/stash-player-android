@@ -3,13 +3,11 @@ package gomeng.dev.stashplayer.core.player
 import java.net.URI
 
 private const val MIB_BYTES = 1024L * 1024L
+private const val MAX_FORWARD_BYTES = 192L * MIB_BYTES
 
 /**
- * Forward-buffer and disk-cache policy for the active video player.
- *
- * This policy makes the currently watched stream
- * keep a larger forward buffer and persist fetched media chunks in the app cache so repeat/nearby seeks
- * do not immediately go back to the network.
+ * A suspended watch page and the active Shorts window can coexist. The window shares
+ * one buffer budget between the current clip and the clips being prepared.
  */
 data class StashPlayerPreloadPolicy(
     val minBufferMs: Int,
@@ -22,16 +20,27 @@ data class StashPlayerPreloadPolicy(
     val prioritizeTimeOverSizeThresholds: Boolean,
 )
 
-fun stashPlayerPreloadPolicy(): StashPlayerPreloadPolicy = StashPlayerPreloadPolicy(
-    minBufferMs = 60_000,
-    maxBufferMs = 180_000,
-    bufferForPlaybackMs = 750,
-    bufferForPlaybackAfterRebufferMs = 1_000,
-    targetBufferBytes = (192L * MIB_BYTES).toInt(),
-    cacheSizeBytes = 1024L * MIB_BYTES,
-    cacheDirectoryName = "stash-player-media-cache",
-    prioritizeTimeOverSizeThresholds = true,
-)
+fun stashPlayerPreloadPolicy(
+    maxHeapBytes: Long = Runtime.getRuntime().maxMemory(),
+    playerCount: Int = 1,
+): StashPlayerPreloadPolicy {
+    require(playerCount > 0)
+    // Leave room for UI, thumbnails, loaders and samples already in flight. On a
+    // 48 MiB heap the watch page gets 6 MiB and three Shorts get 2 MiB each.
+    val reserve = minOf(32L * MIB_BYTES, maxHeapBytes / 2)
+    val budget = ((maxHeapBytes - reserve) / 4).coerceIn(MIB_BYTES, MAX_FORWARD_BYTES)
+    val perPlayer = (budget / playerCount).toInt()
+    return StashPlayerPreloadPolicy(
+        minBufferMs = 60_000,
+        maxBufferMs = 180_000,
+        bufferForPlaybackMs = 750,
+        bufferForPlaybackAfterRebufferMs = 1_000,
+        targetBufferBytes = perPlayer,
+        cacheSizeBytes = 1024L * MIB_BYTES,
+        cacheDirectoryName = "stash-player-media-cache",
+        prioritizeTimeOverSizeThresholds = perPlayer.toLong() == MAX_FORWARD_BYTES,
+    )
+}
 
 fun sanitizedStashMediaCacheKey(rawUrl: String): String {
     val trimmed = rawUrl.trim()

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="renewal_scan_online">%1$s · 已連線</string>
+    <string name="renewal_scan_folder_album">按資料夾建立相簿</string>
+    <string name="renewal_scan_metadata">相簿與中繼資料</string>
+    <string name="renewal_scan_preview_dependency">請先開啟影片預覽。</string>
+    <string name="renewal_scan_task">中繼資料掃描 #%1$s</string>
+    <string name="renewal_scan_job_id">%1$s · #%2$s</string>
+    <string name="renewal_scan_all_libraries">所有媒體庫</string>
+    <string name="renewal_scan_submitted_options">已套用的選項</string>
+    <string name="renewal_scan_no_options">未啟用任何選項</string>
+    <string name="renewal_scan_select_count">已選路徑（%1$d）</string>
+    <string name="renewal_scan_submit_count">掃描（%1$d）</string>
+    <string name="renewal_scan_empty_folder">無子資料夾</string>
+    <string name="renewal_scan_path_action">%1$s · %2$s</string>
+    <string name="renewal_scan_invalid_path">請檢查選取的資料夾路徑。</string>
+    <string name="renewal_scan_added">已選取</string>
+    <string name="renewal_scan_check_queue">正在檢查工作佇列…</string>
+    <string name="renewal_scan_queue_blocked">目前的工作完成後即可掃描。</string>
+    <string name="renewal_scan_restored">無法儲存。已還原先前的設定。</string>
+    <string name="renewal_scan_parent_roots">返回媒體庫根目錄</string>
+    <string name="renewal_scan_confirm_submitting">正在送出掃描要求…</string>
+    <string name="renewal_scan_expand">展開</string>
+    <string name="renewal_scan_collapse">收合</string>
+</resources>

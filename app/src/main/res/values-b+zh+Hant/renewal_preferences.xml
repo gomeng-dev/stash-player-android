@@ -1,0 +1,25 @@
+<resources>
+    <string name="renewal_preferences_theme">主題</string>
+    <string name="renewal_preferences_accent">強調色</string>
+    <string name="renewal_preferences_scale">介面縮放</string>
+    <string name="renewal_preferences_player_scale">一般播放器維持 100% 縮放。</string>
+    <string name="renewal_preferences_reset_scale">還原預設值</string>
+    <string name="renewal_preferences_scale_value">%1$d%%</string>
+    <string name="renewal_preferences_subtitles">字幕語言可在播放設定中變更。</string>
+    <string name="renewal_preferences_delete_confirm">確認一次，預設選取原始檔案和產生的檔案</string>
+    <string name="renewal_preferences_delete_now">立即從伺服器刪除</string>
+    <string name="renewal_preferences_app_lock">應用程式鎖定</string>
+    <string name="renewal_preferences_auth_required">使用生物辨識或裝置鎖定</string>
+    <string name="renewal_preferences_lock_now">立即鎖定</string>
+    <string name="renewal_preferences_recent_preview">最近使用的應用程式預覽</string>
+    <string name="renewal_preferences_recent_hidden">只隱藏最近使用的應用程式預覽。</string>
+    <string name="renewal_preferences_recent_visible">最近使用的應用程式會顯示畫面。</string>
+    <string name="renewal_preferences_recent_secure">此 Android 版本隱藏預覽後也可能限制螢幕截圖。</string>
+    <string name="renewal_preferences_backup">備份與裝置移轉</string>
+    <string name="renewal_preferences_exclusions">排除項目</string>
+    <string name="renewal_preferences_auto_backup">自動備份</string>
+    <string name="renewal_preferences_transfer">裝置移轉</string>
+    <string name="renewal_preferences_backup_excluded">Android 自動備份會排除含伺服器連線資訊和應用程式設定的檔案。</string>
+    <string name="renewal_preferences_transfer_excluded">Android 裝置移轉會排除含伺服器連線資訊和應用程式設定的檔案。</string>
+    <string name="renewal_preferences_write_error">無法儲存設定。</string>
+</resources>

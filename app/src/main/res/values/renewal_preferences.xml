@@ -1,0 +1,25 @@
+<resources>
+    <string name="renewal_preferences_theme">테마</string>
+    <string name="renewal_preferences_accent">강조색</string>
+    <string name="renewal_preferences_scale">UI 배율</string>
+    <string name="renewal_preferences_player_scale">일반 플레이어는 100%로 표시합니다.</string>
+    <string name="renewal_preferences_reset_scale">기본값 복원</string>
+    <string name="renewal_preferences_scale_value">%1$d%%</string>
+    <string name="renewal_preferences_subtitles">자막 언어는 재생 설정에서 바꿀 수 있어요.</string>
+    <string name="renewal_preferences_delete_confirm">원본과 생성 자료를 모두 선택한 상태로 한 번 확인</string>
+    <string name="renewal_preferences_delete_now">서버에서 즉시 삭제</string>
+    <string name="renewal_preferences_app_lock">앱 잠금</string>
+    <string name="renewal_preferences_auth_required">생체 인증 또는 기기 잠금 사용</string>
+    <string name="renewal_preferences_lock_now">지금 잠그기</string>
+    <string name="renewal_preferences_recent_preview">최근 앱 미리보기</string>
+    <string name="renewal_preferences_recent_hidden">최근 앱에서 미리보기만 숨겨요.</string>
+    <string name="renewal_preferences_recent_visible">최근 앱에서 화면이 보여요.</string>
+    <string name="renewal_preferences_recent_secure">최근 앱에서 화면을 숨기면 이 Android 버전에서는 화면 캡처도 제한될 수 있어요.</string>
+    <string name="renewal_preferences_backup">백업 및 기기 이전</string>
+    <string name="renewal_preferences_exclusions">제외 항목</string>
+    <string name="renewal_preferences_auto_backup">자동 백업</string>
+    <string name="renewal_preferences_transfer">기기 이전</string>
+    <string name="renewal_preferences_backup_excluded">Android 자동 백업에서 서버 연결 정보와 앱 설정이 담긴 설정 파일을 제외합니다.</string>
+    <string name="renewal_preferences_transfer_excluded">Android 기기 이전에서 서버 연결 정보와 앱 설정이 담긴 설정 파일을 제외합니다.</string>
+    <string name="renewal_preferences_write_error">설정을 저장하지 못했어요.</string>
+</resources>

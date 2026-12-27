@@ -1,43 +1,43 @@
 package gomeng.dev.stashplayer.app.navigation
 
+import androidx.compose.ui.platform.LocalResources
+import gomeng.dev.stashplayer.app.stashSettings
 import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalLayoutDirection
+import gomeng.dev.stashplayer.design.LocalSnackbarHostState
+import gomeng.dev.stashplayer.feature.player.PlaybackSessionHost
+import gomeng.dev.stashplayer.app.findHostActivity
 import android.content.pm.ActivityInfo
 import gomeng.dev.stashplayer.core.ui.components.openSupportUrl
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import gomeng.dev.stashplayer.design.StashDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import gomeng.dev.stashplayer.core.model.SceneBulkDeleteResult
+import gomeng.dev.stashplayer.core.player.applyPlayerPlaylistDeleteResult
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.basic.SnackbarResult
+import top.yukonga.miuix.kmp.basic.Text
+import gomeng.dev.stashplayer.design.StashTextAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,23 +45,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalStashSession
+import gomeng.dev.stashplayer.app.StashPlayerApp
+import gomeng.dev.stashplayer.app.LocalEditedScenes
+import gomeng.dev.stashplayer.app.EditedScene
+import gomeng.dev.stashplayer.core.local.withSceneTitle
+import gomeng.dev.stashplayer.core.network.StashSceneEditor
+import gomeng.dev.stashplayer.feature.management.SceneEditorSheet
+import kotlinx.coroutines.CancellationException
 import gomeng.dev.stashplayer.core.local.applyLocalFavoriteFilter
-import gomeng.dev.stashplayer.core.model.GalleryImageModel
+import gomeng.dev.stashplayer.feature.gallery.GalleryPhotoSession
+import gomeng.dev.stashplayer.core.player.PlayerQueueItem
+import gomeng.dev.stashplayer.core.player.buildPlayerPlaybackQueue
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import kotlinx.coroutines.Job
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.debug.StashDebugLogBuffer
 import gomeng.dev.stashplayer.core.player.PlayerPlaybackQueue
@@ -78,6 +89,7 @@ import gomeng.dev.stashplayer.core.network.AppUpdateChecker
 import gomeng.dev.stashplayer.core.network.AppUpdateNotice
 import gomeng.dev.stashplayer.core.network.StashLoginClient
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
+import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.localStorageScope
 import gomeng.dev.stashplayer.core.network.passwordSessionStartupRefreshKey
 import gomeng.dev.stashplayer.core.network.shouldRefreshPasswordSessionOnStartup
@@ -92,7 +104,8 @@ import gomeng.dev.stashplayer.feature.player.PlayerRoute
 import gomeng.dev.stashplayer.feature.queue.QueueRoute
 import gomeng.dev.stashplayer.feature.explore.ExploreRoute
 import gomeng.dev.stashplayer.feature.shorts.ShortsRoute
-import gomeng.dev.stashplayer.feature.settings.SettingsDestinations
+import gomeng.dev.stashplayer.feature.settings.AppUpdateChangelogDialog
+import gomeng.dev.stashplayer.feature.settings.currentAppVersionName
 import gomeng.dev.stashplayer.feature.settings.SettingsDetailRoute
 import gomeng.dev.stashplayer.feature.settings.SettingsRoute
 import gomeng.dev.stashplayer.feature.settings.SettingsSection
@@ -102,66 +115,53 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-private const val SAVED_QUEUE_ID_KEY = "savedQueueId"
-private const val SAVED_QUEUE_POSITION_KEY = "savedQueuePosition"
 
-private enum class TopLevelDestination(
-    val route: String,
-    val labelRes: Int,
-    val icon: ImageVector,
-) {
-    Home("home", topLevelDestinationLabelResource("home"), Icons.Outlined.Home),
-    Explore("browse", topLevelDestinationLabelResource("browse"), Icons.Outlined.VideoLibrary),
-    Shorts("shorts", topLevelDestinationLabelResource("shorts"), Icons.Outlined.PlayCircle),
-    Gallery("gallery", topLevelDestinationLabelResource("gallery"), Icons.Outlined.PhotoLibrary),
-    Queue("queue", topLevelDestinationLabelResource("queue"), Icons.AutoMirrored.Outlined.PlaylistPlay),
-    Settings("settings", topLevelDestinationLabelResource("settings"), Icons.Outlined.Settings),
-}
-
-private data class ActiveGalleryPhotoViewer(
-    val initialIndex: Int,
-    val images: List<GalleryImageModel>,
+private val PlayingSceneSaver = listSaver<PlayingScene?, Any>(
+    save = { scene -> scene?.let { listOf(it.id, it.savedQueueId.orEmpty(), it.resumePosition ?: -1L) }.orEmpty() },
+    restore = { fields ->
+        if (fields.size != 3) null else PlayingScene(
+            fields[0] as String, (fields[1] as String).ifEmpty { null }, (fields[2] as Long).takeIf { it >= 0 },
+        )
+    },
 )
-
-@Composable
-private fun TopLevelDestinationIcon(
-    destination: TopLevelDestination,
-    label: String,
-    showBadge: Boolean,
-) {
-    if (showBadge) {
-        BadgedBox(badge = { Badge() }) {
-            androidx.compose.material3.Icon(destination.icon, contentDescription = label)
-        }
-    } else {
-        androidx.compose.material3.Icon(destination.icon, contentDescription = label)
-    }
-}
 
 @Composable
 fun StashNavHost(
     isFoldLikeLayout: Boolean,
     uiScale: StashUiScale = StashUiScale.default,
+    onSaveVerified: suspend (StashServerProfile, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
+    val resources = LocalResources.current
+    val app = context.applicationContext as StashPlayerApp
+    val sessions = app.playbackSessions
+    val settingsRepository = context.stashSettings
     val localRepository = LocalStashSession.current.library
     val savedProfile = LocalStashSession.current.saved
     val runtimeProfile = LocalStashSession.current.active
-    val playbackOrientationMode by settingsRepository.playbackOrientationMode.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_PLAYBACK_ORIENTATION_MODE,
+    val playbackOrientationMode by settingsRepository.playbackOrientationMode.collectAsStateWithLifecycle(
+        initialValue = StashSettingsRepository.DEFAULT_PLAYBACK_ORIENTATION_MODE,
     )
-    val favoriteSceneIds by localRepository.favoriteSceneIds.collectAsState(initial = emptySet())
-    val navController = rememberNavController()
+    val favoriteSceneIds by localRepository.favoriteSceneIds.collectAsStateWithLifecycle(initialValue = emptySet())
+    val navigator = rememberNavigationStacks(hasServer = savedProfile != null)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val updateChecker = remember { AppUpdateChecker() }
-    val topLevelDestinations = TopLevelDestination.entries
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-    val currentRoute = currentDestination?.route
-    var playbackQueue by remember { mutableStateOf(PlayerPlaybackQueue.Empty) }
-    var playbackQueueRestored by remember { mutableStateOf(false) }
+    val destination = navigator.current
+    val currentRoute = destination.route
+    val queueState = remember(localRepository) {
+        PlaybackQueueState { next ->
+            // A queued write must outlive navigation or a configuration change.
+            app.applicationScope.launch {
+                try {
+                    localRepository.savePlaybackQueue(next)
+                } catch (_: IOException) {
+                    StashDebugLogBuffer.record("Player", "Playback queue checkpoint failed")
+                }
+            }
+        }
+    }
+
     var playbackQueueContinuation by remember { mutableStateOf<PlayerPlaybackQueueContinuation?>(null) }
     var playerPresentationMode by remember { mutableStateOf(PlayerPresentationMode.WatchPage) }
     var playerLandscapeAutoFullscreen by remember { mutableStateOf(false) }
@@ -169,10 +169,52 @@ fun StashNavHost(
     var refreshedPasswordSessionKey by remember { mutableStateOf<String?>(null) }
     var availableUpdateNotice by remember { mutableStateOf<AppUpdateNotice?>(null) }
     var updateChangelogNotice by remember { mutableStateOf<AppUpdateNotice?>(null) }
-    var activeGalleryPhotoViewer by remember { mutableStateOf<ActiveGalleryPhotoViewer?>(null) }
-    val navigationChromePolicy = stashNavigationChromeVisualPolicy()
+    var activeGalleryPhotoViewer by remember { mutableStateOf<GalleryPhotoSession?>(null) }
+    var minimizedScene by rememberSaveable(stateSaver = PlayingSceneSaver) {
+        mutableStateOf<PlayingScene?>(null)
+    }
+    var recommendedScenes by remember { mutableStateOf<List<SceneCardModel>?>(null) }
+    var requestSearchFocus by rememberSaveable { mutableStateOf(false) }
+    var deletedSceneIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var managedSceneId by remember { mutableStateOf<String?>(null) }
+    var edits by remember { mutableStateOf<Map<String, EditedScene>>(emptyMap()) }
+    var pendingNext by remember { mutableStateOf<PlayerQueueItem?>(null) }
+    var undoJob by remember { mutableStateOf<Job?>(null) }
+    var requestedShort by remember { mutableStateOf<SceneCardModel?>(null) }
+    var queueSection by rememberSaveable { mutableStateOf<String?>(null) }
+    val fullEntry = destination as? PlayingScene
+    val playerScene = (fullEntry ?: minimizedScene)?.forLibrary(savedProfile?.localStorageScope())
+    val mini = fullEntry == null && minimizedScene != null
+    val miniSuspended = mini && (currentRoute == TopLevelDestination.Shorts.route ||
+        activeGalleryPhotoViewer != null || currentRoute == SetupRoute || currentRoute == SetupResetRoute)
+    val showMini = mini && !miniSuspended
+    PlaybackSessionHost(sceneId = playerScene?.id, suspended = miniSuspended, profile = runtimeProfile)
+    LaunchedEffect(fullEntry) {
+        if (fullEntry != null) minimizedScene = null
+    }
+    LaunchedEffect(savedProfile) {
+        if (savedProfile == null) {
+            minimizedScene = null
+            activeGalleryPhotoViewer = null
+        }
+    }
     val activeUiScale = if (isPlayerRoute(currentRoute)) StashUiScale.Default else uiScale
-    val activity = remember(context) { context.findActivity() }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val activity = remember(context, view) { context.findHostActivity() ?: view.context.findHostActivity() }
+    val lightChrome = MiuixTheme.colorScheme.background.luminance() > 0.5f
+    val shortsVisible = currentRoute == TopLevelDestination.Shorts.route
+    val lightStatus = lightChrome && fullEntry == null && !shortsVisible && activeGalleryPhotoViewer == null
+    DisposableEffect(activity, lightStatus, lightChrome, fullEntry, activeGalleryPhotoViewer) {
+        activity?.window?.let { window ->
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = lightStatus
+                isAppearanceLightNavigationBars = lightStatus
+            }
+        }
+        onDispose { }
+    }
+    val pictureInPicture by gomeng.dev.stashplayer.core.player.StashPictureInPictureController.active
+        .collectAsStateWithLifecycle(initialValue = activity?.isInPictureInPictureMode == true)
     AppOrientationEffect(
         activity = activity,
         request = resolveAppOrientationRequest(
@@ -183,34 +225,19 @@ fun StashNavHost(
         ),
     )
 
-    LaunchedEffect(Unit) {
-        val restoredQueue = runCatching { localRepository.persistedPlaybackQueue.first() }.getOrNull()
-        if (!playbackQueueRestored) {
-            playbackQueue = restoredQueue ?: PlayerPlaybackQueue.Empty
-            playbackQueueRestored = true
-        }
-    }
-
-    LaunchedEffect(playbackQueue, playbackQueueRestored) {
-        if (playbackQueueRestored) localRepository.savePlaybackQueue(playbackQueue)
-    }
-
-    fun updatePlaybackQueue(queue: PlayerPlaybackQueue) {
-        playbackQueueRestored = true
-        playbackQueue = queue
+    LaunchedEffect(queueState) {
+        queueState.restore { localRepository.persistedPlaybackQueue.first() }
     }
 
     LaunchedEffect(savedProfile, currentRoute) {
         if (shouldRedirectSetupWithSavedProfile(savedProfile != null, currentRoute)) {
-            navController.navigate(TopLevelDestination.Home.route) {
-                popUpTo(SetupRoute) { inclusive = true }
-                launchSingleTop = true
-            }
+            navigator.connected()
         }
     }
 
-    LaunchedEffect(savedProfile) {
+    LaunchedEffect(savedProfile, runtimeProfile) {
         val profile = savedProfile ?: return@LaunchedEffect
+        if (runtimeProfile == null) return@LaunchedEffect
         if (!shouldRefreshPasswordSessionOnStartup(profile)) return@LaunchedEffect
         val refreshKey = passwordSessionStartupRefreshKey(profile)
         if (refreshedPasswordSessionKey == refreshKey) return@LaunchedEffect
@@ -222,7 +249,7 @@ fun StashNavHost(
                 password = profile.password,
             )
         }.onSuccess { login ->
-            settingsRepository.saveServerProfile(profile.copy(sessionCookie = login.sessionCookie))
+            settingsRepository.updateSessionCookieIfCurrent(profile, login.sessionCookie)
         }.onFailure { throwable ->
             StashDebugLogBuffer.record("Navigation", "Password session refresh failed", throwable)
         }
@@ -234,11 +261,11 @@ fun StashNavHost(
                 if (notice != null) {
                     availableUpdateNotice = notice
                     val result = snackbarHostState.showSnackbar(
-                        message = context.getString(
+                        message = resources.getString(
                             R.string.settings_support_update_available_snackbar,
                             notice.latestVersionName,
                         ),
-                        actionLabel = context.getString(R.string.settings_support_update_changelog_action),
+                        actionLabel = resources.getString(R.string.settings_support_update_changelog_action),
                         withDismissAction = true,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
@@ -251,21 +278,83 @@ fun StashNavHost(
             }
     }
 
+    fun playNext(scene: SceneCardModel) {
+        val item = PlayerQueueItem(scene.id, scene.title, scene.thumbnailUrl, scene.durationText)
+        val old = queueState.current
+        val oldPending = pendingNext
+        val activeId = minimizedScene?.id ?: old.currentSceneId?.takeIf {
+            (navigator.current is PlayingScene)
+        }
+        if (activeId == scene.id) {
+            scope.launch {
+                snackbarHostState.newestSnackbarData()?.dismiss()
+                snackbarHostState.showSnackbar(resources.getString(R.string.v5_already_playing))
+            }
+            return
+        }
+        val changed = if (activeId == null) {
+            pendingNext = item
+            null
+        } else {
+            old.playNext(item).also(queueState::update)
+        }
+        undoJob?.cancel()
+        undoJob = scope.launch {
+            snackbarHostState.newestSnackbarData()?.dismiss()
+            val action = snackbarHostState.showSnackbar(
+                message = resources.getString(R.string.v5_play_next_feedback, scene.title),
+                actionLabel = resources.getString(R.string.v5_undo),
+                duration = SnackbarDuration.Short,
+            )
+            if (action == SnackbarResult.ActionPerformed) {
+                if (changed != null && queueState.current === changed) queueState.update(old)
+                if (changed == null && pendingNext === item) pendingNext = oldPending
+            }
+        }
+    }
+
+    fun invalidateDeletedScenes(ids: Set<String>) {
+        sessions.discardDeleted(ids, localRepository.storage.id)
+        if (managedSceneId in ids) managedSceneId = null
+        edits = edits - ids
+        deletedSceneIds = deletedSceneIds + ids
+        recommendedScenes = recommendedScenes?.filterNot { it.id in ids }
+        if (pendingNext?.sceneId in ids) pendingNext = null
+        if (requestedShort?.id in ids) requestedShort = null
+    }
+
+    fun onScenesDeleted(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        invalidateDeletedScenes(ids)
+        val currentId = minimizedScene?.id ?: queueState.current.currentSceneId ?: return
+        val result = applyPlayerPlaylistDeleteResult(
+            queueState.current, currentId, SceneBulkDeleteResult(ids.toList(), ids),
+        )
+        queueState.update(result.queue)
+        if (minimizedScene?.id in ids) {
+            minimizedScene = result.sceneToOpen?.let { minimizedScene?.copy(id = it, resumePosition = null) }
+        }
+    }
+
     fun openQueuedPlayback(
         queue: PlayerPlaybackQueue,
         sceneId: String,
         continuation: PlayerPlaybackQueueContinuation? = null,
+        savedQueueId: String? = null,
+        resumePosition: Long? = null,
     ) {
-        updatePlaybackQueue(queue)
+        val pending = pendingNext?.takeUnless { queue.selectionOnly }
+        if (pending != null) pendingNext = null
+        queueState.update(if (pending != null) queue.playNext(pending) else queue)
         val presentation = resolvePlayerPresentationLaunchStateForOpenedScene(
-            openedFromActivePlayer = isPlayerRoute(currentRoute),
+            openedFromActivePlayer = (navigator.current is PlayingScene),
             currentMode = playerPresentationMode,
             currentLandscapeAutoFullscreen = playerLandscapeAutoFullscreen,
         )
         playerPresentationMode = presentation.mode
         playerLandscapeAutoFullscreen = presentation.landscapeAutoFullscreen
         playbackQueueContinuation = continuation
-        navController.navigate(playerRouteForScene(sceneId))
+        navigator.push(PlayingScene(sceneId, savedQueueId, resumePosition))
     }
 
     fun openPlaybackQueueScene(
@@ -274,18 +363,52 @@ fun StashNavHost(
         randomShuffle: Boolean = false,
         continuation: PlayerPlaybackQueueContinuation? = null,
         resumeExisting: Boolean = false,
+        restart: Boolean = false,
     ) {
         val nextQueue = if (resumeExisting) {
-            handOffHomeResumePlaybackQueue(playbackQueue, scenes, sceneId)
+            handOffHomeResumePlaybackQueue(queueState.current, scenes, sceneId)
         } else {
             handOffLoadedResultPlaybackQueue(
-                currentQueue = playbackQueue,
+                currentQueue = queueState.current,
                 scenes = scenes,
                 selectedSceneId = sceneId,
                 randomShuffle = shouldApplyPlayerShuffle(randomShuffle, continuation),
             )
         }
-        openQueuedPlayback(nextQueue, sceneId, continuation)
+        openQueuedPlayback(
+            if (resumeExisting) nextQueue else nextQueue.copy(selectionOnly = false),
+            sceneId,
+            continuation,
+            resumePosition = if (restart) 0L else null,
+        )
+    }
+
+    fun restartScene(id: String, scenes: List<SceneCardModel>, continuation: PlayerPlaybackQueueContinuation?) {
+        sessions.restartIfCurrent(id)
+        openPlaybackQueueScene(id, scenes, continuation = continuation, restart = true)
+    }
+
+    fun applySceneEdits(scene: StashSceneEditor) {
+        managedSceneId = null
+        if (scene.id in deletedSceneIds) return
+        edits = edits + (scene.id to EditedScene(
+            scene.id, scene.title, scene.tags, (edits[scene.id]?.revision ?: 0L) + 1L,
+        ))
+        sessions.current.value?.takeIf { it.sceneId == scene.id }?.refreshMetadata()
+        queueState.update(queueState.current.withSceneTitle(scene.id, scene.title))
+        pendingNext = pendingNext?.let { if (it.sceneId == scene.id) it.copy(title = scene.title) else it }
+        scope.launch {
+            val message = try {
+                localRepository.updateSceneMetadataSnapshots(scene)
+                R.string.scene_editor_success
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A local cache failure cannot undo an acknowledged server edit.
+                R.string.scene_editor_cache_error
+            }
+            snackbarHostState.showSnackbar(resources.getString(message))
+        }
     }
 
     suspend fun saveQueueCopy(queue: PlayerPlaybackQueue, positionMs: Long): Boolean {
@@ -296,7 +419,8 @@ fun StashNavHost(
     suspend fun ensurePlaylistTrailingItems(sceneId: String, minimumTrailingCount: Int) {
         val activeProfile = runtimeProfile ?: return
         var continuation = playbackQueueContinuation ?: return
-        var queue = playbackQueue.withCurrent(sceneId)
+        var base = queueState.current
+        var queue = if (base.currentSceneId == sceneId) base else base.withCurrent(sceneId)
         if (
             !shouldLoadMorePlayerPlaylistItems(
                 queue = queue,
@@ -336,31 +460,45 @@ fun StashNavHost(
                         videoFilter = activeContinuation.videoFilter,
                     )
                 }
-            }.getOrNull() ?: break
-            val scenes = result.scenes.applyLocalFavoriteFilter(
+            }.getOrElse { failure ->
+                if (failure is CancellationException) throw failure
+                break
+            }
+            val completed = if (continuation.hideCompleted) localRepository.completedSceneIds.first() else emptySet()
+            if (queueState.current !== base || playbackQueueContinuation != continuation) break
+            val scenes = result.scenes.filterNot { it.id in completed || it.id in deletedSceneIds }.applyLocalFavoriteFilter(
                 continuation.videoFilterState().localFavoriteOnly,
                 favoriteSceneIds,
             )
             continuation = continuation.afterLoadedPage(pageToLoad, result.totalCount)
             queue = appendLoadedResultPlaybackQueue(queue, scenes)
-            updatePlaybackQueue(queue)
+            queueState.update(queue)
+            base = queue
             playbackQueueContinuation = continuation
         }
     }
 
     fun navigateTopLevel(destination: TopLevelDestination) {
-        val statePolicy = resolveTopLevelNavigationStatePolicy(destination.route)
-        navController.navigate(destination.route) {
-            popUpTo(navController.graph.startDestinationId) {
-                saveState = statePolicy.saveState
-            }
-            launchSingleTop = true
-            restoreState = statePolicy.restoreState
-        }
+        navigator.open(destination)
+    }
+
+    fun openTab(destination: TopLevelDestination) {
+        if (destination == TopLevelDestination.Queue) queueSection = null
+        if (destination == TopLevelDestination.Shorts && currentRoute != destination.route) requestedShort = null
+        navigateTopLevel(destination)
+    }
+
+    fun openQueueSection(section: String?) {
+        queueSection = section
+        navigateTopLevel(TopLevelDestination.Queue)
     }
 
     fun replaceCurrentPlayerScene(sceneId: String) {
-        val savedQueueId = navController.currentBackStackEntry?.savedStateHandle?.get<String>(SAVED_QUEUE_ID_KEY)
+        if (navigator.current !is PlayingScene) {
+            minimizedScene = minimizedScene?.copy(id = sceneId, resumePosition = null)
+            return
+        }
+        val savedQueueId = fullEntry?.savedQueueId
         val presentation = resolvePlayerPresentationLaunchStateForOpenedScene(
             openedFromActivePlayer = true,
             currentMode = playerPresentationMode,
@@ -368,371 +506,323 @@ fun StashNavHost(
         )
         playerPresentationMode = presentation.mode
         playerLandscapeAutoFullscreen = presentation.landscapeAutoFullscreen
-        navController.navigate(playerRouteForScene(sceneId)) {
-            popUpTo("player/{sceneId}") { inclusive = true }
-            launchSingleTop = true
-        }
-        navController.currentBackStackEntry?.savedStateHandle?.set(SAVED_QUEUE_ID_KEY, savedQueueId)
+        navigator.push(PlayingScene(sceneId, savedQueueId))
     }
 
     fun exitPlayer() {
-        if (!navController.popBackStack()) {
-            navController.navigate(TopLevelDestination.Home.route) {
-                popUpTo(navController.graph.startDestinationId) {
-                    inclusive = true
-                }
-                launchSingleTop = true
-            }
-        }
+        if (navigator.current is PlayingScene) navigator.back() else minimizedScene = null
     }
 
-    StashUiScaleProvider(uiScale = activeUiScale) {
-        updateChangelogNotice?.let { notice ->
-            AppUpdateChangelogDialog(
-                notice = notice,
-                onOpenRelease = {
-                    updateChangelogNotice = null
-                    openExternalUrl(context, notice.releaseUrl)
-                },
-                onDismiss = { updateChangelogNotice = null },
-            )
-        }
-        Box(Modifier.fillMaxSize()) {
-            Scaffold(
-                snackbarHost = { SnackbarHost(snackbarHostState) },
-                bottomBar = {
-                    if (shouldShowBottomNavigation(currentRoute, isFoldLikeLayout)) {
-                        val navigationDividerColor = navigationChromePolicy.dividerRole.toNavigationChromeColor()
-                            .copy(alpha = navigationChromePolicy.dividerAlpha)
-                        val navigationContainerColor = navigationChromePolicy.containerRole.toNavigationChromeColor()
-                            .copy(alpha = navigationChromePolicy.containerAlpha)
-                        NavigationBar(
-                            modifier = Modifier
-                                .drawBehind {
-                                    drawLine(
-                                        color = navigationDividerColor,
-                                        start = Offset.Zero,
-                                        end = Offset(size.width, 0f),
-                                        strokeWidth = 1.dp.toPx(),
+    CompositionLocalProvider(
+        LocalSnackbarHostState provides snackbarHostState,
+        LocalEditedScenes provides edits,
+    ) {
+        StashUiScaleProvider(uiScale = activeUiScale) {
+            managedSceneId?.let { id ->
+                if (runtimeProfile != null) {
+                    SceneEditorSheet(id, runtimeProfile, onDismiss = { managedSceneId = null }, onSaved = ::applySceneEdits)
+                }
+            }
+            updateChangelogNotice?.let { notice ->
+                AppUpdateChangelogDialog(
+                    notice = notice,
+                    onOpenRelease = {
+                        updateChangelogNotice = null
+                        openSupportUrl(context, notice.releaseUrl)?.let { error ->
+                            scope.launch { snackbarHostState.showSnackbar(error) }
+                        }
+                    },
+                    onDismiss = { updateChangelogNotice = null },
+                )
+            }
+            Box(Modifier.fillMaxSize()) {
+                Scaffold(
+                    containerColor = if (shortsVisible) androidx.compose.ui.graphics.Color(0xFF0C0D11) else MiuixTheme.colorScheme.background,
+                    snackbarHost = {
+                        if (fullEntry == null && !pictureInPicture) {
+                            SnackbarHost(
+                                snackbarHostState,
+                                modifier = Modifier.imePadding().padding(bottom = if (showMini) 90.dp else 0.dp),
+                            )
+                        }
+                    },
+                    bottomBar = {
+                        if (shouldShowBottomNavigation(currentRoute, isFoldLikeLayout, pictureInPicture)) {
+                            MainNavigation(currentRoute, rail = false, hasUpdate = availableUpdateNotice != null, ::openTab)
+                        }
+                    },
+                ) { scaffoldPadding ->
+                    // The IME already covers the bottom bar. Both the mini and its list need
+                    // the larger inset, otherwise a second empty bar appears over the keyboard.
+                    val paddingValues = if (showMini && !pictureInPicture) {
+                        val direction = LocalLayoutDirection.current
+                        PaddingValues(
+                            start = scaffoldPadding.calculateStartPadding(direction),
+                            top = scaffoldPadding.calculateTopPadding(),
+                            end = scaffoldPadding.calculateEndPadding(direction),
+                            bottom = maxOf(
+                                scaffoldPadding.calculateBottomPadding(),
+                                WindowInsets.ime.asPaddingValues().calculateBottomPadding(),
+                            ),
+                        )
+                    } else scaffoldPadding
+                    Box(Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.layout.Row {
+                            val navHostModifier = if (shouldApplyScaffoldChromePadding(currentRoute, pictureInPicture)) {
+                                Modifier.weight(1f).padding(paddingValues).consumeWindowInsets(paddingValues)
+                                    .padding(bottom = if (showMini) 90.dp else 0.dp)
+                            } else {
+                                Modifier.weight(1f)
+                            }
+                            if (shouldShowNavigationRail(currentRoute, isFoldLikeLayout, pictureInPicture)) {
+                                MainNavigation(currentRoute, rail = true, hasUpdate = availableUpdateNotice != null, ::openTab)
+                            }
+                            NavigationDisplay(navigator, navHostModifier) { route ->
+                                when (route) {
+                                    is Connection -> ServerSetupRoute(
+                                        initial = savedProfile,
+                                        onCancel = if (route.reset) ({ navigator.back() }) else null,
+                                        onSaveVerified = onSaveVerified,
+                                        isFoldLikeLayout = isFoldLikeLayout,
+                                        onContinue = navigator::connected,
                                     )
-                                },
-                            containerColor = navigationContainerColor,
-                            tonalElevation = 0.dp,
-                            windowInsets = NavigationBarDefaults.windowInsets,
-                        ) {
-                            topLevelDestinations.forEach { destination ->
-                                val destinationLabel = stringResource(destination.labelRes)
-                                NavigationBarItem(
-                                    selected = isTopLevelDestinationSelected(currentRoute, currentDestination?.hierarchy?.map { it.route }, destination),
-                                    onClick = {
-                                        navigateTopLevel(destination)
-                                    },
-                                    icon = {
-                                        TopLevelDestinationIcon(
-                                            destination = destination,
-                                            label = destinationLabel,
-                                            showBadge = destination == TopLevelDestination.Settings &&
-                                                availableUpdateNotice != null,
+                                    is GalleryDetail -> GalleryDetailRoute(
+                                        galleryId = route.id,
+                                        isFoldLikeLayout = isFoldLikeLayout,
+                                        onNavigateBack = { navigator.back() },
+                                        onOpenPhoto = { activeGalleryPhotoViewer = it },
+                                        onOpenScene = { id ->
+                                            openQueuedPlayback(buildPlayerPlaybackQueue(emptyList(), id), id)
+                                        },
+                                        onOpenGallery = { navigator.push(GalleryDetail(it)) },
+                                        onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
+                                    )
+                                    is SettingPage -> SettingsDetailRoute(
+                                        focusSetting = route.focus,
+                                        serverPage = route.serverPage,
+                                        onServerPage = { page ->
+                                            navigator.push(SettingPage(SettingsSection.Server, serverPage = page))
+                                        },
+                                        section = route.section,
+                                        isFoldLikeLayout = isFoldLikeLayout,
+                                        availableUpdateNotice = availableUpdateNotice,
+                                        onUpdateNoticeChange = { availableUpdateNotice = it },
+                                        onNavigateBack = { navigator.back() },
+                                        onOpenOnboarding = { navigator.push(Connection(reset = true)) },
+                                    )
+                                    // The same player surface remains attached when the user minimizes it.
+                                    is PlayingScene -> Unit
+                                    is Tab -> when (route.destination) {
+                                        TopLevelDestination.Home -> HomeRoute(
+                                            deletedSceneIds = deletedSceneIds,
+                                            onOpenSearch = {
+                                                requestSearchFocus = true
+                                                navigateTopLevel(TopLevelDestination.Explore)
+                                            },
+                                            onOpenRecommendations = {
+                                                recommendedScenes = it
+                                                navigateTopLevel(TopLevelDestination.Explore)
+                                            },
+                                            isFoldLikeLayout = isFoldLikeLayout,
+                                            onOpenScene = { sceneId, scenes, randomShuffle ->
+                                                openPlaybackQueueScene(
+                                                    sceneId = sceneId,
+                                                    scenes = scenes,
+                                                    randomShuffle = randomShuffle,
+                                                )
+                                            },
+                                            onResumeScene = { sceneId, scenes ->
+                                                openPlaybackQueueScene(
+                                                    sceneId = sceneId,
+                                                    scenes = scenes,
+                                                    resumeExisting = true,
+                                                )
+                                            },
+                                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
+                                            onOpenQueue = { openQueueSection("queue") },
+                                            onOpenWatchLater = { openQueueSection("later") },
+                                            onOpenFavorites = { openQueueSection("fav") },
+                                            onPlayNext = ::playNext,
+                                            onRestartScene = ::restartScene,
+                                            onManageScene = { managedSceneId = it },
+                                            onOpenExplore = { navigateTopLevel(TopLevelDestination.Explore) },
+                                            onOpenShorts = {
+                                                requestedShort = null
+                                                navigateTopLevel(TopLevelDestination.Shorts)
+                                            },
+                                            onOpenShort = {
+                                                requestedShort = it
+                                                navigateTopLevel(TopLevelDestination.Shorts)
+                                            },
                                         )
-                                    },
-                                    colors = navigationChromePolicy.navigationBarItemColors(),
-                                    label = {
-                                        Text(
-                                            destinationLabel,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                        TopLevelDestination.Explore -> ExploreRoute(
+                                            deletedSceneIds = deletedSceneIds,
+                                            initialRecommendations = recommendedScenes,
+                                            onRecommendationsHandled = { recommendedScenes = null },
+                                            requestSearchFocus = requestSearchFocus,
+                                            onSearchFocusHandled = { requestSearchFocus = false },
+                                            onScenesDeleted = ::onScenesDeleted,
+                                            onPlayNext = ::playNext,
+                                            onRestartScene = ::restartScene,
+                                            onManageScene = { managedSceneId = it },
+                                            onPlaySelection = { id, scenes ->
+                                                openQueuedPlayback(buildPlayerPlaybackQueue(scenes, id).copy(selectionOnly = true), id)
+                                            },
+                                            isFoldLikeLayout = isFoldLikeLayout,
+                                            onOpenScene = { sceneId, scenes, randomShuffle, continuation ->
+                                                openPlaybackQueueScene(
+                                                    sceneId = sceneId,
+                                                    scenes = scenes,
+                                                    randomShuffle = randomShuffle,
+                                                    continuation = continuation,
+                                                )
+                                            },
+                                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
                                         )
-                                    },
-                                )
+                                        TopLevelDestination.Shorts -> ShortsRoute(
+                                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
+                                            externalSheetVisible = managedSceneId != null || updateChangelogNotice != null,
+                                            active = shortsVisible &&
+                                                !pictureInPicture && activeGalleryPhotoViewer == null,
+                                            initialScene = requestedShort,
+                                            onScenesDeleted = ::onScenesDeleted,
+                                            isFoldLikeLayout = isFoldLikeLayout,
+                                        )
+                                        TopLevelDestination.Gallery -> GalleryRoute(
+                                            isFoldLikeLayout = isFoldLikeLayout,
+                                            onOpenGallery = { galleryId ->
+                                                navigator.push(GalleryDetail(galleryId))
+                                            },
+                                            onOpenPhoto = { session ->
+                                                activeGalleryPhotoViewer = session
+                                            },
+                                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
+                                        )
+                                        TopLevelDestination.Queue -> QueueRoute(
+                                            deletedSceneIds = deletedSceneIds,
+                                            onOpenSearch = {
+                                                requestSearchFocus = true
+                                                navigateTopLevel(TopLevelDestination.Explore)
+                                            },
+                                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
+                                            initialSection = queueSection,
+                                            onSectionHandled = { queueSection = null },
+                                            isFoldLikeLayout = isFoldLikeLayout,
+                                            currentSceneId = queueState.current.currentSceneId,
+                                            savedProfile = savedProfile,
+                                            onResumeSavedQueue = { saved ->
+                                                val sceneId = saved.queue.currentSceneId
+                                                if (sceneId != null) {
+                                                    openQueuedPlayback(
+                                                        saved.queue, sceneId, savedQueueId = saved.id, resumePosition = saved.positionMs,
+                                                    )
+                                                }
+                                            },
+                                            onOpenScene = { sceneId, scenes, randomShuffle ->
+                                                openPlaybackQueueScene(
+                                                    sceneId = sceneId,
+                                                    scenes = scenes,
+                                                    randomShuffle = randomShuffle,
+                                                )
+                                            },
+                                            onOpenBrowse = { navigateTopLevel(TopLevelDestination.Explore) },
+                                            onOpenExplore = { navigateTopLevel(TopLevelDestination.Explore) },
+                                        )
+                                        TopLevelDestination.Settings -> SettingsRoute(
+                                            isFoldLikeLayout = isFoldLikeLayout,
+                                            hasAvailableUpdate = availableUpdateNotice != null,
+                                            onOpenSection = { path ->
+                                                navigator.push(SettingPage(SettingsSection.entries.first { it.route == path }))
+                                            },
+                                            onOpenSetting = { section, target ->
+                                                navigator.push(SettingPage(section, target))
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        playerScene?.let { scene ->
+                            val sceneId = scene.id
+                            val savedQueueId = scene.savedQueueId
+                            val playerModifier = when {
+                                pictureInPicture -> Modifier.fillMaxSize()
+                                miniSuspended -> Modifier.height(0.dp).clearAndSetSemantics {}
+                                mini -> Modifier.align(Alignment.BottomCenter)
+                                    .padding(paddingValues).consumeWindowInsets(paddingValues)
+                                    .padding(start = if (isFoldLikeLayout) 88.dp else 12.dp, end = 12.dp, bottom = 8.dp)
+                                    .widthIn(max = 530.dp).fillMaxWidth().height(76.dp).clip(RoundedCornerShape(21.dp))
+                                else -> Modifier.fillMaxSize()
+                            }
+                            Box(playerModifier) {
+                                key(sceneId) {
+                                    PlayerRoute(
+                                        externalSheetVisible = managedSceneId != null || updateChangelogNotice != null,
+                                        onManageScene = { managedSceneId = it },
+                                        onScenesDeleted = ::invalidateDeletedScenes,
+                                        sceneId = sceneId,
+                                        resumePlaylistPositionMs = scene.resumePosition,
+                                        minimized = mini,
+                                        miniSuspended = miniSuspended,
+                                        onMinimize = {
+                                            minimizedScene = scene
+                                            playerPresentationMode = PlayerPresentationMode.WatchPage
+                                            playerLandscapeAutoFullscreen = false
+                                            navigator.back()
+                                        },
+                                        onExpand = { navigator.push(scene.copy(resumePosition = null)) },
+                                        onSavePlaylist = if (savedProfile != null) ::saveQueueCopy else null,
+                                        onPlaylistCheckpoint = savedQueueId?.let { id ->
+                                            { positionMs ->
+                                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                                    try {
+                                                        localRepository.updateSavedPlaybackQueuePosition(id, sceneId, positionMs)
+                                                    } catch (_: IOException) {
+                                                        StashDebugLogBuffer.record("Player", "Saved queue checkpoint failed")
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        isFoldLikeLayout = isFoldLikeLayout,
+                                        playbackQueue = queueState.current,
+                                        initialPresentationMode = playerPresentationMode,
+                                        initialLandscapeAutoFullscreen = playerLandscapeAutoFullscreen,
+                                        initialPlaybackSpeed = playerPlaybackSpeed,
+                                        onPlaybackQueueChange = queueState::update,
+                                        onPresentationStateChange = { mode, landscapeAutoFullscreen ->
+                                            playerPresentationMode = mode
+                                            playerLandscapeAutoFullscreen = landscapeAutoFullscreen
+                                        },
+                                        onPlaybackSpeedChange = { playerPlaybackSpeed = it },
+                                        onOpenScene = { sceneId -> replaceCurrentPlayerScene(sceneId) },
+                                        onOpenSettings = {
+                                            minimizedScene = scene
+                                            navigator.back()
+                                            navigateTopLevel(TopLevelDestination.Settings)
+                                        },
+                                        onExitPlayer = ::exitPlayer,
+                                        onPlaylistDrawerOpen = ::ensurePlaylistTrailingItems,
+                                    )
+                                }
                             }
                         }
                     }
-                },
-            ) { paddingValues ->
-            androidx.compose.foundation.layout.Row {
-                val navHostModifier = if (shouldApplyScaffoldChromePadding(currentRoute)) {
-                    Modifier.weight(1f).padding(paddingValues)
-                } else {
-                    Modifier.weight(1f)
                 }
-                if (shouldShowNavigationRail(currentRoute, isFoldLikeLayout)) {
-                    NavigationRail(
-                        containerColor = navigationChromePolicy.containerRole.toNavigationChromeColor()
-                            .copy(alpha = navigationChromePolicy.containerAlpha),
-                    ) {
-                        topLevelDestinations.forEach { destination ->
-                            val destinationLabel = stringResource(destination.labelRes)
-                            NavigationRailItem(
-                                selected = isTopLevelDestinationSelected(currentRoute, currentDestination?.hierarchy?.map { it.route }, destination),
-                                onClick = {
-                                    navigateTopLevel(destination)
-                                },
-                                icon = {
-                                    TopLevelDestinationIcon(
-                                        destination = destination,
-                                        label = destinationLabel,
-                                        showBadge = destination == TopLevelDestination.Settings &&
-                                            availableUpdateNotice != null,
-                                    )
-                                },
-                                colors = navigationChromePolicy.navigationRailItemColors(),
-                                label = { Text(destinationLabel) },
-                            )
-                        }
-                    }
+                activeGalleryPhotoViewer?.let { viewer ->
+                    GalleryPhotoViewerOverlay(
+                        session = viewer,
+                        serverProfile = runtimeProfile,
+                        onDismiss = { activeGalleryPhotoViewer = null },
+                        modifier = Modifier.fillMaxSize(),
+                        onOpenLinkedGallery = { galleryId ->
+                            activeGalleryPhotoViewer = null
+                            navigator.push(GalleryDetail(galleryId))
+                        },
+                    )
                 }
-
-                NavHost(
-                    navController = navController,
-                    startDestination = resolveStashStartDestination(savedProfile != null),
-                    modifier = navHostModifier,
-                ) {
-                    composable(SetupRoute) {
-                        ServerSetupRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            onContinue = {
-                                navController.navigate(TopLevelDestination.Home.route) {
-                                    popUpTo(SetupRoute) { inclusive = true }
-                                }
-                            },
-                        )
-                    }
-                    composable(SetupResetRoute) {
-                        ServerSetupRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            onContinue = {
-                                navController.navigate(TopLevelDestination.Home.route) {
-                                    popUpTo(SetupResetRoute) { inclusive = true }
-                                }
-                            },
-                        )
-                    }
-                    composable(TopLevelDestination.Home.route) {
-                        HomeRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            onOpenScene = { sceneId, scenes, randomShuffle ->
-                                openPlaybackQueueScene(
-                                    sceneId = sceneId,
-                                    scenes = scenes,
-                                    randomShuffle = randomShuffle,
-                                )
-                            },
-                            onResumeScene = { sceneId, scenes ->
-                                openPlaybackQueueScene(
-                                    sceneId = sceneId,
-                                    scenes = scenes,
-                                    resumeExisting = true,
-                                )
-                            },
-                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
-                            onOpenQueue = { navigateTopLevel(TopLevelDestination.Queue) },
-                            onOpenFavorites = { navigateTopLevel(TopLevelDestination.Queue) },
-                            onOpenExplore = { navigateTopLevel(TopLevelDestination.Explore) },
-                            onOpenShorts = { navigateTopLevel(TopLevelDestination.Shorts) },
-                        )
-                    }
-                    composable(TopLevelDestination.Explore.route) {
-                        ExploreRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            onOpenScene = { sceneId, scenes, randomShuffle, continuation ->
-                                openPlaybackQueueScene(
-                                    sceneId = sceneId,
-                                    scenes = scenes,
-                                    randomShuffle = randomShuffle,
-                                    continuation = continuation,
-                                )
-                            },
-                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
-                        )
-                    }
-                    composable(TopLevelDestination.Shorts.route) {
-                        ShortsRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                        )
-                    }
-                    composable(TopLevelDestination.Gallery.route) {
-                        GalleryRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            onOpenGallery = { galleryId ->
-                                navController.navigate(galleryDetailRouteForGallery(galleryId))
-                            },
-                            onOpenPhoto = { index, images ->
-                                activeGalleryPhotoViewer = ActiveGalleryPhotoViewer(
-                                    initialIndex = index,
-                                    images = images,
-                                )
-                            },
-                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
-                        )
-                    }
-                    composable("gallery/{galleryId}") { backStackEntry ->
-                        GalleryDetailRoute(
-                            galleryId = backStackEntry.arguments?.getString("galleryId") ?: "",
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            onNavigateBack = {
-                                if (!navController.popBackStack()) {
-                                    navController.navigate(TopLevelDestination.Gallery.route) {
-                                        launchSingleTop = true
-                                    }
-                                }
-                            },
-                            onOpenPhoto = { _, index, images ->
-                                activeGalleryPhotoViewer = ActiveGalleryPhotoViewer(
-                                    initialIndex = index,
-                                    images = images,
-                                )
-                            },
-                            onOpenScene = { sceneId ->
-                                playerPresentationMode = PlayerPresentationMode.WatchPage
-                                playerLandscapeAutoFullscreen = false
-                                navController.navigate(playerRouteForScene(sceneId))
-                            },
-                            onOpenGallery = { linkedGalleryId -> navController.navigate(galleryDetailRouteForGallery(linkedGalleryId)) },
-                            onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
-                        )
-                    }
-                    composable(TopLevelDestination.Queue.route) {
-                        QueueRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            currentSceneId = playbackQueue.currentSceneId,
-                            savedProfile = savedProfile,
-                            onResumeSavedQueue = { saved ->
-                                val sceneId = saved.queue.currentSceneId
-                                if (sceneId != null) {
-                                    openQueuedPlayback(saved.queue, sceneId)
-                                    navController.currentBackStackEntry?.savedStateHandle?.apply {
-                                        set(SAVED_QUEUE_ID_KEY, saved.id)
-                                        set(SAVED_QUEUE_POSITION_KEY, saved.positionMs)
-                                    }
-                                }
-                            },
-                            onOpenScene = { sceneId, scenes, randomShuffle ->
-                                openPlaybackQueueScene(
-                                    sceneId = sceneId,
-                                    scenes = scenes,
-                                    randomShuffle = randomShuffle,
-                                )
-                            },
-                            onOpenBrowse = { navigateTopLevel(TopLevelDestination.Explore) },
-                            onOpenExplore = { navigateTopLevel(TopLevelDestination.Explore) },
-                        )
-                    }
-                    composable(TopLevelDestination.Settings.route) {
-                        SettingsRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            hasAvailableUpdate = availableUpdateNotice != null,
-                            onOpenSection = { route -> navController.navigate(route) },
-                        )
-                    }
-                    SettingsSection.entries.forEach { section ->
-                        composable(section.route) {
-                            SettingsDetailRoute(
-                                section = section,
-                                isFoldLikeLayout = isFoldLikeLayout,
-                                availableUpdateNotice = availableUpdateNotice,
-                                onUpdateNoticeChange = { availableUpdateNotice = it },
-                                onNavigateBack = {
-                                    if (!navController.popBackStack()) {
-                                        navController.navigate(SettingsDestinations.Root) {
-                                            launchSingleTop = true
-                                        }
-                                    }
-                                },
-                                onOpenOnboarding = { navController.navigate(SetupResetRoute) },
-                            )
-                        }
-                    }
-                    composable("player/{sceneId}") { backStackEntry ->
-                        val sceneId = backStackEntry.arguments?.getString("sceneId") ?: "demo"
-                        val savedQueueId = backStackEntry.savedStateHandle.get<String>(SAVED_QUEUE_ID_KEY)
-                            ?.takeIf { it.startsWith("queue_${savedProfile?.localStorageScope()}_") }
-                        PlayerRoute(
-                            sceneId = sceneId,
-                            resumePlaylistPositionMs = savedQueueId?.let {
-                                backStackEntry.savedStateHandle.get<Long>(SAVED_QUEUE_POSITION_KEY)
-                            },
-                            onSavePlaylist = if (savedProfile != null) ::saveQueueCopy else null,
-                            onPlaylistCheckpoint = savedQueueId?.let { id ->
-                                { positionMs ->
-                                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                        try {
-                                            localRepository.updateSavedPlaybackQueuePosition(id, sceneId, positionMs)
-                                        } catch (_: IOException) {
-                                            StashDebugLogBuffer.record("Player", "Saved queue checkpoint failed")
-                                        }
-                                    }
-                                }
-                            },
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            playbackQueue = playbackQueue,
-                            initialPresentationMode = playerPresentationMode,
-                            initialLandscapeAutoFullscreen = playerLandscapeAutoFullscreen,
-                            initialPlaybackSpeed = playerPlaybackSpeed,
-                            onPlaybackQueueChange = ::updatePlaybackQueue,
-                            onPresentationStateChange = { mode, landscapeAutoFullscreen ->
-                                playerPresentationMode = mode
-                                playerLandscapeAutoFullscreen = landscapeAutoFullscreen
-                            },
-                            onPlaybackSpeedChange = { playerPlaybackSpeed = it },
-                            onOpenScene = { sceneId -> replaceCurrentPlayerScene(sceneId) },
-                            onOpenSettings = { navController.navigate(TopLevelDestination.Settings.route) },
-                            onExitPlayer = ::exitPlayer,
-                            onPlaylistDrawerOpen = ::ensurePlaylistTrailingItems,
-                        )
-                    }
-                }
-            }
-        }
-            activeGalleryPhotoViewer?.let { viewer ->
-                GalleryPhotoViewerOverlay(
-                    images = viewer.images,
-                    initialIndex = viewer.initialIndex,
-                    serverProfile = runtimeProfile,
-                    onDismiss = { activeGalleryPhotoViewer = null },
-                    modifier = Modifier.fillMaxSize(),
-                    onOpenLinkedGallery = { galleryId ->
-                        activeGalleryPhotoViewer = null
-                        navController.navigate(galleryDetailRouteForGallery(galleryId))
-                    },
-                )
             }
         }
     }
-}
-
-@Composable
-private fun AppUpdateChangelogDialog(
-    notice: AppUpdateNotice,
-    onOpenRelease: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    R.string.settings_support_update_changelog_title,
-                    notice.latestVersionName,
-                ),
-            )
-        },
-        text = {
-            Text(
-                text = notice.changelog?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.settings_support_update_changelog_empty),
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onOpenRelease) {
-                Text(stringResource(R.string.settings_support_update_open_action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.settings_support_update_changelog_close))
-            }
-        },
-    )
 }
 
 @Composable
@@ -760,65 +850,8 @@ private fun AppOrientationRequest.toActivityInfoOrientation(): Int = when (this)
     AppOrientationRequest.Unspecified -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
-private fun openExternalUrl(context: Context, url: String) {
-    if (openSupportUrl(context, url) != null) {
-        StashDebugLogBuffer.record("Navigation", "External URL open failed")
-    }
-}
-
-private fun currentAppVersionName(context: Context): String {
-    return runCatching {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }.getOrDefault("")
-}
-
-private fun isTopLevelDestinationSelected(
-    currentRoute: String?,
-    hierarchyRoutes: Sequence<String?>?,
-    destination: TopLevelDestination,
-): Boolean = when (destination) {
-    TopLevelDestination.Settings -> SettingsDestinations.isSettingsRoute(currentRoute)
-    else -> hierarchyRoutes?.any { it == destination.route } == true
-}
 
 private fun PlayerPlaybackQueueContinuation.videoFilterState() = when (this) {
     is PlayerPlaybackQueueContinuation.Browse -> videoFilter
     is PlayerPlaybackQueueContinuation.Explore -> videoFilter
 }
-
-@Composable
-private fun StashNavigationColorRole.toNavigationChromeColor(): Color = when (this) {
-    StashNavigationColorRole.Surface -> MaterialTheme.colorScheme.surface
-    StashNavigationColorRole.OnSurfaceVariant -> MaterialTheme.colorScheme.onSurfaceVariant
-    StashNavigationColorRole.Primary -> MaterialTheme.colorScheme.primary
-    StashNavigationColorRole.PrimaryContainer -> MaterialTheme.colorScheme.primaryContainer
-    StashNavigationColorRole.Outline -> MaterialTheme.colorScheme.outline
-}
-
-@Composable
-private fun StashNavigationChromeVisualPolicy.navigationBarItemColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = selectedIconRole.toNavigationChromeColor().copy(alpha = selectedContentAlpha),
-    selectedTextColor = selectedTextRole.toNavigationChromeColor().copy(alpha = selectedContentAlpha),
-    indicatorColor = selectedIndicatorRole.toNavigationChromeColor().copy(alpha = indicatorAlpha),
-    unselectedIconColor = unselectedIconRole.toNavigationChromeColor().copy(alpha = unselectedContentAlpha),
-    unselectedTextColor = unselectedTextRole.toNavigationChromeColor().copy(alpha = unselectedContentAlpha),
-    disabledIconColor = unselectedIconRole.toNavigationChromeColor().copy(alpha = disabledContentAlpha),
-    disabledTextColor = unselectedTextRole.toNavigationChromeColor().copy(alpha = disabledContentAlpha),
-)
-
-@Composable
-private fun StashNavigationChromeVisualPolicy.navigationRailItemColors() = NavigationRailItemDefaults.colors(
-    selectedIconColor = selectedIconRole.toNavigationChromeColor().copy(alpha = selectedContentAlpha),
-    selectedTextColor = selectedTextRole.toNavigationChromeColor().copy(alpha = selectedContentAlpha),
-    indicatorColor = selectedIndicatorRole.toNavigationChromeColor().copy(alpha = indicatorAlpha),
-    unselectedIconColor = unselectedIconRole.toNavigationChromeColor().copy(alpha = unselectedContentAlpha),
-    unselectedTextColor = unselectedTextRole.toNavigationChromeColor().copy(alpha = unselectedContentAlpha),
-    disabledIconColor = unselectedIconRole.toNavigationChromeColor().copy(alpha = disabledContentAlpha),
-    disabledTextColor = unselectedTextRole.toNavigationChromeColor().copy(alpha = disabledContentAlpha),
-)

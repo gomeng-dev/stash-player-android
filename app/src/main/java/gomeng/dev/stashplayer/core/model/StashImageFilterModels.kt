@@ -103,8 +103,10 @@ data class StashImageFilterState(
     val performers: List<StashSelectedEntity> = emptyList(),
     val galleries: List<StashSelectedEntity> = emptyList(),
     val savedFilter: StashSavedFilterRef? = null,
+    // Local snapshots only. The server receives search text separately from entity filters.
+    val savedQuery: String = "",
 ) {
-    val isEmpty: Boolean get() = activeFilterChips().isEmpty()
+    val isEmpty: Boolean get() = savedQuery.isBlank() && activeFilterChips().isEmpty()
     val activeFilterCount: Int get() = activeFilterChips().size
     val identityKey: String get() = serializeForStorage()
 
@@ -237,6 +239,7 @@ data class StashImageFilterState(
         savedFilter?.let { filter ->
             add("saved=${encodeImageFilterField(filter.id)}:${encodeImageFilterField(filter.name)}")
         }
+        addImageFilterStorageField("savedQuery", savedQuery)
     }.joinToString(";")
 
     private fun MutableList<String>.addImageFilterStorageField(name: String, value: String) {
@@ -377,6 +380,7 @@ fun deserializeStashImageFilterState(serialized: String): StashImageFilterState 
         performers = fields["performers"].parseImageEntities(),
         galleries = fields["galleries"].parseImageEntities(),
         savedFilter = fields["saved"].parseImageSavedFilterRef(),
+        savedQuery = fields["savedQuery"].decodeImageFilterFieldOrNull().orEmpty(),
     )
 }
 
@@ -461,7 +465,8 @@ fun shouldPromoteRecentImageFilterAfterChange(
 }
 
 fun StashImageFilterState.imageFilterSummaryLabel(maxVisibleChips: Int = 3): String {
-    val labels = toImageSavedFilterPayload().activeFilterChips().map { it.label }
+    val labels = listOfNotNull(savedQuery.takeIf { it.isNotBlank() }) +
+        toImageSavedFilterPayload().activeFilterChips().map { it.label }
     if (labels.isEmpty()) return stashString(R.string.auto_kr_0130)
     val visibleLabels = labels.take(maxVisibleChips.coerceAtLeast(1))
     val hiddenCount = labels.size - visibleLabels.size

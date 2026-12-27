@@ -3,17 +3,11 @@ package gomeng.dev.stashplayer.core.network
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SimilarSceneRecommendation
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
-import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 
 private const val HYBRID_RECOMMENDATIONS_PLUGIN_ID_PREFIX = "StashHybridRecommendationsEngine"
 
-private val pluginMoshi: Moshi = Moshi.Builder()
-    .add(KotlinJsonAdapterFactory())
-    .build()
-
-private val anyMapAdapter = pluginMoshi.adapter<Map<String, Any?>>(
+private val anyMapAdapter = stashMoshi.adapter<Map<String, Any?>>(
     Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java),
 )
 
@@ -93,9 +87,9 @@ fun buildStashPluginStatusArgs(): Map<String, Any?> = linkedMapOf(
 )
 
 fun parseStashPluginsResponse(json: String): List<StashPluginInfo> {
-    val envelope = pluginMoshi.adapter(PluginsEnvelope::class.java).fromJson(json)
+    val envelope = stashMoshi.adapter(PluginsEnvelope::class.java).fromJson(json)
         ?: error("Empty plugins response")
-    envelope.graphQlErrorMessageOrNull()?.let { error("GraphQL error: $it") }
+    envelope.graphQlErrorMessageOrNull()?.let { error(redactStashCredentialText("GraphQL error: $it")) }
     return envelope.data?.plugins.orEmpty().mapNotNull { plugin ->
         val id = plugin.id?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         StashPluginInfo(
@@ -107,15 +101,15 @@ fun parseStashPluginsResponse(json: String): List<StashPluginInfo> {
 }
 
 fun parseRunPluginOperationResponse(json: String): String {
-    val envelope = pluginMoshi.adapter(RunPluginOperationEnvelope::class.java).fromJson(json)
+    val envelope = stashMoshi.adapter(RunPluginOperationEnvelope::class.java).fromJson(json)
         ?: error("Empty runPluginOperation response")
-    envelope.graphQlErrorMessageOrNull()?.let { error("GraphQL error: $it") }
+    envelope.graphQlErrorMessageOrNull()?.let { error(redactStashCredentialText("GraphQL error: $it")) }
     val operation = envelope.data?.runPluginOperation
         ?: error("Missing runPluginOperation response")
     return when (operation) {
         is String -> operation
         is Map<*, *> -> anyMapAdapter.toJson(operation.stringKeyMap())
-        is List<*> -> pluginMoshi.adapter(Any::class.java).toJson(operation)
+        is List<*> -> stashMoshi.adapter(Any::class.java).toJson(operation)
         else -> operation.toString()
     }
 }

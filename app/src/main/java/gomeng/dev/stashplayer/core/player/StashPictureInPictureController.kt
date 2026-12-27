@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Rational
@@ -25,6 +26,7 @@ data class StashPictureInPictureRequest(
     val canPlayPrevious: Boolean = false,
     val canPlayNext: Boolean = false,
     val aspectRatio: Rational = Rational(16, 9),
+    val sourceRectHint: Rect? = null,
 )
 
 interface StashPictureInPictureActionHandler {
@@ -35,19 +37,33 @@ interface StashPictureInPictureActionHandler {
 
 object StashPictureInPictureController {
     private var request: StashPictureInPictureRequest? = null
+    private var automaticEntry = false
     private var actionHandler: StashPictureInPictureActionHandler? = null
     private val mutableActive = MutableStateFlow(false)
 
     val active: StateFlow<Boolean> = mutableActive.asStateFlow()
 
     fun register(request: StashPictureInPictureRequest, activity: Activity?) {
+        if (this.request === request) return
         this.request = request
         updateParams(activity)
     }
 
-    fun unregister(request: StashPictureInPictureRequest) {
-        if (this.request == request) {
+    fun unregister(request: StashPictureInPictureRequest, activity: Activity? = null) {
+        if (this.request === request) {
             this.request = null
+            if (automaticEntry && activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                try {
+                    activity.setPictureInPictureParams(
+                        PictureInPictureParams.Builder().setAutoEnterEnabled(false).setActions(emptyList()).build(),
+                    )
+                } catch (_: IllegalStateException) {
+                    // The activity token may already be gone when the route is disposed.
+                } catch (_: SecurityException) {
+                    // The system can revoke PiP access while the activity is still finishing.
+                }
+            }
+            automaticEntry = false
         }
     }
 
@@ -67,35 +83,42 @@ object StashPictureInPictureController {
 
     fun isSupported(activity: Activity?): Boolean =
         activity != null &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
+    private fun StashPictureInPictureRequest.eligible(activity: Activity?, manual: Boolean = false) =
+        shouldEnterPictureInPictureOnUserLeave(
+            pictureInPictureEnabled = enabled,
+            pictureInPictureSupported = isSupported(activity),
+            playerRouteActive = activity != null && !activity.isFinishing && !activity.isDestroyed,
+            playbackReady = playbackReady,
+            locked = locked,
+            modalSurfaceOpen = modalSurfaceOpen,
+            playing = manual || isPlaying,
+        )
+
     fun updateParams(activity: Activity?) {
-        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (activity == null || !isSupported(activity)) return
         val currentRequest = request ?: return
-        runCatching {
-            activity.setPictureInPictureParams(buildParams(activity, currentRequest))
-        }
+        val enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && currentRequest.eligible(activity)
+        automaticEntry = runCatching {
+            activity.setPictureInPictureParams(buildParams(activity, currentRequest, enabled))
+        }.isSuccess && enabled
+    }
+
+    /** API 31+ handles the gesture itself. Keep the older path for API 29–30 and setup failures. */
+    fun enterOnUserLeaveIfEligible(activity: Activity): Boolean {
+        val current = request ?: return false
+        if (automaticEntry || !current.eligible(activity)) return false
+        return enterIfEligible(activity)
     }
 
     fun enterIfEligible(activity: Activity?): Boolean {
         val currentRequest = request ?: return false
-        val supported = isSupported(activity)
-        if (
-            activity == null ||
-            !shouldEnterPictureInPictureOnUserLeave(
-                pictureInPictureEnabled = currentRequest.enabled,
-                pictureInPictureSupported = supported,
-                playerRouteActive = true,
-                playbackReady = currentRequest.playbackReady,
-                locked = currentRequest.locked,
-                modalSurfaceOpen = currentRequest.modalSurfaceOpen,
-            )
-        ) {
+        if (activity == null || activity.isInPictureInPictureMode || !currentRequest.eligible(activity, manual = true)) {
             return false
         }
         return runCatching {
-            activity.enterPictureInPictureMode(buildParams(activity, currentRequest))
+            activity.enterPictureInPictureMode(buildParams(activity, currentRequest, automaticEntry))
         }.getOrDefault(false)
     }
 
@@ -108,11 +131,19 @@ object StashPictureInPictureController {
         }
     }
 
-    private fun buildParams(context: Context, request: StashPictureInPictureRequest): PictureInPictureParams {
+    private fun buildParams(
+        context: Context,
+        request: StashPictureInPictureRequest,
+        autoEnter: Boolean,
+    ): PictureInPictureParams {
         val actions = buildPictureInPictureActions(context, request)
         return PictureInPictureParams.Builder()
             .setAspectRatio(request.aspectRatio)
             .setActions(actions)
+            .setSourceRectHint(request.sourceRectHint)
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(autoEnter)
+            }
             .build()
     }
 
@@ -120,7 +151,6 @@ object StashPictureInPictureController {
         context: Context,
         request: StashPictureInPictureRequest,
     ): List<RemoteAction> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return emptyList()
         return buildPictureInPictureActionTypes(
             canPlayPrevious = request.canPlayPrevious,
             canPlayNext = request.canPlayNext,

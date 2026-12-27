@@ -1,8 +1,9 @@
 package gomeng.dev.stashplayer.core.player
 
-import kotlin.math.abs
 import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.ui.i18n.stashQuantityString
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import kotlin.math.abs
 
 fun playerPlaybackStatusTitle(status: PlayerPlaybackUiStatus): String = when (status) {
     PlayerPlaybackUiStatus.Loading -> stashString(R.string.auto_kr_0201)
@@ -544,7 +545,7 @@ fun buildPlayerOCounterActionRowItem(
     updating: Boolean,
 ): PlayerExpandedStashActionRowItem {
     val count = oCounter.coerceAtLeast(0)
-    val valueLabel = stashString(R.string.player_o_counter_value_label, count)
+    val valueLabel = stashQuantityString(R.plurals.player_o_counter_value_label, count, count)
     return PlayerExpandedStashActionRowItem(
         action = PlayerExpandedStashAction.OCounter,
         label = stashString(R.string.player_o_counter_label),

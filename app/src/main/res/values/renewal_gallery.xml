@@ -1,0 +1,26 @@
+<resources>
+    <string name="gallery_renewal_filmstrip">사진 필름스트립</string>
+    <string name="gallery_renewal_next_page">더 불러와 다음 사진 열기</string>
+    <string name="gallery_renewal_previous_page">더 불러와 이전 사진 열기</string>
+    <string name="gallery_renewal_linked_album">소속 앨범 %1$s 열기</string>
+    <string name="gallery_renewal_select_album">앨범 선택</string>
+    <string name="gallery_renewal_selected_albums">%1$d개 선택</string>
+    <string name="gallery_renewal_clear_conditions">조건 지우기</string>
+    <string name="gallery_renewal_remove_condition">%1$s 해제</string>
+    <string name="gallery_renewal_counter_saved">O %1$d · 저장됨</string>
+    <string name="gallery_renewal_interval_changed">슬라이드 간격 %1$d초</string>
+    <string name="gallery_renewal_zoom">%1$.1f×</string>
+    <string name="gallery_renewal_current_photo">현재 사진</string>
+    <string name="gallery_renewal_album_layout">상세 보기 방식</string>
+    <string name="gallery_renewal_album_details">앨범 정보</string>
+    <string name="gallery_renewal_files">파일</string>
+    <string name="gallery_renewal_linked_video">연결된 영상</string>
+    <string name="gallery_renewal_select_layout">목록으로</string>
+    <string name="gallery_renewal_more_albums">앨범 더보기</string>
+    <string name="gallery_renewal_current_sort">%1$s · %2$s</string>
+    <string name="gallery_renewal_saved">저장했어요</string>
+    <string name="gallery_renewal_deleted">삭제했어요</string>
+    <string name="gallery_renewal_save_failed">저장하지 못했어요</string>
+    <string name="gallery_renewal_done">완료</string>
+    <string name="gallery_renewal_page_size">한 번에 불러올 개수 · 현재 %1$d개</string>
+</resources>

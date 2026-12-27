@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -179,7 +179,7 @@ fun StashBottomSheetContainer(
         shape = RoundedCornerShape(policy.cornerRadiusDp.dp),
         color = treatment.containerRole.toStashSurfaceThemeColor().copy(alpha = treatment.containerAlpha),
         contentColor = treatment.contentRole.toStashSurfaceThemeColor(),
-        tonalElevation = treatment.tonalElevationDp.dp,
+        shadowElevation = treatment.tonalElevationDp.dp,
         border = BorderStroke(
             width = 1.dp,
             color = treatment.borderRole.toStashSurfaceThemeColor().copy(alpha = treatment.borderAlpha),
@@ -221,8 +221,8 @@ fun StashSheetHeader(
         ) {
             Text(
                 text = model.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title3,
+                color = MiuixTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -230,8 +230,8 @@ fun StashSheetHeader(
             if (model.subtitle != null) {
                 Text(
                     text = model.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -318,7 +318,7 @@ fun StashSheetOptionRow(
                 ) {
                     Text(
                         text = model.title,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MiuixTheme.textStyles.body1,
                         color = colors.content,
                         fontWeight = if (model.current || model.selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
@@ -327,7 +327,7 @@ fun StashSheetOptionRow(
                     if (model.subtitle != null) {
                         Text(
                             text = model.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MiuixTheme.textStyles.body2,
                             color = colors.secondaryContent,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -344,7 +344,7 @@ fun StashSheetOptionRow(
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = policy.contentPaddingDp.dp),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = policy.dividerAlpha),
+                color = MiuixTheme.colorScheme.outline.copy(alpha = policy.dividerAlpha),
             )
         }
     }
@@ -361,35 +361,35 @@ private data class StashSheetOptionColors(
 @Composable
 private fun stashSheetOptionColors(tone: StashSheetOptionTone): StashSheetOptionColors = when (tone) {
     StashSheetOptionTone.Normal -> StashSheetOptionColors(
-        container = MaterialTheme.colorScheme.surface.copy(alpha = StashAlpha.Glass),
-        content = MaterialTheme.colorScheme.onSurface,
-        secondaryContent = MaterialTheme.colorScheme.onSurfaceVariant,
-        border = MaterialTheme.colorScheme.outline.copy(alpha = stashSheetPolicy().borderAlpha),
-        accent = MaterialTheme.colorScheme.primary,
+        container = MiuixTheme.colorScheme.surface.copy(alpha = StashAlpha.Glass),
+        content = MiuixTheme.colorScheme.onSurface,
+        secondaryContent = MiuixTheme.colorScheme.onSurfaceSecondary,
+        border = MiuixTheme.colorScheme.outline.copy(alpha = stashSheetPolicy().borderAlpha),
+        accent = MiuixTheme.colorScheme.primary,
     )
 
     StashSheetOptionTone.Selected -> StashSheetOptionColors(
-        container = MaterialTheme.colorScheme.primaryContainer.copy(alpha = StashAlpha.SelectedContainer),
-        content = MaterialTheme.colorScheme.onPrimaryContainer,
-        secondaryContent = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f),
-        border = MaterialTheme.colorScheme.primary.copy(alpha = stashSheetPolicy().selectedBorderAlpha),
-        accent = MaterialTheme.colorScheme.primary,
+        container = MiuixTheme.colorScheme.primaryContainer.copy(alpha = StashAlpha.SelectedContainer),
+        content = MiuixTheme.colorScheme.onPrimaryContainer,
+        secondaryContent = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f),
+        border = MiuixTheme.colorScheme.primary.copy(alpha = stashSheetPolicy().selectedBorderAlpha),
+        accent = MiuixTheme.colorScheme.primary,
     )
 
     StashSheetOptionTone.Current -> StashSheetOptionColors(
-        container = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = StashAlpha.SelectedContainer),
-        content = MaterialTheme.colorScheme.onSecondaryContainer,
-        secondaryContent = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.76f),
-        border = MaterialTheme.colorScheme.secondary.copy(alpha = stashSheetPolicy().selectedBorderAlpha),
-        accent = MaterialTheme.colorScheme.secondary,
+        container = MiuixTheme.colorScheme.secondaryContainer.copy(alpha = StashAlpha.SelectedContainer),
+        content = MiuixTheme.colorScheme.onSecondaryContainer,
+        secondaryContent = MiuixTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.76f),
+        border = MiuixTheme.colorScheme.secondary.copy(alpha = stashSheetPolicy().selectedBorderAlpha),
+        accent = MiuixTheme.colorScheme.secondary,
     )
 
     StashSheetOptionTone.Disabled -> StashSheetOptionColors(
-        container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.Glass),
-        content = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
-        secondaryContent = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
-        border = MaterialTheme.colorScheme.outline.copy(alpha = stashSheetPolicy().borderAlpha),
-        accent = MaterialTheme.colorScheme.outline.copy(alpha = stashSheetPolicy().selectedBorderAlpha),
+        container = MiuixTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.Glass),
+        content = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.48f),
+        secondaryContent = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.42f),
+        border = MiuixTheme.colorScheme.outline.copy(alpha = stashSheetPolicy().borderAlpha),
+        accent = MiuixTheme.colorScheme.outline.copy(alpha = stashSheetPolicy().selectedBorderAlpha),
     )
 }
 

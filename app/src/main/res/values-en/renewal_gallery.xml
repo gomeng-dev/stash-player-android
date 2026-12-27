@@ -1,0 +1,26 @@
+<resources>
+    <string name="gallery_renewal_filmstrip">Photo filmstrip</string>
+    <string name="gallery_renewal_next_page">Load and open the next photo</string>
+    <string name="gallery_renewal_previous_page">Load and open the previous photo</string>
+    <string name="gallery_renewal_linked_album">Open album %1$s</string>
+    <string name="gallery_renewal_select_album">Select album</string>
+    <string name="gallery_renewal_selected_albums">Selected (%1$d)</string>
+    <string name="gallery_renewal_clear_conditions">Clear filters</string>
+    <string name="gallery_renewal_remove_condition">Remove %1$s</string>
+    <string name="gallery_renewal_counter_saved">O %1$d · Saved</string>
+    <string name="gallery_renewal_interval_changed">Slide interval · %1$d s</string>
+    <string name="gallery_renewal_zoom">%1$.1f×</string>
+    <string name="gallery_renewal_current_photo">Current photo</string>
+    <string name="gallery_renewal_album_layout">Album layout</string>
+    <string name="gallery_renewal_album_details">Album details</string>
+    <string name="gallery_renewal_files">Files</string>
+    <string name="gallery_renewal_linked_video">Linked video</string>
+    <string name="gallery_renewal_select_layout">Back to list</string>
+    <string name="gallery_renewal_more_albums">More album actions</string>
+    <string name="gallery_renewal_current_sort">%1$s · %2$s</string>
+    <string name="gallery_renewal_saved">Filter saved</string>
+    <string name="gallery_renewal_deleted">Filter deleted</string>
+    <string name="gallery_renewal_save_failed">Couldn’t save this filter</string>
+    <string name="gallery_renewal_done">Done</string>
+    <string name="gallery_renewal_page_size">Items per page · %1$d</string>
+</resources>

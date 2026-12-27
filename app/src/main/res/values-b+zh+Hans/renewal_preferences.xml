@@ -1,0 +1,25 @@
+<resources>
+    <string name="renewal_preferences_theme">主题</string>
+    <string name="renewal_preferences_accent">强调色</string>
+    <string name="renewal_preferences_scale">界面缩放</string>
+    <string name="renewal_preferences_player_scale">普通播放器保持 100% 缩放。</string>
+    <string name="renewal_preferences_reset_scale">恢复默认值</string>
+    <string name="renewal_preferences_scale_value">%1$d%%</string>
+    <string name="renewal_preferences_subtitles">字幕语言可在播放设置中更改。</string>
+    <string name="renewal_preferences_delete_confirm">确认一次，默认选中原始文件和生成的文件</string>
+    <string name="renewal_preferences_delete_now">立即从服务器删除</string>
+    <string name="renewal_preferences_app_lock">应用锁</string>
+    <string name="renewal_preferences_auth_required">使用生物识别或设备锁</string>
+    <string name="renewal_preferences_lock_now">立即锁定</string>
+    <string name="renewal_preferences_recent_preview">最近任务预览</string>
+    <string name="renewal_preferences_recent_hidden">仅隐藏最近任务中的预览。</string>
+    <string name="renewal_preferences_recent_visible">最近任务中会显示应用画面。</string>
+    <string name="renewal_preferences_recent_secure">此 Android 版本隐藏预览后也可能限制截屏。</string>
+    <string name="renewal_preferences_backup">备份与设备迁移</string>
+    <string name="renewal_preferences_exclusions">排除项</string>
+    <string name="renewal_preferences_auto_backup">自动备份</string>
+    <string name="renewal_preferences_transfer">设备迁移</string>
+    <string name="renewal_preferences_backup_excluded">Android 自动备份会排除含服务器连接信息和应用设置的文件。</string>
+    <string name="renewal_preferences_transfer_excluded">Android 设备迁移会排除含服务器连接信息和应用设置的文件。</string>
+    <string name="renewal_preferences_write_error">设置保存失败。</string>
+</resources>

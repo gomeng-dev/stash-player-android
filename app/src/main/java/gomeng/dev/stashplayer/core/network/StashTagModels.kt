@@ -1,7 +1,5 @@
 package gomeng.dev.stashplayer.core.network
 
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.IOException
 import java.net.URI
 import java.util.Locale
@@ -121,10 +119,6 @@ fun deriveStashTagThumbsVttUrl(spriteUrl: String): String {
     return normalized.replace(replacement.first, replacement.second)
 }
 
-private val stashTagMoshi: Moshi = Moshi.Builder()
-    .add(KotlinJsonAdapterFactory())
-    .build()
-
 private data class StashTagPredictEnvelope(
     val data: List<Map<String, StashTagPredictMeta>> = emptyList(),
 )
@@ -142,7 +136,7 @@ fun buildStashTagPredictPayload(
 ): String = "{\"data\":[${imageDataUrl.toJsonString()},${vttDataUrl.toJsonString()},${queryThreshold}]}"
 
 fun parseStashTagPredictResponse(json: String): List<StashTagPrediction> {
-    val envelope = stashTagMoshi.adapter(StashTagPredictEnvelope::class.java).fromJson(json)
+    val envelope = stashMoshi.adapter(StashTagPredictEnvelope::class.java).fromJson(json)
     val matches = envelope?.data?.firstOrNull().orEmpty()
     return matches.mapNotNull { (name, meta) ->
         val normalizedName = name.trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null

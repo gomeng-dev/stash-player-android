@@ -9,19 +9,25 @@ import kotlin.math.roundToInt
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
-private val PLAYER_PLAYBACK_MENU_MAX_HEIGHT_DP = 560
-private val PLAYER_PLAYBACK_MENU_SCROLL_THRESHOLD = 8
-
 data class PlayerQueueItem(
     val sceneId: String,
     val title: String,
     val thumbnailUrl: String? = null,
+    val durationText: String? = null,
+)
+
+private fun SceneCardModel.toQueueItem() = PlayerQueueItem(
+    sceneId = id,
+    title = title,
+    thumbnailUrl = thumbnailUrl,
+    durationText = durationText.takeIf { it.isNotBlank() },
 )
 
 sealed interface PlayerPlaybackQueueContinuation {
     val nextPage: Int
     val pageSize: Int
     val hasMore: Boolean
+    val hideCompleted: Boolean
 
     data class Browse(
         val sort: String,
@@ -30,6 +36,7 @@ sealed interface PlayerPlaybackQueueContinuation {
         override val nextPage: Int,
         override val pageSize: Int,
         override val hasMore: Boolean,
+        override val hideCompleted: Boolean = false,
     ) : PlayerPlaybackQueueContinuation
 
     data class Explore(
@@ -40,6 +47,7 @@ sealed interface PlayerPlaybackQueueContinuation {
         override val nextPage: Int,
         override val pageSize: Int,
         override val hasMore: Boolean,
+        override val hideCompleted: Boolean = false,
     ) : PlayerPlaybackQueueContinuation
 }
 
@@ -62,23 +70,49 @@ data class PlayerPlaylistUiItem(
     val isCurrent: Boolean,
     val index: Int,
     val total: Int,
+    val durationText: String? = null,
 )
 
 data class PlayerPlaybackQueue(
     val items: List<PlayerQueueItem> = emptyList(),
     val currentSceneId: String? = null,
     val shuffleEnabled: Boolean = false,
-    private val detachedCurrentOrderIndex: Int? = null,
-    private val detachedSequentialOrderIndex: Int? = null,
+    internal val detachedCurrentOrderIndex: Int? = null,
+    internal val detachedSequentialOrderIndex: Int? = null,
     internal val sequentialItems: List<PlayerQueueItem>? = null,
+    val selectionOnly: Boolean = false,
 ) {
     val hasQueue: Boolean get() = items.size > 1
 
-    fun withCurrent(sceneId: String): PlayerPlaybackQueue = copy(
+    fun withCurrent(sceneId: String): PlayerPlaybackQueue = if (sceneId == currentSceneId) this else copy(
         currentSceneId = sceneId,
         detachedCurrentOrderIndex = null,
         detachedSequentialOrderIndex = null,
     )
+
+    /** Keep the playing item, even if it was removed from the visible playlist. */
+    fun playNext(item: PlayerQueueItem): PlayerPlaybackQueue {
+        if (currentSceneId == null || item.sceneId.isBlank() || item.sceneId == currentSceneId) return this
+
+        fun insert(order: List<PlayerQueueItem>, detached: Int?): Pair<List<PlayerQueueItem>, Int?> {
+            val current = order.indexOfFirst { it.sceneId == currentSceneId }
+            val slot = if (current >= 0) current + 1 else detached ?: 0
+            val old = order.indexOfFirst { it.sceneId == item.sceneId }
+            val cleaned = order.toMutableList()
+            if (old >= 0) cleaned.removeAt(old)
+            val index = (slot - if (old in 0 until slot) 1 else 0).coerceIn(0, cleaned.size)
+            cleaned.add(index, item)
+            return cleaned to index.takeIf { current < 0 }
+        }
+        val (ordered, detached) = insert(items, detachedCurrentOrderIndex)
+        val original = sequentialItems?.let { insert(it, detachedSequentialOrderIndex) }
+        return copy(
+            items = ordered,
+            detachedCurrentOrderIndex = detached,
+            sequentialItems = original?.first,
+            detachedSequentialOrderIndex = original?.second,
+        )
+    }
 
     fun toggleShuffle(): PlayerPlaybackQueue = withShuffleEnabled(true)
 
@@ -105,6 +139,7 @@ data class PlayerPlaybackQueue(
             },
             shuffleEnabled = true,
             sequentialItems = baseSequentialItems,
+            detachedSequentialOrderIndex = detachedSequentialOrderIndex ?: detachedCurrentOrderIndex,
         )
     }
 
@@ -126,8 +161,10 @@ data class PlayerPlaybackQueue(
 
     fun trailingPlaybackItemCount(sceneId: String): Int {
         val order = playbackOrderSceneIds()
-        val index = order.indexOf(sceneId).takeIf { it >= 0 } ?: return 0
-        return order.lastIndex - index
+        val index = order.indexOf(sceneId)
+        if (index >= 0) return order.lastIndex - index
+        val slot = detachedCurrentOrderIndex?.takeIf { currentSceneId == sceneId } ?: return 0
+        return (order.size - slot).coerceAtLeast(0)
     }
 
     private fun itemSceneIds(): List<String> = items.map { it.sceneId }
@@ -158,7 +195,7 @@ fun buildLoadedResultPlaybackQueue(
 ): PlayerPlaybackQueue {
     val loadedItems = scenes
         .distinctBy { it.id }
-        .map { scene -> PlayerQueueItem(sceneId = scene.id, title = scene.title, thumbnailUrl = scene.thumbnailUrl) }
+        .map { scene -> scene.toQueueItem() }
     val items = when {
         loadedItems.isEmpty() -> listOf(PlayerQueueItem(sceneId = selectedSceneId, title = selectedSceneId))
         loadedItems.any { it.sceneId == selectedSceneId } -> loadedItems
@@ -184,7 +221,7 @@ fun handOffLoadedResultPlaybackQueue(
         randomShuffle = randomShuffle,
     )
     return if (
-        currentQueue.items == nextQueue.items &&
+        !currentQueue.selectionOnly && currentQueue.items == nextQueue.items &&
         currentQueue.shuffleEnabled == nextQueue.shuffleEnabled &&
         currentQueue.sequentialItems == nextQueue.sequentialItems
     ) {
@@ -214,9 +251,10 @@ fun appendLoadedResultPlaybackQueue(
 ): PlayerPlaybackQueue {
     if (scenes.isEmpty()) return queue
     val existingIds = queue.items.mapTo(mutableSetOf()) { it.sceneId }
+    queue.currentSceneId?.let(existingIds::add)
     val appendedItems = scenes
         .filter { scene -> existingIds.add(scene.id) }
-        .map { scene -> PlayerQueueItem(sceneId = scene.id, title = scene.title, thumbnailUrl = scene.thumbnailUrl) }
+        .map { scene -> scene.toQueueItem() }
     if (appendedItems.isEmpty()) return queue
     return queue.copy(
         items = queue.items + appendedItems,
@@ -247,11 +285,9 @@ fun shouldLoadMorePlayerPlaylistItems(
     minimumTrailingCount: Int,
     hasMore: Boolean,
 ): Boolean =
-    hasMore &&
+    hasMore && !queue.selectionOnly &&
         minimumTrailingCount > 0 &&
         queue.trailingPlaybackItemCount(currentSceneId) < minimumTrailingCount
-
-fun playerPlaybackMenuMaxHeightDp(): Int = PLAYER_PLAYBACK_MENU_MAX_HEIGHT_DP
 
 fun playerPlaylistDrawerTitle(total: Int, shuffleEnabled: Boolean): String = buildString {
     append(stashString(R.string.auto_kr_0243))
@@ -281,9 +317,6 @@ fun playerPlaylistSheetItemTrailingLabel(item: PlayerPlaylistUiItem): String? =
 fun playerPlaylistCurrentItemScrollIndex(items: List<PlayerPlaylistUiItem>): Int =
     items.indexOfFirst { it.isCurrent }.coerceAtLeast(0)
 
-fun shouldUseScrollablePlaybackOptionsMenu(streamSourceCount: Int): Boolean =
-    streamSourceCount >= PLAYER_PLAYBACK_MENU_SCROLL_THRESHOLD
-
 fun buildPlayerPlaylistUiItems(queue: PlayerPlaybackQueue): List<PlayerPlaylistUiItem> {
     val itemsBySceneId = queue.items.associateBy { it.sceneId }
     val playbackOrder = queue.playbackOrderSceneIds()
@@ -297,6 +330,7 @@ fun buildPlayerPlaylistUiItems(queue: PlayerPlaybackQueue): List<PlayerPlaylistU
             isCurrent = sceneId == queue.currentSceneId,
             index = index + 1,
             total = total,
+            durationText = item.durationText,
         )
     }
 }
@@ -320,8 +354,11 @@ fun removePlayerPlaylistItem(
         ?.indexOfFirst { it.sceneId == sceneId }
         ?.takeIf { it >= 0 }
     val nextItems = queue.items.filterNot { it.sceneId == sceneId }
-    val detachedIndex = if (sceneId == queue.currentSceneId) removeIndex else null
-    val detachedSequentialIndex = if (sceneId == queue.currentSceneId) sequentialRemoveIndex else null
+    fun shift(slot: Int?, removed: Int?): Int? =
+        if (sceneId == queue.currentSceneId) removed
+        else if (slot != null && removed != null && removed < slot) slot - 1 else slot
+    val detachedIndex = shift(queue.detachedCurrentOrderIndex, removeIndex)
+    val detachedSequentialIndex = shift(queue.detachedSequentialOrderIndex, sequentialRemoveIndex)
     return queue.copy(
         items = nextItems,
         detachedCurrentOrderIndex = detachedIndex,
@@ -354,42 +391,17 @@ fun applyPlayerPlaylistDeleteResult(
         )
     }
     val currentQueue = queue.withCurrent(currentSceneId)
-    val originalOrder = currentQueue.playbackOrderSceneIds()
-    val currentIndex = originalOrder.indexOf(currentSceneId)
-    val remainingItems = currentQueue.items.filterNot { it.sceneId in result.deletedSceneIds }
-    val remainingOrder = originalOrder.filterNot { it in result.deletedSceneIds }
-    val currentWasDeleted = currentSceneId in result.deletedSceneIds
-
-    if (!currentWasDeleted) {
-        return PlayerPlaylistDeleteCleanupResult(
-            queue = currentQueue.copy(
-                items = remainingItems,
-                sequentialItems = currentQueue.sequentialItems?.filterNot { it.sceneId in result.deletedSceneIds },
-            ),
-            sceneToOpen = null,
-            shouldExitPlayer = false,
-        )
+    // Deleting an item before a detached playing scene also shifts its insertion slot.
+    val remaining = result.deletedSceneIds.fold(currentQueue, ::removePlayerPlaylistItem)
+    if (currentSceneId !in result.deletedSceneIds) {
+        return PlayerPlaylistDeleteCleanupResult(remaining, sceneToOpen = null, shouldExitPlayer = false)
     }
-
-    val replacementSceneId = remainingOrder.getOrNull(currentIndex)
-        ?: remainingOrder.getOrNull(currentIndex - 1)
-    if (replacementSceneId == null) {
-        return PlayerPlaylistDeleteCleanupResult(
-            queue = PlayerPlaybackQueue.Empty,
-            sceneToOpen = null,
-            shouldExitPlayer = true,
-        )
+    val replacement = remaining.nextSceneId() ?: remaining.previousSceneId() ?: remaining.items.firstOrNull()?.sceneId
+    return if (replacement == null) {
+        PlayerPlaylistDeleteCleanupResult(PlayerPlaybackQueue.Empty, sceneToOpen = null, shouldExitPlayer = true)
+    } else {
+        PlayerPlaylistDeleteCleanupResult(remaining.withCurrent(replacement), replacement, shouldExitPlayer = false)
     }
-    return PlayerPlaylistDeleteCleanupResult(
-        queue = currentQueue.copy(
-            items = remainingItems,
-            currentSceneId = replacementSceneId,
-            detachedCurrentOrderIndex = null,
-            sequentialItems = currentQueue.sequentialItems?.filterNot { it.sceneId in result.deletedSceneIds },
-        ),
-        sceneToOpen = replacementSceneId,
-        shouldExitPlayer = false,
-    )
 }
 
 fun reorderPlayerPlaylistItem(
@@ -454,6 +466,7 @@ fun appendSimilarSceneToPlaybackQueue(
     sceneId: String,
     title: String,
     thumbnailUrl: String?,
+    durationText: String? = null,
 ): PlayerPlaybackQueue {
     val normalizedSceneId = sceneId.trim()
     if (normalizedSceneId.isBlank()) return queue.withCurrent(currentSceneId)
@@ -464,6 +477,7 @@ fun appendSimilarSceneToPlaybackQueue(
         sceneId = normalizedSceneId,
         title = itemTitle,
         thumbnailUrl = thumbnailUrl,
+        durationText = durationText,
     )
     return currentQueue.copy(
         items = currentQueue.items + newItem,
@@ -477,7 +491,7 @@ fun appendTopRecommendedSceneToPlaybackQueue(
     recommendations: List<SimilarSceneRecommendation>,
 ): PlayerRecommendedQueueAppendResult? {
     val currentQueue = queue.withCurrent(currentSceneId)
-    val existingIds = currentQueue.items.mapTo(mutableSetOf()) { it.sceneId }
+    val existingIds = currentQueue.items.mapTo(mutableSetOf(currentSceneId)) { it.sceneId }
     val recommendation = recommendations.firstOrNull { candidate ->
         val candidateSceneIds = candidate.recommendedQueueSceneIds()
         candidateSceneIds.isNotEmpty() && candidateSceneIds.none { it in existingIds }
@@ -494,6 +508,7 @@ fun appendTopRecommendedSceneToPlaybackQueue(
         sceneId = sceneId,
         title = title,
         thumbnailUrl = thumbnailUrl,
+        durationText = gomeng.dev.stashplayer.core.model.formatSimilarSceneDuration(recommendation.scene.durationSeconds),
     )
     if (updatedQueue.items.size == currentQueue.items.size) return null
     return PlayerRecommendedQueueAppendResult(
@@ -502,7 +517,7 @@ fun appendTopRecommendedSceneToPlaybackQueue(
     )
 }
 
-private fun SimilarSceneRecommendation.recommendedQueueSceneId(): String =
+internal fun SimilarSceneRecommendation.recommendedQueueSceneId(): String =
     sceneId.trim().ifBlank { scene.id.trim() }
 
 private fun SimilarSceneRecommendation.recommendedQueueSceneIds(): Set<String> = buildSet {
@@ -516,6 +531,7 @@ fun selectSimilarSceneForPlayback(
     sceneId: String,
     title: String,
     thumbnailUrl: String?,
+    durationText: String? = null,
 ): PlayerPlaybackQueue {
     val normalizedSceneId = sceneId.trim()
     if (normalizedSceneId.isBlank()) return queue.withCurrent(currentSceneId)
@@ -525,6 +541,7 @@ fun selectSimilarSceneForPlayback(
         sceneId = normalizedSceneId,
         title = title,
         thumbnailUrl = thumbnailUrl,
+        durationText = durationText,
     ).withCurrent(normalizedSceneId)
 }
 

@@ -16,16 +16,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import gomeng.dev.stashplayer.design.StashAction
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import gomeng.dev.stashplayer.design.ModalBottomSheet
+import gomeng.dev.stashplayer.design.StashField
+import top.yukonga.miuix.kmp.basic.Text
+import gomeng.dev.stashplayer.design.StashTextAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import gomeng.dev.stashplayer.R
@@ -50,7 +52,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StashImageSavedFilterSheet(
     savedFilters: List<LocalSavedImageFilter>,
@@ -64,6 +66,7 @@ fun StashImageSavedFilterSheet(
     onQuickSaveCurrentFilter: (String, StashImageFilterState) -> Unit,
     onDeleteSavedFilter: (LocalSavedImageFilter) -> Unit,
     onDismiss: () -> Unit,
+    feedback: String? = null,
 ) {
     var savedFilterSearchQuery by remember { mutableStateOf("") }
     val existingNames = savedFilters.map { it.name }
@@ -95,14 +98,14 @@ fun StashImageSavedFilterSheet(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(stashString(R.string.auto_kr_0344), style = MaterialTheme.typography.titleLarge)
+                    Text(stashString(R.string.auto_kr_0344), style = MiuixTheme.textStyles.title2)
                     Text(
                         text = buildString {
                             append(if (savedFilters.isEmpty()) stashString(R.string.auto_kr_0345) else stashString(R.string.auto_kr_0346, savedFilters.size))
                             if (visibleRecentFilters.isNotEmpty()) append(stashString(R.string.auto_kr_0347, visibleRecentFilters.size))
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     )
                 }
                 IconButton(onClick = onDismiss) {
@@ -118,7 +121,7 @@ fun StashImageSavedFilterSheet(
                 if (visibleRecentFilters.isNotEmpty()) {
                     item(key = "recent_image_filters") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stashString(R.string.auto_kr_0351), style = MaterialTheme.typography.titleMedium)
+                            Text(stashString(R.string.auto_kr_0351), style = MiuixTheme.textStyles.title3)
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -148,14 +151,17 @@ fun StashImageSavedFilterSheet(
 
                 item(key = "current_image_filter") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stashString(R.string.auto_kr_0353), style = MaterialTheme.typography.titleMedium)
+                        Text(stashString(R.string.auto_kr_0353), style = MiuixTheme.textStyles.title3)
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             val chips = currentFilter.activeFilterChips()
-                            if (chips.isEmpty()) {
+                            if (currentFilter.savedQuery.isNotBlank()) {
+                                Text(currentFilter.savedQuery, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (chips.isEmpty() && currentFilter.savedQuery.isBlank()) {
                                 StashVisibilityFilterChip(selected = false, onClick = {}, label = { Text(stashString(R.string.auto_kr_0354)) })
                             } else {
                                 chips.forEach { chip ->
@@ -163,13 +169,13 @@ fun StashImageSavedFilterSheet(
                                 }
                             }
                         }
-                        OutlinedTextField(
+                        StashField(
                             value = savedFilterName,
                             onValueChange = onSavedFilterNameChange,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = { Text(stashString(R.string.auto_kr_0324)) },
-                            placeholder = { Text(stashString(R.string.auto_kr_0325)) },
+                            label = stashString(R.string.auto_kr_0324),
+                            placeholder = stashString(R.string.auto_kr_0325),
                             supportingText = {
                                 when {
                                     duplicateName != null -> Text(stashString(R.string.auto_kr_0355, duplicateName, uniqueName))
@@ -181,16 +187,17 @@ fun StashImageSavedFilterSheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Button(
+                            StashAction(
                                 onClick = { onSaveCurrentFilter(uniqueName, currentFilter) },
-                                enabled = canSaveCurrent,
+                                enabled = canSaveCurrent && savedFilterName.isNotBlank(),
                             ) {
                                 Text(stashString(R.string.auto_kr_0357))
                             }
-                            TextButton(
+                            StashTextAction(
                                 onClick = {
                                     val suffix = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date())
-                                    onQuickSaveCurrentFilter(currentFilter.quickSavedImageFilterName(suffix), currentFilter)
+                                    val name = currentFilter.quickSavedImageFilterName(suffix)
+                                    onQuickSaveCurrentFilter(uniqueStashSavedFilterName(name, existingNames), currentFilter)
                                 },
                                 enabled = canSaveCurrent,
                             ) {
@@ -202,12 +209,12 @@ fun StashImageSavedFilterSheet(
                 }
 
                 item(key = "saved_image_search") {
-                    OutlinedTextField(
+                    StashField(
                         value = savedFilterSearchQuery,
                         onValueChange = { savedFilterSearchQuery = it },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        label = { Text(stashString(R.string.auto_kr_0359)) },
+                        label = stashString(R.string.auto_kr_0359),
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                     )
                 }
@@ -216,8 +223,8 @@ fun StashImageSavedFilterSheet(
                     item(key = "saved_image_empty") {
                         Text(
                             text = if (savedFilters.isEmpty()) stashString(R.string.auto_kr_0360) else stashString(R.string.auto_kr_0361),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
                         )
                     }
                 } else {
@@ -227,7 +234,7 @@ fun StashImageSavedFilterSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TextButton(
+                            StashTextAction(
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     onApplySavedFilter(savedFilter)
@@ -243,7 +250,7 @@ fun StashImageSavedFilterSheet(
                                         text = savedFilter.filterState.imageFilterSummaryLabel(),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MiuixTheme.textStyles.footnote2,
                                     )
                                 }
                             }
@@ -261,8 +268,17 @@ fun StashImageSavedFilterSheet(
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismiss) {
+                if (!feedback.isNullOrBlank()) {
+                    Text(
+                        text = feedback,
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                }
+                StashTextAction(onClick = onDismiss) {
                     Text(stashString(R.string.auto_kr_0348))
                 }
             }

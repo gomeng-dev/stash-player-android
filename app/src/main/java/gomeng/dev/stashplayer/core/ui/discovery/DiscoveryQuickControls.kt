@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,12 +14,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.StashVideoFilterState
 import gomeng.dev.stashplayer.core.model.stashDiscoveryPrimaryQuickControlLabels
 import gomeng.dev.stashplayer.core.model.stashScenesToolbarRandomActionLabel
 import gomeng.dev.stashplayer.core.ui.components.StashUnifiedFilterButton
-import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import gomeng.dev.stashplayer.design.StashMenu
+import gomeng.dev.stashplayer.design.StashMenuItem
+import gomeng.dev.stashplayer.design.StashOutlineAction
+import top.yukonga.miuix.kmp.basic.Text
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -62,7 +62,7 @@ fun <T> DiscoveryQuickControls(
             onSelect = onSelectSort,
         )
         if (sortDirectionLabel != null && onToggleSortDirection != null) {
-            OutlinedButton(
+            StashOutlineAction(
                 onClick = onToggleSortDirection,
                 enabled = isConfigured,
             ) {
@@ -75,7 +75,7 @@ fun <T> DiscoveryQuickControls(
             savedFilterCount = savedFilterCount,
             onClick = onOpenFilter,
         )
-        OutlinedButton(
+        StashOutlineAction(
             onClick = onToggleRandomShuffle,
             enabled = isConfigured,
         ) {
@@ -105,18 +105,18 @@ private fun <T> DiscoveryToolbarDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(
+        StashOutlineAction(
             onClick = { expanded = true },
             enabled = enabled,
         ) {
             Text("$label: $value")
         }
-        DropdownMenu(
+        StashMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
             options.forEach { option ->
-                DropdownMenuItem(
+                StashMenuItem(
                     text = { Text(optionLabel(option)) },
                     onClick = {
                         expanded = false

@@ -1,0 +1,25 @@
+<resources>
+    <string name="renewal_preferences_theme">Theme</string>
+    <string name="renewal_preferences_accent">Accent color</string>
+    <string name="renewal_preferences_scale">Interface scale</string>
+    <string name="renewal_preferences_player_scale">The standard player stays at 100%.</string>
+    <string name="renewal_preferences_reset_scale">Restore default</string>
+    <string name="renewal_preferences_scale_value">%1$d%%</string>
+    <string name="renewal_preferences_subtitles">Change the subtitle language in Playback.</string>
+    <string name="renewal_preferences_delete_confirm">Confirm once with original and generated files selected</string>
+    <string name="renewal_preferences_delete_now">Delete immediately from the server</string>
+    <string name="renewal_preferences_app_lock">App lock</string>
+    <string name="renewal_preferences_auth_required">Use biometrics or the device lock</string>
+    <string name="renewal_preferences_lock_now">Lock now</string>
+    <string name="renewal_preferences_recent_preview">Recents preview</string>
+    <string name="renewal_preferences_recent_hidden">Only the preview in Recents is hidden.</string>
+    <string name="renewal_preferences_recent_visible">The screen is visible in Recents.</string>
+    <string name="renewal_preferences_recent_secure">On this Android version, hiding the preview may also block screenshots.</string>
+    <string name="renewal_preferences_backup">Backup and device transfer</string>
+    <string name="renewal_preferences_exclusions">Excluded data</string>
+    <string name="renewal_preferences_auto_backup">Auto backup</string>
+    <string name="renewal_preferences_transfer">Device transfer</string>
+    <string name="renewal_preferences_backup_excluded">Android auto backup excludes the settings file containing the server connection and app preferences.</string>
+    <string name="renewal_preferences_transfer_excluded">Android device transfer excludes the settings file containing the server connection and app preferences.</string>
+    <string name="renewal_preferences_write_error">Could not save the setting.</string>
+</resources>

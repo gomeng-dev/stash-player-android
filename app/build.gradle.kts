@@ -2,10 +2,10 @@ import java.util.Base64
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.serialization)
+    alias(libs.plugins.ksp)
 }
 
 val localProperties = Properties().apply {
@@ -54,14 +54,14 @@ if (releaseSigningKeystoreBase64 != null) {
 
 android {
     namespace = "gomeng.dev.stashplayer"
-    compileSdk = 35
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "gomeng.dev.stashplayer"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 71
-        versionName = "1.16.2"
+        targetSdk = 37
+        versionCode = 72
+        versionName = "1.17.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -80,7 +80,10 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // Instrumentation can change the server and deletion preferences. Keep it off user installations.
+            applicationIdSuffix = if (providers.gradleProperty("isolatedTests").orNull == "true") {
+                ".uitest.debug"
+            } else ".debug"
             versionNameSuffix = "-debug"
         }
 
@@ -101,9 +104,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    // The app language can differ from the device language, including on offline servers.
+    bundle { language { enableSplit = false } }
 
     buildFeatures {
         compose = true
@@ -116,52 +118,45 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
+    implementation(project(":domain"))
+    implementation(project(":design"))
+    implementation(platform(libs.compose.bom))
+    androidTestImplementation(platform(libs.compose.bom))
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    implementation(libs.androidx.core)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.biometric)
+    implementation(libs.lifecycle.runtime)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.lifecycle.navigation)
+    implementation(libs.coroutines)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.preview)
+    implementation(libs.compose.icons)
+    implementation(libs.navigation.runtime)
+    implementation(libs.navigation.ui)
+    implementation(libs.bundles.media3)
+    implementation(libs.bundles.coil)
+    implementation(libs.room.runtime)
+    implementation(libs.sqlite.framework)
+    ksp(libs.room.compiler)
+    implementation(libs.datastore)
+    implementation(libs.okhttp)
+    implementation(libs.moshi)
 
-    implementation(composeBom)
-    androidTestImplementation(composeBom)
-
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.navigation:navigation-compose:2.8.2")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
-    implementation("androidx.compose.material:material-icons-extended")
-
-    implementation("androidx.media3:media3-exoplayer:1.8.1")
-    implementation("androidx.media3:media3-datasource-okhttp:1.8.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.8.1")
-    implementation("androidx.media3:media3-exoplayer-dash:1.8.1")
-    implementation("androidx.media3:media3-ui:1.8.1")
-    implementation("androidx.media3:media3-session:1.8.1")
-
-    implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("io.coil-kt:coil-gif:2.7.0")
-
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
-
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
-
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
-    implementation("com.squareup.retrofit2:converter-moshi:2.11.0")
-    implementation("com.squareup.moshi:moshi-kotlin:1.15.1")
-
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-tooling")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.mockwebserver)
+    androidTestImplementation(libs.androidx.espresso)
+    androidTestImplementation(libs.compose.tests)
+    debugImplementation(libs.compose.tooling)
+    debugImplementation(libs.compose.manifest)
 }

@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.core.ui.theme.StashSectionTitle
 
 @Composable
 fun StashEmptyState(
@@ -119,8 +120,8 @@ fun StashScreenHeader(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = StashSectionTitle,
+                color = MiuixTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -128,8 +129,8 @@ fun StashScreenHeader(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -166,7 +167,7 @@ private fun StashStatePanel(
         ) {
             Text(
                 text = model.title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MiuixTheme.textStyles.title2,
                 color = model.titleColor(),
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -174,8 +175,8 @@ private fun StashStatePanel(
             )
             Text(
                 text = model.message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurfaceSecondary,
             )
             if (primaryAction != null || secondaryAction != null) {
                 Row(
@@ -210,6 +211,6 @@ private fun StashStatePanel(
 
 @Composable
 private fun StashStatePanelModel.titleColor(): Color = when (tone) {
-    StashStatePanelTone.Empty -> MaterialTheme.colorScheme.onSurface
-    StashStatePanelTone.Error -> MaterialTheme.colorScheme.error
+    StashStatePanelTone.Empty -> MiuixTheme.colorScheme.onSurface
+    StashStatePanelTone.Error -> MiuixTheme.colorScheme.error
 }

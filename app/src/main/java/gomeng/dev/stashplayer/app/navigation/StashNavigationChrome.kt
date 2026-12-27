@@ -13,24 +13,15 @@ internal enum class StashNavigationColorRole {
     Surface,
     OnSurfaceVariant,
     Primary,
-    PrimaryContainer,
-    Outline,
 }
 
 internal data class StashNavigationChromeVisualPolicy(
     val containerRole: StashNavigationColorRole,
     val selectedIconRole: StashNavigationColorRole,
-    val selectedTextRole: StashNavigationColorRole,
-    val selectedIndicatorRole: StashNavigationColorRole,
     val unselectedIconRole: StashNavigationColorRole,
-    val unselectedTextRole: StashNavigationColorRole,
-    val dividerRole: StashNavigationColorRole,
     val containerAlpha: Float,
     val selectedContentAlpha: Float,
     val unselectedContentAlpha: Float,
-    val indicatorAlpha: Float,
-    val dividerAlpha: Float,
-    val disabledContentAlpha: Float,
     val minItemTouchTargetDp: Int,
     val bottomBarUsesSystemNavigationInsets: Boolean,
 )
@@ -50,17 +41,10 @@ internal enum class AppOrientationRequest {
 internal fun stashNavigationChromeVisualPolicy(): StashNavigationChromeVisualPolicy = StashNavigationChromeVisualPolicy(
     containerRole = StashNavigationColorRole.Surface,
     selectedIconRole = StashNavigationColorRole.Primary,
-    selectedTextRole = StashNavigationColorRole.Primary,
-    selectedIndicatorRole = StashNavigationColorRole.PrimaryContainer,
     unselectedIconRole = StashNavigationColorRole.OnSurfaceVariant,
-    unselectedTextRole = StashNavigationColorRole.OnSurfaceVariant,
-    dividerRole = StashNavigationColorRole.Outline,
-    containerAlpha = 0.96f,
+    containerAlpha = 1f,
     selectedContentAlpha = 1f,
-    unselectedContentAlpha = 0.78f,
-    indicatorAlpha = 1f,
-    dividerAlpha = 0.18f,
-    disabledContentAlpha = 0.42f,
+    unselectedContentAlpha = 1f,
     minItemTouchTargetDp = StashTouch.MinTarget.value.toInt(),
     bottomBarUsesSystemNavigationInsets = true,
 )
@@ -73,17 +57,23 @@ internal fun playerRouteForScene(sceneId: String): String =
 internal fun galleryDetailRouteForGallery(galleryId: String): String =
     "gallery/${galleryId.encodeRouteSegment()}"
 
+private fun hasMainNavigation(route: String?): Boolean =
+    route != null && route != SetupRoute && route != SetupResetRoute && !isPlayerRoute(route)
+
 internal fun shouldShowBottomNavigation(
     route: String?,
     isFoldLikeLayout: Boolean,
-): Boolean = !isFoldLikeLayout && !isPlayerRoute(route)
+    pictureInPicture: Boolean = false,
+): Boolean = !pictureInPicture && !isFoldLikeLayout && hasMainNavigation(route)
 
 internal fun shouldShowNavigationRail(
     route: String?,
     isFoldLikeLayout: Boolean,
-): Boolean = isFoldLikeLayout && !isPlayerRoute(route)
+    pictureInPicture: Boolean = false,
+): Boolean = !pictureInPicture && isFoldLikeLayout && hasMainNavigation(route)
 
-internal fun shouldApplyScaffoldChromePadding(route: String?): Boolean = !isPlayerRoute(route)
+internal fun shouldApplyScaffoldChromePadding(route: String?, pictureInPicture: Boolean = false): Boolean =
+    !pictureInPicture && !isPlayerRoute(route)
 
 internal fun isFoldLikeLayoutBySmallestWidthDp(smallestScreenWidthDp: Int): Boolean = smallestScreenWidthDp >= 600
 

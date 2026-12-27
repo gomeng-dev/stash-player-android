@@ -1,6 +1,7 @@
 package gomeng.dev.stashplayer.core.player
 
 import gomeng.dev.stashplayer.core.model.SceneCardTagChip
+import gomeng.dev.stashplayer.core.model.sceneResolutionLabel
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
@@ -79,17 +80,7 @@ fun buildPlayerInfoDrawerMetadataBadges(
     playCount?.takeIf { it > 0 }?.let { add(stashString(R.string.auto_kr_0197, it)) }
 }
 
-fun formatPlayerInfoDrawerResolution(width: Int?, height: Int?): String? {
-    val normalizedHeight = height?.takeIf { it > 0 } ?: return null
-    return when {
-        normalizedHeight >= 2160 -> "4K"
-        normalizedHeight >= 1440 -> "1440p"
-        normalizedHeight >= 1080 -> "1080p"
-        normalizedHeight >= 720 -> "720p"
-        width != null && width > 0 -> "${normalizedHeight}p"
-        else -> null
-    }
-}
+fun formatPlayerInfoDrawerResolution(width: Int?, height: Int?): String? = sceneResolutionLabel(width, height)
 
 fun formatPlayerInfoDrawerRating(rating100: Int): String {
     return "%.1f".format((rating100.coerceIn(0, 100) / 20.0))

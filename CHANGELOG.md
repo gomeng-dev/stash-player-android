@@ -6,10 +6,48 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
-- English: Nothing yet.
-- 한국어: 아직 없습니다.
-- 简体中文：暂无。
-- 繁體中文：暫無。
+## [1.17.0] - 2026-12-28
+
+- **English** The new MIUIX screens keep each tab’s location. Open a playlist in fullscreen, queue a video next, zoom and pan, or keep watching in the mini player. Feedback appears at the bottom.
+- **English** Search settings, adjust grid density, hide completed videos and keep moving past photo 60. Sign-in details migrate to encrypted device storage. Android 17 requests local network access for local servers.
+- **English** Album details use the same text size as settings rows. In fullscreen, undo and other messages appear below the playback controls. On short screens the controls make room for subtitles. Long timestamps leave space to drag the seek bar even with larger text.
+- **English** After a seek, audio waits for the new video frame on screen. Pausing while seeking no longer leaves the video black on some devices. Seeking into the final VTT or SRT caption now shows it until it ends. Switching streams preserves a pause. The speed menu includes a shortcut to the press-and-hold setting.
+- **English** Consecutive Play Next actions keep the right order. Undo preserves newer saves. Fixed duplicate delete and scan requests, search position restoration, and stale photos after an album changes.
+- **English** Interrupted updates keep the previous download. If space runs out, the app explains what to fix before retrying.
+- **English** Sheets, dialogs and menus follow the app’s language and scale. Settings search accepts Korean text still being composed. Larger text fits better on the bottom tabs, filter sheets and Shorts retry screen.
+- **English** Fixed a crash when choosing a language in the app and a memory issue when opening Shorts from the mini player. Changing a server address asks before reusing an existing key.
+- **English** Switching videos frees the previous player sooner and reuses server connections. The current playlist position stays visible with large text.
+- **English** The fullscreen playlist keeps neighboring videos in view and closes with a downward swipe on its header. Portrait video quality, media controls, picture-in-picture and the mini player above the keyboard now work more consistently.
+- **한국어** MIUIX 화면에서 탭별 탐색 위치를 유지합니다. 전체화면 재생목록, 다음에 재생, 정밀 탐색, 확대·이동과 미니 플레이어를 연결하고 작업 결과는 하단에 표시합니다.
+- **한국어** 설정 검색, 격자 열 수 조절, 시청 완료 숨기기와 사진 60장 이후 연속 감상을 개선했습니다. 기존 로그인 정보를 기기에서 암호화하고 Android 17에서 로컬 서버 연결 시 네트워크 권한을 요청합니다.
+- **한국어** 앨범 정보의 글자 크기를 설정 목록과 맞췄습니다. 전체화면에서 실행 취소와 알림을 재생 버튼 아래에 표시합니다. 화면 높이가 낮으면 자막을 가리지 않도록 버튼을 옮깁니다. 글자를 키워도 긴 재생 시간이 탐색 막대를 가리지 않습니다.
+- **한국어** 탐색 후 새 영상 프레임이 보일 때까지 소리가 먼저 나가지 않도록 했습니다. 탐색과 동시에 일시정지하면 간혹 화면이 검게 남던 문제를 고쳤습니다. VTT·SRT의 마지막 자막 구간으로 이동해도 해당 자막이 표시됩니다. 재생 소스를 바꿔도 일시정지를 유지하며 배속 메뉴에서 길게 누르기 설정을 열 수 있습니다.
+- **한국어** ‘다음에 재생’을 연이어 눌러도 마지막으로 고른 영상이 먼저 나옵니다. 실행 취소가 새로 저장한 항목을 지우는 문제와 중복 삭제·스캔 요청, 검색 위치 복원 오류, 앨범 변경 뒤 지운 사진이 남는 문제를 수정했습니다.
+- **한국어** 업데이트가 끊겨도 이전에 받은 파일을 유지합니다. 저장 공간이 부족하면 공간 확보 후 다시 시도할 수 있도록 안내합니다.
+- **한국어** 하단 시트와 대화상자, 메뉴에도 앱 언어와 배율을 적용합니다. 한글 입력 중에도 설정 검색을 바로 실행할 수 있습니다. 글자를 키웠을 때 하단 탭과 필터 제목이 잘리고 쇼츠 재시도 버튼이 제목과 겹치던 문제를 고쳤습니다.
+- **한국어** 앱 언어를 직접 지정했을 때 실행이 중단되거나 메모리가 적은 기기에서 미니 플레이어를 보다가 쇼츠로 전환하면 앱이 종료되던 문제를 수정했습니다. 서버 주소를 바꿀 때 기존 키를 다시 사용해도 되는지 확인합니다.
+- **한국어** 영상을 바꿀 때 이전 재생기를 더 빨리 정리하고 서버 연결을 재사용합니다. 글자를 크게 설정해도 재생목록 순번이 잘리지 않습니다.
+- **한국어** 전체화면 재생목록에서 현재 영상 앞뒤를 함께 보여 주고 제목을 아래로 끌면 목록이 닫힙니다. 세로 영상의 화질 표시와 미디어 키 동작을 바로잡고, 화면 속 화면에 하단 탭이 남거나 키보드가 미니 플레이어를 가리던 문제를 고쳤습니다.
+- **简体中文** 新的 MIUIX 界面保留各标签页的浏览位置。全屏播放列表、下一部播放、精细定位、缩放平移和迷你播放器可连续使用，操作结果显示在底部。
+- **简体中文** 可搜索设置、调整网格列数、隐藏已看完的视频并连续浏览超过 60 张照片。已有登录信息会迁移到设备加密存储。在 Android 17 上连接本地服务器时会请求本地网络权限。
+- **简体中文** 相册详情的字号与设置列表一致。全屏播放时，撤销和其他提示显示在播放控件下方。屏幕高度不足时，播放控件会自动调整位置以免遮挡字幕。放大文字后，较长的时间显示也会为进度条留出拖动空间。
+- **简体中文** 跳转后，声音会等新画面出现再播放。修复了跳转时同时暂停偶尔导致画面变黑的问题。跳转到 VTT 或 SRT 的最后一条字幕中间也能正常显示字幕。切换播放源时会保留暂停状态，也可从倍速菜单直接进入长按设置。
+- **简体中文** 连续选择“下一部播放”时，最后选择的视频会排在最前。撤销不会删除新保存的内容。修复了重复删除和扫描、搜索位置恢复错误以及相册更新后仍显示已删除照片的问题。
+- **简体中文** 更新下载中断时会保留之前下载的文件。空间不足时会提示清理后重试。
+- **简体中文** 底部面板、对话框和菜单会沿用应用的语言和缩放设置。输入韩文时可直接搜索设置。修复了大字体下底部标签和筛选标题被截断、短片重试按钮遮挡标题的问题。
+- **简体中文** 修复了指定应用语言后启动失败，以及内存较小的设备从迷你播放器切换到短片时应用退出的问题。更改服务器地址时会先询问是否继续使用已有密钥。
+- **简体中文** 切换视频时会更快释放上一个播放器并复用服务器连接。放大字体后也能看清播放列表中的当前位置。
+- **简体中文** 全屏播放列表同时显示当前视频及其相邻视频，下拉标题即可关闭。修正了竖屏视频的分辨率和媒体按键操作，解决了画中画保留底部标签、键盘遮挡迷你播放器的问题。
+- **繁體中文** 新的 MIUIX 介面保留各分頁的瀏覽位置。全螢幕播放清單、接著播放、精細定位、縮放平移和迷你播放器可連續使用，操作結果顯示在底部。
+- **繁體中文** 可搜尋設定、調整格線欄數、隱藏已看完的影片並連續瀏覽超過 60 張照片。已有登入資訊會移到裝置加密儲存空間。在 Android 17 上連線至本機伺服器時會要求區域網路權限。
+- **繁體中文** 相簿詳細資料的字級與設定清單一致。全螢幕播放時，復原和其他提示會顯示在播放控制項下方。螢幕高度不足時，播放控制項會自動調整位置，避免遮住字幕。放大文字後，較長的時間顯示也會為進度條保留拖曳空間。
+- **繁體中文** 跳轉後，聲音會等新畫面出現再播放。修正跳轉時同時暫停偶爾導致畫面變黑的問題。跳轉至 VTT 或 SRT 的最後一則字幕中間也能正常顯示字幕。切換播放來源時會保留暫停狀態，也可從倍速選單直接開啟長按設定。
+- **繁體中文** 連續選擇「接著播放」時，最後選擇的影片會排在最前。復原不會刪除新儲存的項目。修正重複刪除與掃描、搜尋位置還原錯誤，以及相簿更新後仍顯示已刪除照片的問題。
+- **繁體中文** 更新下載中斷時會保留先前下載的檔案。空間不足時會提示清理後重試。
+- **繁體中文** 底部面板、對話框及選單會沿用應用程式的語言和縮放設定。輸入韓文時可直接搜尋設定。修正大字級下底部分頁和篩選標題遭截斷、短片重試按鈕遮住標題的問題。
+- **繁體中文** 修正指定應用程式語言後無法啟動，以及記憶體較少的裝置從迷你播放器切換至短片時應用程式關閉的問題。變更伺服器位址時會先詢問是否沿用現有金鑰。
+- **繁體中文** 切換影片時會更快釋放上一個播放器並重複使用伺服器連線。放大字體後也能看清播放清單中的目前位置。
+- **繁體中文** 全螢幕播放清單同時顯示目前影片及前後影片，下拉標題即可關閉。修正直向影片的解析度和媒體按鍵操作，解決子母畫面保留底部分頁、鍵盤遮住迷你播放器的問題。
 
 ## [1.16.2] - 2026-12-27
 
@@ -24,6 +62,21 @@ When bumping `versionName`, add a new section for the release version and summar
 - **한국어** 1.15.2의 화면과 동작으로 복구하는 업데이트입니다. 1.16.x에서는 앱 내 업데이트 확인 시 1.15.3이 표시되지 않습니다. 기존 앱을 삭제하지 말고 이 릴리스의 APK를 직접 받아 덮어 설치하세요. 1.16.x에서 만든 일부 임시 재생목록은 초기화되거나 보이지 않을 수 있습니다.
 - **简体中文** 此修复版本恢复了 1.15.2 的界面和功能。1.16.x 的应用内更新检查不会提示安装 1.15.3。请直接下载本次发布的 APK 并覆盖安装，无需卸载现有应用。 在 1.16.x 中创建的部分临时播放列表可能会重置或无法显示。
 - **繁體中文** 此修復版本還原了 1.15.2 的介面和功能。1.16.x 的應用程式內更新檢查不會提示安裝 1.15.3。請直接下載本次發行的 APK 並覆蓋安裝，無需移除現有應用程式。 在 1.16.x 建立的部分暫存播放清單可能會重設或無法顯示。
+
+## [1.16.1] - 2026-12-27
+
+- English: Updated the Android interface with MIUIX. Search settings and jump straight to the relevant control. Explore videos and galleries with suggestions, adjustable grids and fast scrolling. Keep selections across pages, play selected videos only or hide completed videos.
+- English: Keep watching in the mini player. Drag up from the timeline for fine seeking, undo large jumps, zoom and pan, save from fullscreen or play a video next. The next video has a cancellable countdown. Removing a playlist entry can be undone. Server deletion still uses your existing confirmation preference.
+- English: Browse photos across page boundaries with a filmstrip, chapter jumps and slideshow timings. View upcoming Shorts and recommendation history. Fixed duplicate watch outcomes and repeated double-tap likes.
+- 한국어: MIUIX로 화면을 개편했습니다. 설정에서 원하는 항목을 검색해 바로 이동할 수 있습니다. 탐색과 갤러리에 검색 제안과 열 수 조절, 빠른 스크롤을 추가했습니다. 여러 페이지에서 선택한 영상만 재생하거나 시청을 마친 영상을 숨길 수 있습니다.
+- 한국어: 미니 플레이어로 영상을 보면서 탐색할 수 있습니다. 진행 막대를 위로 끌어 정밀하게 이동하고, 큰 이동은 취소할 수 있습니다. 화면 확대와 이동, 전체화면 빠른 저장, 다음에 재생, 다음 편 예고와 취소를 추가했습니다. 재생목록에서 뺀 항목은 되돌릴 수 있습니다. 서버 원본 삭제는 기존 확인 생략 설정을 따릅니다.
+- 한국어: 사진을 다음 페이지까지 이어 보고 작은 사진 띠와 챕터로 이동하거나 슬라이드 간격을 바꿀 수 있습니다. 쇼츠에서는 다음 영상과 추천 학습 기록을 확인할 수 있습니다. 시청 결과 중복 기록과 더블 탭으로 좋아요를 해제할 때의 오류를 수정했습니다.
+- 简体中文：采用 MIUIX 更新界面。搜索设置可直接定位到对应选项。视频和图库支持搜索建议、网格列数调整和快速滚动。跨页保留选择，可只播放选中的视频或隐藏已看完的视频。
+- 简体中文：可用迷你播放器边看边浏览。向上拖动进度条可精细定位，大幅跳转后可撤消。新增画面缩放和平移、全屏快速收藏、下一项播放及可取消的倒计时。从播放列表移除的项目可恢复，服务器删除仍遵循现有确认设置。
+- 简体中文：照片支持跨页连续浏览、缩略图条、章节跳转和幻灯片间隔设置。可查看短视频队列和推荐学习记录。修复重复记录观看结果和连续双击切换点赞的问题。
+- 繁體中文：以 MIUIX 更新介面。搜尋設定可直接前往對應選項。影片和圖庫支援搜尋建議、調整格線欄數和快速捲動。跨頁保留選取項目，可只播放選取的影片或隱藏已看完的影片。
+- 繁體中文：可用迷你播放器邊看邊瀏覽。向上拖曳進度列可精細定位，大幅跳轉後可復原。新增畫面縮放與平移、全螢幕快速收藏、下一部播放及可取消的倒數計時。從播放清單移除的項目可復原，伺服器刪除仍沿用目前的確認設定。
+- 繁體中文：照片支援跨頁連續瀏覽、縮圖列、章節跳轉及幻燈片間隔設定。可查看短片佇列和推薦學習記錄。修正重複記錄觀看結果和連續點兩下切換喜歡的問題。
 
 ## [1.15.2] - 2026-12-22
 

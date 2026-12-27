@@ -2,29 +2,17 @@
 <resources>
     <string name="app_name">Stash Player</string>
     <string name="navigation_home_label">首頁</string>
-    <string name="navigation_browse_label">瀏覽</string>
     <string name="navigation_explore_label">探索</string>
     <string name="navigation_shorts_label">短影音</string>
     <string name="navigation_gallery_label">圖庫</string>
     <string name="home_recommended_section_title">推薦影片</string>
     <string name="navigation_queue_label">佇列</string>
     <string name="navigation_settings_label">設定</string>
-    <string name="explore_screen_subtitle">從一個畫面搜尋、過濾、排序並查看您的 Stash 影片。</string>
     <string name="explore_requires_server_message">連接 Stash 伺服器以載入探索結果。</string>
     <string name="explore_empty_prompt_title">開始探索</string>
     <string name="explore_empty_prompt_message">輸入搜尋字詞或調整篩選器以在此顯示 Stash 影片結果。</string>
     <string name="explore_load_failed_title">無法載入探索結果</string>
-    <string name="explore_no_results_title">沒有探索結果</string>
-    <string name="explore_no_results_message">嘗試其他搜尋字詞或刪除一些篩選器。</string>
-    <string name="explore_home_section_title">探索和短影音</string>
-    <string name="explore_home_section_subtitle">在您的媒體庫中尋找影片或準備短格式播放。</string>
-    <string name="explore_home_entry_subtitle">從一個螢幕瀏覽所有影片和搜尋結果。</string>
-    <string name="shorts_home_entry_subtitle">以垂直隨機來源的形式播放一分鐘以內的影片。</string>
-    <string name="shorts_placeholder_title">短影音</string>
-    <string name="shorts_placeholder_message">以垂直隨機來源的形式播放一分鐘以內的影片。</string>
     <string name="gallery_screen_title">圖庫</string>
-    <string name="gallery_browse_mode_galleries">圖庫</string>
-    <string name="gallery_browse_mode_images">圖片</string>
     <string name="gallery_global_images_load_failed_title">無法載入圖片</string>
     <string name="gallery_global_images_load_failed_message">重試</string>
     <string name="gallery_global_images_no_results_title">沒有圖片</string>
@@ -39,13 +27,8 @@
     <string name="gallery_load_failed_message">請稍後重試。</string>
     <string name="gallery_no_results_title">沒有圖庫可展示</string>
     <string name="gallery_no_results_message">檢查您的Stash庫是否有圖庫。</string>
-    <string name="gallery_image_count_label">%1$d照片</string>
     <string name="gallery_rating_label">評分%1$s</string>
-    <string name="gallery_tag_count_label">%1$d 的標籤</string>
-    <string name="gallery_performer_count_label">%1$d表演者</string>
-    <string name="gallery_scene_count_label">%1$d場景</string>
     <string name="gallery_card_thumbnail_content_description">%1$s圖庫封面</string>
-    <string name="gallery_result_count_label">顯示 %2$d 的 %1$d</string>
     <string name="gallery_metadata_separator">·</string>
     <string name="gallery_filter_chip_title">標題%1$s</string>
     <string name="gallery_filter_chip_details">詳情過濾</string>
@@ -100,38 +83,25 @@
     <string name="gallery_load_more_action">載入更多圖庫</string>
     <string name="gallery_end_of_results_label">所有圖庫均已加載。</string>
     <string name="gallery_detail_title_fallback">圖庫%1$s</string>
-    <string name="gallery_detail_subtitle">點擊照片可繼續進入全螢幕照片檢視器。</string>
-    <string name="gallery_detail_result_count_label">顯示 %1$d 或 %2$d 照片</string>
     <string name="gallery_detail_load_failed_title">無法載入照片</string>
     <string name="gallery_detail_load_failed_message">請稍後重試。</string>
     <string name="gallery_detail_no_results_title">沒有照片可顯示</string>
     <string name="gallery_detail_no_results_message">檢查該圖庫是否有連結的照片。</string>
     <string name="gallery_detail_load_more_action">載入更多照片</string>
     <string name="gallery_detail_end_of_results_label">所有照片均已載入。</string>
-    <string name="gallery_detail_metadata_title">圖庫訊息</string>
     <string name="gallery_detail_linked_scenes_title">關聯場景</string>
     <string name="gallery_detail_files_title">文件訊息</string>
-    <string name="gallery_detail_chapters_title">章節</string>
-    <string name="gallery_file_count_label">%1$d 文件</string>
     <string name="gallery_code_label">代碼 %1$s</string>
-    <string name="gallery_photographer_label">攝影師%1$s</string>
-    <string name="gallery_file_name_label">文件%1$s</string>
-    <string name="gallery_file_size_label">尺寸%1$s</string>
     <string name="gallery_detail_chapter_row">%1$s · 照片 %2$d</string>
     <string name="gallery_photo_open_content_description">打開%1$s照片</string>
-    <string name="gallery_image_card_performers_label">表演者：%1$s</string>
-    <string name="gallery_image_card_linked_galleries_label">連結圖庫：%1$s</string>
     <string name="gallery_image_o_counter_label">%1$d</string>
     <string name="gallery_image_organized_label">有組織</string>
     <string name="gallery_image_unorganized_label">無組織的</string>
     <string name="gallery_photo_viewer_close_action">關閉</string>
-    <string name="gallery_photo_viewer_previous_action">上一頁</string>
-    <string name="gallery_photo_viewer_next_action">下一步</string>
     <string name="gallery_photo_viewer_close_content_description">關閉全螢幕照片檢視器</string>
     <string name="gallery_photo_viewer_previous_content_description">移至上一張照片</string>
     <string name="gallery_photo_viewer_next_content_description">移至下一張照片</string>
     <string name="gallery_photo_viewer_empty_message">沒有照片可顯示。</string>
-    <string name="gallery_photo_viewer_missing_image_message">照片 URL 不可用。</string>
     <string name="gallery_photo_viewer_appreciation_mode_on">模式開啟</string>
     <string name="gallery_photo_viewer_appreciation_mode_off">鑑賞</string>
     <string name="gallery_photo_viewer_appreciation_mode_content_description">開啟或關閉欣賞模式</string>
@@ -142,13 +112,10 @@
     <string name="gallery_photo_viewer_last_image_feedback">最後一張圖片</string>
     <string name="gallery_photo_viewer_slideshow_play">幻燈片</string>
     <string name="gallery_photo_viewer_slideshow_pause">暫停</string>
-    <string name="gallery_photo_viewer_slideshow_content_description">播放或暫停照片幻燈片</string>
     <string name="gallery_photo_viewer_fit_mode">適合</string>
     <string name="gallery_photo_viewer_original_mode">原創</string>
-    <string name="gallery_photo_viewer_display_mode_content_description">切換照片適合/原始尺寸</string>
     <string name="gallery_photo_viewer_details_content_description">顯示當前照片詳細信息</string>
     <string name="gallery_photo_viewer_more_tools_content_description">顯示更多照片工具</string>
-    <string name="gallery_photo_viewer_details_title">圖片詳情</string>
     <string name="gallery_photo_viewer_details_dismiss">關閉</string>
     <string name="gallery_photo_detail_title_label">標題</string>
     <string name="gallery_photo_detail_id_label">身分證號</string>
@@ -166,22 +133,14 @@
     <string name="gallery_photo_detail_tags_label">標籤</string>
     <string name="gallery_photo_detail_linked_galleries_label">連結圖庫</string>
     <string name="gallery_photo_detail_details_label">詳情</string>
-    <string name="gallery_photo_viewer_o_decrement">-O</string>
     <string name="gallery_photo_viewer_o_increment">+O</string>
-    <string name="gallery_photo_viewer_o_reset">復位O</string>
-    <string name="gallery_photo_viewer_o_decrement_content_description">減少目前照片 O 計數</string>
     <string name="gallery_photo_viewer_o_increment_content_description">增加目前照片 O 計數</string>
-    <string name="gallery_photo_viewer_o_reset_content_description">重置目前照片 O 計數</string>
-    <string name="gallery_photo_viewer_open_linked_gallery">圖庫：%1$s</string>
-    <string name="gallery_photo_viewer_open_linked_gallery_content_description">開啟連結圖庫%1$s</string>
     <string name="gallery_photo_viewer_rating_save_failed">無法保存照片評級</string>
-    <string name="gallery_photo_viewer_server_missing">如果沒有 Stash 連線則無法儲存。</string>
     <string name="shorts_requires_server_title">需要 Stash 連線</string>
     <string name="shorts_requires_server_message">在載入 Shorts 之前連接 Stash 伺服器。</string>
     <string name="shorts_loading_title">加載短影音</string>
     <string name="shorts_loading_message">按隨機順序準備一分鐘以內的影片。</string>
     <string name="shorts_empty_title">沒有可顯示的短影音</string>
-    <string name="shorts_empty_message">檢查您的 Stash 庫中是否有短於一分鐘的影片。</string>
     <string name="shorts_error_title">無法載入 Shorts 內容</string>
     <string name="shorts_error_message">稍後再試一次。</string>
     <string name="shorts_stream_error_title">無法播放該短片</string>
@@ -195,17 +154,10 @@
     <string name="shorts_not_interested_selected_content_description">刪除 不感興趣</string>
     <string name="shorts_delete_content_description">刪除 Shorts 視頻</string>
     <string name="shorts_delete_failed_message">無法刪除該 Shorts 影片。</string>
-    <string name="shorts_seek_content_description">短影音播放位置</string>
-    <string name="shorts_seek_preview">%1$s / %2$s</string>
-    <string name="shorts_speed_hold_feedback">1.5倍速</string>
-    <string name="queue_explore_entry_label">前往探索</string>
-    <string name="queue_library_subtitle">根據新增至佇列中的項目或「探索」卡中的「稍後觀看」建立的本機播放清單。</string>
     <string name="scene_card_queue_remove_content_description">從佇列中刪除</string>
     <string name="scene_card_queue_removed_feedback">從隊列中刪除。</string>
     <string name="settings_title">設定</string>
-    <string name="settings_subtitle">調整伺服器、安全性、播放、外觀、介面、支援和開發人員選項。</string>
     <string name="settings_back_button">返回</string>
-    <string name="settings_row_open_indicator">&gt;</string>
     <string name="settings_category_server_title">伺服器</string>
     <string name="settings_category_server_description">管理Stash伺服器連線和Hybrid推薦狀態。</string>
     <string name="settings_category_security_title">安全性</string>
@@ -220,11 +172,11 @@
     <string name="settings_category_support_description">檢查應用程式版本並發出報告連結。</string>
     <string name="settings_category_development_title">發展</string>
     <string name="settings_category_development_description">開啟或關閉播放器調試顯示。</string>
-    <string name="settings_default_stream_preference_title">預設流模式</string>
+    <string name="settings_default_stream_preference_title">預設串流</string>
     <string name="settings_default_stream_preference_description">選擇播放器首先使用的串流優先權。</string>
     <string name="settings_stream_preference_auto_label">汽車</string>
     <string name="settings_stream_preference_auto_description">讓應用程式從 Stash 傳回的候選流中選擇一個穩定的流。</string>
-    <string name="settings_stream_preference_direct_label">Direct第一</string>
+    <string name="settings_stream_preference_direct_label">優先直接播放</string>
     <string name="settings_stream_preference_direct_description">先試試原來的Direct流。</string>
     <string name="settings_stream_preference_hls_label">HLS第一</string>
     <string name="settings_stream_preference_hls_description">首先嘗試HLS 流。</string>
@@ -234,9 +186,9 @@
     <string name="settings_playback_end_action_stop_description">將目前影片保留為結束狀態。</string>
     <string name="settings_playback_end_action_repeat_label">重複</string>
     <string name="settings_playback_end_action_repeat_description">從頭開始重播目前影片。</string>
-    <string name="settings_playback_end_action_play_next_label">播放下一個視頻</string>
+    <string name="settings_playback_end_action_play_next_label">播放下一部</string>
     <string name="settings_playback_end_action_play_next_description">繼續播放隊列或建議的影片。</string>
-    <string name="settings_fast_playback_hold_speed_title">長按快速播放速度</string>
+    <string name="settings_fast_playback_hold_speed_title">長按播放倍速</string>
     <string name="settings_fast_playback_hold_speed_description">選擇按住影片畫面時臨時使用的播放速度。</string>
     <string name="settings_fast_playback_hold_speed_off_label">關閉</string>
     <string name="settings_fast_playback_hold_speed_off_description">長按影片時不改變播放速度。</string>
@@ -258,7 +210,6 @@
     <string name="settings_background_playback_title">後台播放</string>
     <string name="settings_background_playback_description">當應用程式移至背景時，請保持目前影片播放。</string>
     <string name="settings_pip_title">啟用PiP</string>
-    <string name="settings_pip_label">使用PiP</string>
     <string name="settings_pip_description">回家時進入一個小播放器，播放器中顯示一個PiP按鈕。</string>
     <string name="settings_shorts_max_duration_title">短影音最大長度</string>
     <string name="settings_shorts_max_duration_description">選擇“短片”標籤中顯示的最長影片。</string>
@@ -295,7 +246,7 @@
     <string name="settings_subtitle_language_russian_description">Предпочитать русские субтитры。</string>
     <string name="settings_subtitle_language_spanish_label">西班牙語</string>
     <string name="settings_subtitle_language_spanish_description">更喜歡西班牙語字幕。</string>
-    <string name="settings_subtitle_font_scale_title">字幕字體大小</string>
+    <string name="settings_subtitle_font_scale_title">字幕大小</string>
     <string name="settings_subtitle_font_scale_description">調整用於播放器字幕的文字大小。</string>
     <string name="settings_subtitle_font_scale_reset_button">重設為預設值</string>
     <string name="settings_subtitle_font_scale_value_format">%1$d%%</string>
@@ -307,7 +258,7 @@
     <string name="settings_subtitle_position_middle_description">在播放器中間顯示字幕。</string>
     <string name="settings_subtitle_position_top_label">頂部</string>
     <string name="settings_subtitle_position_top_description">在播放器頂部附近顯示字幕。</string>
-    <string name="settings_subtitle_text_alignment_title">字幕文字對齊方式</string>
+    <string name="settings_subtitle_text_alignment_title">文字對齊</string>
     <string name="settings_subtitle_text_alignment_description">選擇多行字幕文字的對齊方式。</string>
     <string name="settings_subtitle_text_alignment_start_label">開始</string>
     <string name="settings_subtitle_text_alignment_start_description">將字幕文字與起始側對齊。</string>
@@ -325,7 +276,6 @@
     <string name="player_orientation_hud_off">感測器方向關閉</string>
     <string name="player_orientation_hud_sensor">感測器方向打開</string>
     <string name="player_more_options_content_description">為玩家開啟更多選項</string>
-    <string name="settings_theme_section_title">主題</string>
     <string name="settings_theme_mode_title">主題模式</string>
     <string name="settings_theme_mode_description">以深色模式、淺色模式或裝置系統主題顯示應用程式。觀看影片時預設為黑暗。</string>
     <string name="settings_theme_mode_system_label">系統設定</string>
@@ -349,7 +299,6 @@
     <string name="settings_ui_scale_title">使用者介面比例</string>
     <string name="settings_ui_scale_description">調整應用程式文字、間距和按鈕大小。玩家手勢區域保持不變。</string>
     <string name="settings_ui_scale_reset_button">重設為預設值</string>
-    <string name="settings_ui_scale_value_format">%1$s (%2$d%%)</string>
     <string name="settings_ui_scale_compact_label">緊湊型</string>
     <string name="settings_ui_scale_compact_description">在每個螢幕上顯示更多項目。</string>
     <string name="settings_ui_scale_default_label">預設</string>
@@ -358,7 +307,6 @@
     <string name="settings_ui_scale_comfortable_description">使文字和觸控目標稍大一些。</string>
     <string name="settings_ui_scale_large_label">大號</string>
     <string name="settings_ui_scale_large_description">使應用程式 UI 更大以便於閱讀。</string>
-    <string name="settings_language_section_title">語言</string>
     <string name="settings_language_title">應用語言</string>
     <string name="settings_language_description">選擇應用程式的顯示語言。新畫面應從字串資源鍵建置。</string>
     <string name="settings_language_system_label">系統預設</string>
@@ -371,8 +319,7 @@
     <string name="settings_language_chinese_simplified_description">使用簡體中文作為應用程式顯示語言。</string>
     <string name="settings_language_chinese_traditional_label">繁體中文</string>
     <string name="settings_language_chinese_traditional_description">使用繁體中文作為應用程式顯示語言。</string>
-    <string name="settings_player_section_title">玩家</string>
-    <string name="settings_player_debug_overlay_title">偵錯資訊疊加</string>
+    <string name="settings_player_debug_overlay_title">顯示串流詳細資訊</string>
     <string name="settings_player_debug_overlay_description">在播放器中顯示串流類型、MIME 和 .m3u8 狀態。 URL、API 金鑰和標頭永遠不會顯示。</string>
     <string name="settings_debug_log_title">應用程式調試日誌查看器</string>
     <string name="settings_debug_log_description">在此應用程式會話期間將最近的日誌保留在記憶體中。敏感的身份驗證值被Stash。</string>
@@ -381,21 +328,18 @@
     <string name="settings_debug_log_clear_button">清除</string>
     <string name="settings_debug_log_clipboard_label">Stash Player調試日誌</string>
     <string name="settings_debug_log_copy_complete">將日誌複製到剪貼簿。</string>
+    <string name="settings_debug_log_clear_failed">無法清除日誌檔。</string>
     <string name="settings_debug_log_clear_complete">已清除日誌。</string>
     <string name="settings_support_version_title">版本</string>
-    <string name="settings_support_version_description">目前版本：%1$s。點選開啟GitHub發布。</string>
     <string name="settings_support_unknown_version">未知</string>
     <string name="settings_support_update_check_title">檢查更新</string>
-    <string name="settings_support_update_check_description">檢查 GitHub 版本以取得最新的應用程式版本。當有新版本可用時，該應用程式會通知您。</string>
-    <string name="settings_support_update_check_button">檢查最新版本</string>
-    <string name="settings_support_update_checking">正在檢查...</string>
+    <string name="settings_support_update_checking">正在檢查…</string>
     <string name="settings_support_update_available">%1$s 版本可用。目前版本：%2$s。</string>
     <string name="settings_support_update_available_snackbar">%1$s版本可用</string>
     <string name="settings_support_update_current">您正在使用最新版本。 (%1$s)</string>
     <string name="settings_support_update_failed">無法檢查更新。稍後再試一次。</string>
-    <string name="settings_support_update_download_button">下載更新</string>
-    <string name="settings_support_update_downloading">正在下載更新...</string>
-    <string name="settings_support_update_download_failed">無法下載更新 APK。從發布頁面重試。</string>
+    <string name="settings_support_update_downloading">正在下載更新…</string>
+    <string name="settings_support_update_download_failed">下載失敗。請檢查網路連線後再點選「更新」。</string>
     <string name="settings_support_update_install_started">下載完成。打開安裝程式。</string>
     <string name="settings_support_update_install_permission_required">允許安裝此應用程式的 APK，然後重試。</string>
     <string name="settings_support_update_changelog_action">變化</string>
@@ -404,38 +348,32 @@
     <string name="settings_support_update_changelog_close">關閉</string>
     <string name="settings_support_update_open_action">發布</string>
     <string name="settings_support_issue_title">報告問題</string>
-    <string name="settings_support_issue_description">在 GitHub 問題中回報問題或查看進度。</string>
     <string name="settings_support_link_open_failed">無法開啟連結。</string>
     <string name="settings_recommendation_section_title">Hybrid推薦</string>
     <string name="settings_recommendation_status_description">使用Stash Hybrid Recommendations Engine外掛程式作為主要推薦來源。</string>
     <string name="settings_recommendation_fallback_description">如果外掛程式遺失或失敗，則使用 Stash 預設建議。</string>
     <string name="settings_recommendation_no_stash_server">先保存你的Stash伺服器</string>
-    <string name="settings_optional_api_key_label">API Key（可選）</string>
-    <string name="settings_recommendation_testing">正在檢查Hybrid推薦狀態...</string>
+    <string name="settings_recommendation_testing">正在檢查Hybrid推薦狀態…</string>
     <string name="settings_recommendation_test_button">查看Hybrid推薦狀態</string>
     <string name="settings_stash_server_section_title">Stash伺服器</string>
     <string name="settings_server_library_section_title">Stash庫</string>
     <string name="settings_server_create_galleries_from_folders_title">從包含圖像的資料夾建立圖庫</string>
     <string name="settings_server_create_galleries_from_folders_description">在 Stash 掃描期間將影像資料夾分組到圖庫中的伺服器設定。</string>
-    <string name="settings_server_library_loading">正在載入伺服器庫設定...</string>
+    <string name="settings_server_library_loading">正在載入伺服器庫設定…</string>
     <string name="settings_server_library_load_failed">無法載入伺服器庫設定。</string>
-    <string name="settings_server_library_update_saving">正在儲存伺服器庫設定...</string>
+    <string name="settings_server_library_update_saving">正在儲存伺服器庫設定…</string>
     <string name="settings_server_library_update_saved">已儲存伺服器庫設定。</string>
-    <string name="settings_server_library_update_failed">無法保存伺服器庫設定。</string>
     <string name="settings_server_metadata_scan_button">開始庫掃描</string>
-    <string name="settings_server_metadata_scan_description">掃描在 Stash 伺服器上運行，對於大型庫可能需要一段時間。</string>
     <string name="settings_server_metadata_scan_confirm_title">開始庫掃描？</string>
     <string name="settings_server_metadata_scan_confirm_message">Stash 伺服器將開始元資料掃描。影像資料夾庫設定將應用於下次掃描。</string>
     <string name="settings_server_metadata_scan_confirm_button">開始掃描</string>
     <string name="settings_server_metadata_scan_cancel_button">取消</string>
-    <string name="settings_server_metadata_scan_starting">請求媒體庫掃描...</string>
+    <string name="settings_server_metadata_scan_starting">請求媒體庫掃描…</string>
     <string name="settings_server_metadata_scan_started">媒體庫掃描已加入佇列。工作 ID：%1$s</string>
     <string name="settings_server_metadata_scan_failed">無法啟動庫掃描。</string>
-    <string name="settings_server_scan_options_save_failed">無法儲存掃描選項。</string>
     <string name="settings_server_scan_all_button">掃描所有媒體庫</string>
     <string name="settings_server_selective_scan_button">選擇性掃描…</string>
     <string name="settings_server_selective_scan_title">選擇掃描路徑</string>
-    <string name="settings_server_selected_scan_paths">已選路徑</string>
     <string name="settings_server_remove_scan_path">移除</string>
     <string name="settings_server_scan_library_roots">媒體庫路徑</string>
     <string name="settings_server_scan_no_library_paths">伺服器未設定媒體庫路徑。</string>
@@ -458,19 +396,14 @@
     <string name="settings_server_name_label">伺服器名稱</string>
     <string name="settings_server_url_label">伺服器URL</string>
     <string name="settings_fallback_server_url_label">備用伺服器URL（選填）</string>
-    <string name="settings_fallback_server_url_description">主要伺服器無法連線時使用。</string>
     <string name="settings_api_key_label">API Key</string>
-    <string name="settings_save_in_progress">正在儲存...</string>
-    <string name="settings_save_complete">已儲存</string>
+    <string name="settings_save_in_progress">正在儲存…</string>
     <string name="settings_save_button">儲存</string>
-    <string name="settings_connection_testing">正在檢查連接...</string>
+    <string name="settings_connection_testing">正在檢查連接…</string>
     <string name="settings_connection_success">已連線：Stash %1$s</string>
-    <string name="settings_connection_failed">連線失敗</string>
     <string name="settings_connection_test_button">測試連接</string>
-    <string name="settings_server_clear_complete">伺服器設定已清除</string>
     <string name="settings_server_clear_button">清除伺服器設定</string>
     <string name="settings_open_onboarding_button">再次打開入職</string>
-    <string name="settings_insecure_auth_blocked">此身份驗證方法不能與目前位址一起使用。檢查它是否是本地網路位址。</string>
     <string name="settings_biometric_app_lock_title">設備認證應用鎖</string>
     <string name="settings_biometric_app_lock_description">使用指紋、臉部、PIN、圖案或裝置憑證重新啟動應用程式。</string>
     <string name="settings_biometric_app_lock_enabled_status">應用程式鎖已開啟。</string>
@@ -482,12 +415,11 @@
     <string name="setup_auth_mode_api_key_label">聯絡API Key</string>
     <string name="setup_auth_mode_api_key_description">儲存 API Key 並將其用於 Stash API 和流程請求。</string>
     <string name="setup_auth_mode_password_label">使用ID/密碼登入</string>
-    <string name="setup_auth_mode_password_description">從不儲存密碼。成功後，僅儲存會話 cookie。</string>
+    <string name="setup_auth_mode_password_description">使用者名稱、密碼與工作階段會加密儲存在此裝置上，供自動登入使用。</string>
     <string name="setup_username_label">身分證號</string>
     <string name="setup_password_label">密碼</string>
     <string name="setup_username_password_required">輸入 ID 和密碼。</string>
     <string name="setup_biometric_offer_title">使用設備鎖保護應用程式</string>
-    <string name="setup_biometric_offer_description">在開啟已儲存的 Stash 連接之前，需要裝置指紋、臉部、PIN、圖案或裝置憑證。</string>
     <string name="setup_biometric_offer_enable_button">打開</string>
     <string name="setup_biometric_offer_later_button">後來</string>
     <string name="biometric_prompt_title">解鎖Stash Player</string>
@@ -503,8 +435,6 @@
     <string name="biometric_availability_security_update_required">在使用生物辨識身份驗證之前，需要進行裝置安全性更新。</string>
     <string name="biometric_availability_unsupported">該設備不支援請求的身份驗證方法。</string>
     <string name="biometric_availability_unknown">無法檢查設備身份驗證狀態。</string>
-    <string name="auto_kr_0001" formatted="false">首頁</string>
-    <string name="auto_kr_0002" formatted="false">瀏覽</string>
     <string name="auto_kr_0003" formatted="false">搜尋</string>
     <string name="auto_kr_0004" formatted="false">播放隊列</string>
     <string name="auto_kr_0005" formatted="false">設定</string>
@@ -664,10 +594,6 @@
     <string name="auto_kr_0160">已儲存的篩選器：%1$s</string>
     <string name="auto_kr_0161" formatted="false">Stash Hybrid 推薦可用</string>
     <string name="auto_kr_0162" formatted="false">預設建議使用Stash</string>
-    <string name="auto_kr_0163" formatted="false">認證失敗。檢查 API 金鑰</string>
-    <string name="auto_kr_0164" formatted="false">Hybrid建議回應太慢</string>
-    <string name="auto_kr_0165" formatted="false">無法查看Hybrid推薦狀態</string>
-    <string name="auto_kr_0166">Hybrid推薦回覆無效（HTTP %1$s）</string>
     <string name="auto_kr_0167" formatted="false">無法加載推薦視頻</string>
     <string name="auto_kr_0168">影片%1$s</string>
     <string name="auto_kr_0169">影片%1$s</string>
@@ -696,13 +622,12 @@
     <string name="auto_kr_0192" formatted="false">關閉</string>
     <string name="auto_kr_0193">%1$s框</string>
     <string name="auto_kr_0194">圖片可用·%1$s</string>
-    <string name="auto_kr_0195" formatted="false">1.5 倍快速播放</string>
     <string name="auto_kr_0196">評分%1$s</string>
     <string name="auto_kr_0197">玩過%1$s次</string>
     <string name="auto_kr_0198" formatted="false">未知</string>
     <string name="auto_kr_0199" formatted="false">展開詳情</string>
     <string name="auto_kr_0200" formatted="false">折疊詳情</string>
-    <string name="auto_kr_0201" formatted="false">正在準備播放...</string>
+    <string name="auto_kr_0201" formatted="false">正在準備播放…</string>
     <string name="auto_kr_0202" formatted="false">緩衝中…</string>
     <string name="auto_kr_0203" formatted="false">播放完畢</string>
     <string name="auto_kr_0204" formatted="false">播放失敗</string>
@@ -752,9 +677,9 @@
     <string name="auto_kr_0248" formatted="false">向上移動</string>
     <string name="auto_kr_0249" formatted="false">下移</string>
     <string name="auto_kr_0250" formatted="false">從播放清單中刪除</string>
-    <string name="auto_kr_0251" formatted="false">正在刪除影片...</string>
+    <string name="auto_kr_0251" formatted="false">正在刪除影片…</string>
     <string name="auto_kr_0252">%1$s 播放清單操作</string>
-    <string name="auto_kr_0253" formatted="false">正在儲存評級...</string>
+    <string name="auto_kr_0253" formatted="false">正在儲存評級…</string>
     <string name="auto_kr_0254">已儲存評分 %1$s</string>
     <string name="auto_kr_0255">無法儲存評分：%1$s</string>
     <string name="auto_kr_0256" formatted="false">無評級</string>
@@ -797,92 +722,38 @@
     <string name="auto_kr_0293" formatted="false">同時刪除實際的影片檔和 funscript</string>
     <string name="auto_kr_0294" formatted="false">刪除產生的副文件</string>
     <string name="auto_kr_0296" formatted="false">取消</string>
-    <string name="auto_kr_0297" formatted="false">正在刪除...</string>
+    <string name="auto_kr_0297" formatted="false">正在刪除…</string>
     <string name="auto_kr_0298" formatted="false">已選擇</string>
-    <string name="auto_kr_0299" formatted="false">正在加載類似視頻...</string>
+    <string name="auto_kr_0299" formatted="false">正在加載類似視頻…</string>
     <string name="auto_kr_0300">建議評分%1$s</string>
-    <string name="auto_kr_0301">詳細篩選%1$s</string>
-    <string name="auto_kr_0302" formatted="false">詳細篩選器</string>
-    <string name="auto_kr_0303" formatted="false">將日期、影片長度和觀看狀態應用於探索結果。</string>
-    <string name="auto_kr_0304" formatted="false">日期</string>
-    <string name="auto_kr_0305" formatted="false">清除日期</string>
     <string name="auto_kr_0306" formatted="false">開始日期</string>
     <string name="auto_kr_0307" formatted="false">結束日期</string>
-    <string name="auto_kr_0308" formatted="false">持續時間</string>
-    <string name="auto_kr_0309" formatted="false">清除持續時間</string>
-    <string name="auto_kr_0310" formatted="false">最短分鐘數</string>
-    <string name="auto_kr_0311" formatted="false">範例：10</string>
-    <string name="auto_kr_0312" formatted="false">最長分鐘數</string>
-    <string name="auto_kr_0313" formatted="false">範例：90</string>
-    <string name="auto_kr_0314" formatted="false">觀看狀態</string>
-    <string name="auto_kr_0315" formatted="false">狀態清晰</string>
-    <string name="auto_kr_0316" formatted="false">申請</string>
-    <string name="auto_kr_0317" formatted="false">已儲存</string>
-    <string name="auto_kr_0318">本地%1$s</string>
-    <string name="auto_kr_0319" formatted="false">當地媒體庫</string>
-    <string name="auto_kr_0320" formatted="false">收藏夾、稍後觀看、播放佇列和保存的篩選器僅儲存在此應用程式中。它們不會發送到 Stash 伺服器。</string>
-    <string name="auto_kr_0321" formatted="false">列表篩選器</string>
+    <string name="auto_kr_0316" formatted="false">套用</string>
     <string name="auto_kr_0322" formatted="false">僅顯示收藏夾</string>
-    <string name="auto_kr_0323" formatted="false">儲存目前篩選器</string>
     <string name="auto_kr_0324" formatted="false">已儲存的篩選器名稱</string>
     <string name="auto_kr_0325" formatted="false">範例：4★+ MP4</string>
-    <string name="auto_kr_0326" formatted="false">清除已套用的篩選器</string>
-    <string name="auto_kr_0327" formatted="false">已儲存的篩選器</string>
     <string name="auto_kr_0328" formatted="false">您還沒有任何已儲存的篩選器。</string>
-    <string name="auto_kr_0329">%1$s · 應用</string>
-    <string name="auto_kr_0330">品質及評價%1$s</string>
-    <string name="auto_kr_0331" formatted="false">品質和評級篩選器</string>
-    <string name="auto_kr_0332" formatted="false">將評級、解析度和文件類型應用於探索結果。</string>
-    <string name="auto_kr_0333" formatted="false">明確評級</string>
-    <string name="auto_kr_0334" formatted="false">選擇與玩家具有相同星形滑桿的最小/最大分數。最大值可以留空，設定後不能低於最小值。</string>
-    <string name="auto_kr_0335" formatted="false">解析度</string>
-    <string name="auto_kr_0336" formatted="false">格式清晰</string>
     <string name="auto_kr_0337" formatted="false">文件類型</string>
-    <string name="auto_kr_0338" formatted="false">最低分數</string>
-    <string name="auto_kr_0339" formatted="false">未設定</string>
-    <string name="auto_kr_0340" formatted="false">或更高</string>
-    <string name="auto_kr_0341" formatted="false">最高分</string>
-    <string name="auto_kr_0342" formatted="false">或更低</string>
-    <string name="auto_kr_0343">評級篩選器 %1$s</string>
     <string name="auto_kr_0344" formatted="false">已儲存的篩選器</string>
     <string name="auto_kr_0345" formatted="false">沒有儲存的篩選器</string>
     <string name="auto_kr_0346">%1$s 已儲存篩選器</string>
     <string name="auto_kr_0347">· %1$s最近</string>
     <string name="auto_kr_0348" formatted="false">關閉已儲存的篩選器</string>
-    <string name="auto_kr_0349" formatted="false">快速套用已儲存的篩選器</string>
-    <string name="auto_kr_0350" formatted="false">套用常用的已儲存篩選器，無需捲動清單。</string>
     <string name="auto_kr_0351" formatted="false">最近的篩選器</string>
-    <string name="auto_kr_0352" formatted="false">直接從已儲存的濾鏡畫面重新套用最近使用的組合。</string>
     <string name="auto_kr_0353" formatted="false">電流篩選器</string>
     <string name="auto_kr_0354" formatted="false">無有源篩選器</string>
     <string name="auto_kr_0355">名為“%1$s”的篩選器已存在，因此它將另存為“%2$s”。</string>
     <string name="auto_kr_0356" formatted="false">留空以另存為「我的篩選器」。</string>
     <string name="auto_kr_0357" formatted="false">快速保存</string>
     <string name="auto_kr_0358" formatted="false">搜尋已儲存的篩選器</string>
-    <string name="auto_kr_0359" formatted="false">按名稱查找...</string>
+    <string name="auto_kr_0359" formatted="false">按名稱查找…</string>
     <string name="auto_kr_0360" formatted="false">您還沒有任何已儲存的篩選器。按名稱儲存目前篩選器以便稍後再次載入。</string>
     <string name="auto_kr_0361" formatted="false">沒有已儲存的篩選器與搜尋詞相符。</string>
     <string name="auto_kr_0362">刪除已儲存的篩選器 %1$s</string>
     <string name="auto_kr_0363" formatted="false">已選擇</string>
-    <string name="auto_kr_0364">標籤%1$s</string>
-    <string name="auto_kr_0365" formatted="false">清除標籤</string>
-    <string name="auto_kr_0366" formatted="false">清除已儲存的篩選器</string>
-    <string name="auto_kr_0367" formatted="false">清除隨機</string>
-    <string name="auto_kr_0368" formatted="false">標籤篩選器</string>
-    <string name="auto_kr_0369" formatted="false">搜尋並選擇標籤，然後點擊“應用”以更新“探索”結果。</string>
     <string name="auto_kr_0370" formatted="false">搜尋標籤</string>
-    <string name="auto_kr_0371" formatted="false">標籤名稱...</string>
-    <string name="auto_kr_0372" formatted="false">無法加載標籤。</string>
     <string name="auto_kr_0373" formatted="false">沒有可顯示的標籤。</string>
-    <string name="auto_kr_0374" formatted="false">重置</string>
-    <string name="auto_kr_0375" formatted="false">濾鏡輪轂</string>
-    <string name="auto_kr_0376">%1$s 已儲存篩選器</string>
-    <string name="auto_kr_0377">%1$s主動篩選器·僅開啟您需要編輯的部分</string>
     <string name="auto_kr_0378" formatted="false">全部重置</string>
-    <string name="auto_kr_0379" formatted="false">立即重新套用最近使用的組合。</string>
-    <string name="auto_kr_0380">未設定·%1$s</string>
-    <string name="auto_kr_0381" formatted="false">運行</string>
-    <string name="auto_kr_0382" formatted="false">打開</string>
     <string name="auto_kr_0383" formatted="false">推薦影片立即播放</string>
     <string name="auto_kr_0384">伺服器狀態·%1$s</string>
     <string name="auto_kr_0385">錯誤：%1$s</string>
@@ -899,12 +770,9 @@
     <string name="auto_kr_0396" formatted="false">狀態</string>
     <string name="auto_kr_0397">%1$s 項目</string>
     <string name="auto_kr_0398">%1$s 項目</string>
-    <string name="auto_kr_0399" formatted="false">日期、時長、播放狀態</string>
-    <string name="auto_kr_0400" formatted="false">本地並保存</string>
     <string name="auto_kr_0401" formatted="false">排序方向</string>
-    <string name="auto_kr_0402" formatted="false">搜尋...</string>
+    <string name="auto_kr_0402" formatted="false">搜尋…</string>
     <string name="auto_kr_0403" formatted="false">清除搜尋</string>
-    <string name="auto_kr_0404" formatted="false">更多行動</string>
     <string name="auto_kr_0405" formatted="false">更多選擇動作</string>
     <string name="auto_kr_0406" formatted="false">儲存您的 Stash 伺服器 URL 和 API 金鑰，以載入最近的影片並播放真正的串流 URL。</string>
     <string name="auto_kr_0407" formatted="false">儲存您的伺服器 URL 和 API 金鑰，以在主標籤上顯示類似 Stash FrontPage 的推薦群組。</string>
@@ -924,16 +792,9 @@
     <string name="auto_kr_0421" formatted="false">這是最後一項。</string>
     <string name="auto_kr_0422" formatted="false">降序↓</string>
     <string name="auto_kr_0423" formatted="false">升序↑</string>
-    <string name="auto_kr_0424" formatted="false">影片繼續</string>
-    <string name="auto_kr_0425" formatted="false">空</string>
-    <string name="auto_kr_0426" formatted="false">已儲存的視頻</string>
-    <string name="auto_kr_0427" formatted="false">最喜歡的視頻</string>
     <string name="auto_kr_0428" formatted="false">播放隊列</string>
     <string name="auto_kr_0429" formatted="false">隨機播放</string>
-    <string name="auto_kr_0430" formatted="false">瀏覽和探索</string>
     <string name="auto_kr_0431" formatted="false">伺服器狀態</string>
-    <string name="auto_kr_0432" formatted="false">最近新增/更新的影片和篩選器瀏覽</string>
-    <string name="auto_kr_0433" formatted="false">使用搜尋字詞和已儲存的篩選器尋找視頻</string>
     <string name="auto_kr_0434" formatted="false">需要設定</string>
     <string name="auto_kr_0435" formatted="false">連接您的 Stash 伺服器，開始從主頁瀏覽和探索。</string>
     <string name="auto_kr_0436" formatted="false">需要注意</string>
@@ -946,36 +807,22 @@
     <string name="auto_kr_0443" formatted="false">儲存影片以供稍後觀看。</string>
     <string name="auto_kr_0444">%1$s最喜歡的視頻</string>
     <string name="auto_kr_0445" formatted="false">將經常觀看的影片收藏為最愛。</string>
-    <string name="auto_kr_0446" formatted="false">從瀏覽最近新增的影片開始，或在您知道自己想要什麼時進行探索。</string>
     <string name="auto_kr_0447" formatted="false">未知錯誤</string>
-    <string name="auto_kr_0448" formatted="false">清爽</string>
-    <string name="auto_kr_0449" formatted="false">重新整理</string>
-    <string name="auto_kr_0450" formatted="false">Stash款</string>
-    <string name="auto_kr_0451" formatted="false">從伺服器載入的最近/恢復群組。</string>
-    <string name="auto_kr_0452" formatted="false">尚無伺服器視訊部分</string>
-    <string name="auto_kr_0453" formatted="false">您可以直接從瀏覽或探索中尋找影片。</string>
-    <string name="auto_kr_0454">%1$s %2$s 項目</string>
-    <string name="auto_kr_0455" formatted="false">瀏覽新影片或直接使用濾鏡進行探索。</string>
     <string name="auto_kr_0456" formatted="false">-10秒</string>
     <string name="auto_kr_0457" formatted="false">播放/暫停</string>
     <string name="auto_kr_0458" formatted="false">+10 秒</string>
     <string name="auto_kr_0459">目前%1$s</string>
     <string name="auto_kr_0460">目前%1$s</string>
     <string name="auto_kr_0461">目前%1$s</string>
-    <string name="auto_kr_0462">%1$s表</string>
     <string name="auto_kr_0463" formatted="false">按播放清單順序開啟下一個影片。</string>
     <string name="auto_kr_0464" formatted="false">隨機播放清單順序並按可見順序播放。</string>
     <string name="auto_kr_0465" formatted="false">當播放清單至少有 2 個項目時可用。</string>
-    <string name="auto_kr_0466" formatted="false">目前播放順序</string>
-    <string name="auto_kr_0467" formatted="false">播放清單表</string>
     <string name="auto_kr_0468" formatted="false">影片</string>
-    <string name="auto_kr_0469" formatted="false">球員評分</string>
     <string name="auto_kr_0470" formatted="false">Stash 伺服器設定遺失。在「設定」中儲存伺服器 URL 和 API 金鑰。</string>
     <string name="auto_kr_0471">無法載入播放訊息。\n%1$s</string>
     <string name="auto_kr_0472" formatted="false">從Stash載入影片訊息</string>
     <string name="auto_kr_0473" formatted="false">無法載入推薦影片。</string>
     <string name="auto_kr_0474" formatted="false">Stash 未回傳評級儲存完成。</string>
-    <string name="auto_kr_0475" formatted="false">Stash Hybrid 推薦</string>
     <string name="auto_kr_0476" formatted="false">播放清單順序已更改</string>
     <string name="auto_kr_0477" formatted="false">已從播放清單中刪除</string>
     <string name="auto_kr_0478" formatted="false">無法從播放清單中刪除</string>
@@ -988,12 +835,7 @@
     <string name="auto_kr_0485" formatted="false">已加入至收藏夾</string>
     <string name="auto_kr_0486" formatted="false">添加到稍後觀看</string>
     <string name="auto_kr_0487" formatted="false">已從稍後觀看中刪除</string>
-    <string name="auto_kr_0488" formatted="false">從原來的職位恢復？</string>
     <string name="auto_kr_0489" formatted="false">從頭開始玩</string>
-    <string name="auto_kr_0490" formatted="false">串流</string>
-    <string name="auto_kr_0491" formatted="false">打亂順序</string>
-    <string name="auto_kr_0492" formatted="false">順序</string>
-    <string name="auto_kr_0493">目前評分 %1$s</string>
     <string name="auto_kr_0494" formatted="false">演奏</string>
     <string name="auto_kr_0495">%1$s 向上移動</string>
     <string name="auto_kr_0496">%1$s 下移</string>
@@ -1005,53 +847,23 @@
     <string name="auto_kr_0502" formatted="false">將全部新增到佇列中</string>
     <string name="auto_kr_0503" formatted="false">將所有稍後觀看項目新增至佇列中</string>
     <string name="auto_kr_0504" formatted="false">刪除</string>
-    <string name="auto_kr_0505" formatted="false">根據新增至佇列中的項目或「探索」卡中的「稍後觀看」建立的本機播放清單。</string>
-    <string name="auto_kr_0506" formatted="false">下一個隊列</string>
-    <string name="auto_kr_0507" formatted="false">播放隊列為空</string>
-    <string name="auto_kr_0508" formatted="false">在「探索」中選擇影片以建立連續播放的隊列。</string>
-    <string name="auto_kr_0509" formatted="false">前往探索</string>
-    <string name="auto_kr_0510" formatted="false">收集有一天要觀看的候選項，然後在準備好後將它們發送到播放隊列。</string>
-    <string name="auto_kr_0511" formatted="false">稍後沒有可觀看的視頻</string>
-    <string name="auto_kr_0512" formatted="false">從“探索”中儲存您喜歡的影片以供稍後觀看。</string>
-    <string name="auto_kr_0513" formatted="false">前往探索</string>
-    <string name="auto_kr_0514" formatted="false">沒有最喜歡的視頻</string>
-    <string name="auto_kr_0515" formatted="false">透過瀏覽將經常觀看的影片儲存為收藏夾。</string>
-    <string name="auto_kr_0516" formatted="false">將“稍後觀看”項目發送到隊列以立即觀看。</string>
-    <string name="auto_kr_0517" formatted="false">所有「稍後觀看」項目均已在隊列中。</string>
     <string name="queue_playback_history_title" formatted="false">最近播放紀錄</string>
-    <string name="queue_playback_history_subtitle">自動保持最新的%1$d項目</string>
     <string name="queue_playback_history_action_label" formatted="false">查看歷史記錄</string>
     <string name="queue_playback_history_action_content_description" formatted="false">查看最近播放記錄</string>
     <string name="queue_playback_history_collapse_label" formatted="false">Stash歷史記錄</string>
     <string name="queue_playback_history_collapse_content_description" formatted="false">Stash最近的播放歷史記錄</string>
-    <string name="queue_playback_history_empty_title" formatted="false">還沒有播放歷史記錄</string>
-    <string name="queue_playback_history_empty_message" formatted="false">播放視頻，最新的項目將顯示在此。</string>
     <string name="auto_kr_0518" formatted="false">搜尋失敗</string>
-    <string name="auto_kr_0519" formatted="false">從工具列調整搜尋、篩選、排序和檢視操作。</string>
-    <string name="auto_kr_0520" formatted="false">無</string>
-    <string name="auto_kr_0521">搜尋字詞：%1$s · 篩選器 %2$s · 排序：%3$s %4$s · 頁面大小：%5$s</string>
-    <string name="auto_kr_0522" formatted="false">載入搜尋結果需要伺服器 URL 和 API 金鑰。</string>
-    <string name="auto_kr_0523" formatted="false">開始搜尋</string>
-    <string name="auto_kr_0524" formatted="false">輸入搜尋字詞或設定篩選器以在此顯示 Stash 影片結果。</string>
-    <string name="auto_kr_0525" formatted="false">無法載入搜尋結果</string>
-    <string name="auto_kr_0526" formatted="false">沒有搜尋結果</string>
-    <string name="auto_kr_0527" formatted="false">嘗試更改搜尋詞或減少篩選器。</string>
-    <string name="auto_kr_0528" formatted="false">這是最後的結果。</string>
-    <string name="auto_kr_0529" formatted="false">在實體設備上，輸入 Mac/伺服器的 LAN IP 或網域，而不是 127.0.0.1。 Android模擬器使用10.0.2.2:9999。</string>
-    <string name="auto_kr_0530" formatted="false">伺服器名稱</string>
-    <string name="auto_kr_0531" formatted="false">伺服器URL，例如http://192.168.0.10:9999</string>
     <string name="auto_kr_0532" formatted="false">輸入伺服器URL。</string>
-    <string name="auto_kr_0533" formatted="false">正在檢查連接...</string>
-    <string name="auto_kr_0534">已連線：Stash %1$s</string>
-    <string name="auto_kr_0535" formatted="false">連線失敗</string>
-    <string name="auto_kr_0536" formatted="false">測試連接並保存</string>
-    <string name="auto_kr_0537" formatted="false">保存而不測試</string>
     <string name="auto_kr_0538" formatted="false">使用自動名稱儲存</string>
     <string name="player_o_counter_label" formatted="false">O計數</string>
-    <string name="player_o_counter_value_label">%1$d次</string>
+    <plurals name="player_o_counter_value_label">
+        <item quantity="other">%1$d次</item>
+    </plurals>
     <string name="player_o_counter_add_content_description">新增O計數，目前%1$s</string>
     <string name="player_o_counter_saving_content_description">正在儲存O計數，目前%1$s</string>
-    <string name="player_o_counter_saved">已儲存 O 計數 %1$d 次</string>
+    <plurals name="player_o_counter_saved">
+        <item quantity="other">已儲存 O 計數 %1$d 次</item>
+    </plurals>
     <string name="player_o_counter_save_failed">儲存 O 計數失敗：%1$s</string>
     <string name="player_seek_target_badge_content_description">求目標%1$s</string>
     <string name="player_seek_preview_timeline_content_description">求，目標%1$s / %2$s，更改%3$s</string>
@@ -1088,39 +900,31 @@
     <string name="gallery_sort_created_at_label" formatted="false">創建於</string>
     <string name="gallery_sort_updated_at_label" formatted="false">更新於</string>
     <string name="gallery_display_mode_wall_label" formatted="false">牆</string>
-    <string name="gallery_image_unfiled_folder_label" formatted="false">未歸檔</string>
     <string name="gallery_toolbar_content_description" formatted="false">圖庫發現工具列</string>
-    <string name="gallery_toolbar_operations_content_description">圖庫操作選單，%1$d目前可見</string>
     <string name="gallery_operations_open_first_action" formatted="false">打開第一個圖庫</string>
     <string name="gallery_operations_open_random_action" formatted="false">打開隨機圖庫</string>
     <string name="gallery_selection_open_action" formatted="false">公開選拔</string>
     <string name="gallery_selection_random_action" formatted="false">隨機選擇</string>
-    <string name="scene_filter_o_count_label" formatted="false">O-Count</string>
     <string name="scene_filter_o_count_chip">O-Count %1$s %2$d</string>
-    <string name="scene_filter_o_count_placeholder" formatted="false">範例：0</string>
-    <string name="scene_filter_o_count_clear" formatted="false">清除 O-Count</string>
     <string name="player_stash_tag_action_label" formatted="false">Stash Tag</string>
     <string name="player_stash_tag_action_content_description" formatted="false">分析精靈圖集並建議標籤</string>
-    <string name="player_stash_tag_loading_message" formatted="false">正在分析精靈圖集...</string>
+    <string name="player_stash_tag_loading_message" formatted="false">正在分析精靈圖集…</string>
     <string name="player_stash_tag_error_title" formatted="false">Stash Tag 失敗</string>
     <string name="player_stash_tag_generic_error" formatted="false">無法分析標籤。</string>
     <string name="player_stash_tag_missing_resources_title" formatted="false">缺少 Stash Tag 所需資源</string>
     <string name="player_stash_tag_missing_resources_message" formatted="false">目前場景似乎缺少產生的精靈圖、縮圖或 VTT 資源，或這些資源已過期。請在 Stash 中產生或重新整理此場景的產生檔案（sprite/thumbs/VTT），然後再試一次 Stash Tag。</string>
     <string name="player_stash_tag_generate_resources_button" formatted="false">產生資源後重試</string>
-    <string name="player_stash_tag_generating_resources_message" formatted="false">正在 Stash 中為目前場景產生 sprite/thumbs/VTT 資源，可能需要一點時間...</string>
+    <string name="player_stash_tag_generating_resources_message" formatted="false">正在 Stash 中為目前場景產生 sprite/thumbs/VTT 資源，可能需要一點時間…</string>
     <string name="player_stash_tag_generate_resources_failed_message">資源產生或重試失敗：%1$s</string>
-    <string name="player_stash_tag_review_message" formatted="false">檢視精靈圖分析結果並調整 threshold。</string>
-    <string name="player_stash_tag_threshold_label">Threshold %1$d%%</string>
     <string name="player_stash_tag_no_predictions" formatted="false">沒有預測到標籤。</string>
-    <string name="player_stash_tag_none_at_threshold" formatted="false">沒有標籤達到目前 threshold。</string>
-    <string name="player_stash_tag_ok_button" formatted="false">確定</string>
-    <string name="player_stash_tag_dismiss_button" formatted="false">關閉</string>
     <string name="player_stash_tag_remove_candidate_button" formatted="false">移除</string>
     <string name="player_stash_tag_candidate_label">%1$s %2$d%%</string>
     <string name="player_stash_tag_apply_button" formatted="false">套用選取標籤</string>
-    <string name="player_stash_tag_applying_button" formatted="false">正在套用...</string>
+    <string name="player_stash_tag_applying_button" formatted="false">正在套用…</string>
     <string name="player_stash_tag_already_applied" formatted="false">標籤已套用</string>
-    <string name="player_stash_tag_applied_count">已套用 %1$d 個標籤</string>
+    <plurals name="player_stash_tag_applied_count">
+        <item quantity="other">已套用 %1$d 個標籤</item>
+    </plurals>
     <string name="settings_server_job_queue_title">工作佇列</string>
     <string name="settings_server_job_queue_empty">沒有排隊或執行中的工作。</string>
     <string name="settings_server_job_queue_failed">無法載入工作佇列。</string>
@@ -1150,7 +954,6 @@
     <string name="settings_scan_unfavorite">取消收藏</string>
     <string name="settings_scan_favorite_scan">立即掃描</string>
     <string name="settings_scan_favorite_failed">無法儲存或載入資料夾收藏，請重試。</string>
-    <string name="settings_scan_invalid_path">請選擇有效的絕對資料夾路徑。</string>
     <string name="settings_skip_scene_delete_confirmation">略過刪除確認</string>
     <string name="settings_skip_scene_delete_confirmation_description">預設關閉。啟用後，點選刪除會立即刪除原始影片、funscript、產生的輔助檔案和影片紀錄，且無法復原。也適用於多選。</string>
     <string name="saved_queues_save">儲存整個佇列</string>
@@ -1158,19 +961,11 @@
     <string name="saved_queues_save_failed">無法儲存佇列。</string>
     <string name="saved_queues_limit_reached">最多可儲存 %1$d 個佇列。請移除一個已儲存的佇列後再試。</string>
     <string name="saved_queues_capacity">%1$d / %2$d</string>
-    <string name="settings_resume_playback_title">繼續播放影片</string>
-    <string name="settings_resume_playback_description">關閉後，再次開啟影片時將從頭播放。觀看進度仍會儲存。</string>
-    <string name="saved_queues_title">已儲存的佇列</string>
-    <string name="saved_queues_empty">播放期間儲存的佇列會顯示在這裡。</string>
-    <string name="saved_queues_load_failed">無法載入已儲存的佇列。</string>
-    <string name="saved_queues_row_detail">%1$d 部影片 · %2$s</string>
-    <string name="saved_queues_remove">移除已儲存的佇列</string>
-    <string name="saved_queues_remove_prompt">只會移除儲存的佇列，不會刪除影片。</string>
+    <string name="settings_resume_playback_title">從上次位置繼續播放</string>
     <string name="saved_queues_remove_failed">無法移除已儲存的佇列。</string>
     <string name="search_history_favorite">收藏搜尋詞：%1$s</string>
     <string name="search_history_unfavorite">取消收藏搜尋詞：%1$s</string>
     <string name="search_history_write_failed">無法儲存搜尋記錄。</string>
-    <string name="player_intro_skip_badge">%1$ds</string>
     <string name="player_intro_skip_button">跳過片頭，%1$d 秒</string>
     <string name="player_intro_skip_title">跳過片頭</string>
     <string name="player_intro_skip_hint">下次播放時生效。設為 0 秒可關閉。</string>

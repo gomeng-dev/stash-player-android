@@ -1,0 +1,26 @@
+<resources>
+    <plurals name="gallery_image_count_label">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="gallery_tag_count_label">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tags</item>
+    </plurals>
+    <plurals name="gallery_performer_count_label">
+        <item quantity="one">%1$d performer</item>
+        <item quantity="other">%1$d performers</item>
+    </plurals>
+    <plurals name="gallery_scene_count_label">
+        <item quantity="one">%1$d scene</item>
+        <item quantity="other">%1$d scenes</item>
+    </plurals>
+    <plurals name="gallery_toolbar_operations_content_description">
+        <item quantity="one">Gallery operations menu, %1$d item visible</item>
+        <item quantity="other">Gallery operations menu, %1$d items visible</item>
+    </plurals>
+    <plurals name="gallery_v5_choose_album">
+        <item quantity="one">Choose from %1$d album</item>
+        <item quantity="other">Choose from %1$d albums</item>
+    </plurals>
+</resources>

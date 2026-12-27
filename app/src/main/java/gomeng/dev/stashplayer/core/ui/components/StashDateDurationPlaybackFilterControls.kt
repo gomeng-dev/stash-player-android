@@ -1,279 +1,225 @@
 package gomeng.dev.stashplayer.core.ui.components
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
+import gomeng.dev.stashplayer.core.discovery.clearStashDiscoveryFilterSection
+import gomeng.dev.stashplayer.core.model.StashDurationPreset
+import gomeng.dev.stashplayer.core.model.StashOCounterComparator
 import gomeng.dev.stashplayer.core.model.StashPlaybackState
 import gomeng.dev.stashplayer.core.model.StashVideoFilterState
 import gomeng.dev.stashplayer.core.model.buildStashDateRangeFromInputs
 import gomeng.dev.stashplayer.core.model.buildStashDurationRangeFromMinuteInputs
 import gomeng.dev.stashplayer.core.model.buildStashOCounterFilterFromInput
-import gomeng.dev.stashplayer.core.model.findMatchingStashDurationPreset
+import gomeng.dev.stashplayer.core.model.deserializeStashVideoFilterState
 import gomeng.dev.stashplayer.core.model.stashDurationPresetOptions
 import gomeng.dev.stashplayer.core.model.stashOCounterComparatorOptions
-import gomeng.dev.stashplayer.core.model.toggleStashPlaybackState
-import gomeng.dev.stashplayer.core.ui.designsystem.StashVisibilityFilterChip
-import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@Composable
-fun StashDateDurationPlaybackFilterButton(
-    enabled: Boolean,
-    videoFilter: StashVideoFilterState,
-    onClick: () -> Unit,
-) {
-    val count = buildList {
-        if (videoFilter.dateRange?.isEmpty == false) add(Unit)
-        if (videoFilter.durationRange?.isEmpty == false) add(Unit)
-        if (videoFilter.oCounterFilter?.isNoOp == false) add(Unit)
-        if (videoFilter.playbackState != null) add(Unit)
-    }.size
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-    ) {
-        val suffix = count.takeIf { it > 0 }?.let { " $it" }.orEmpty()
-        Text(stashString(R.string.auto_kr_0301, suffix))
-    }
-}
+/** Keep incomplete values in the sheet. Applying a different group never rounds an existing duration. */
+@Stable
+internal class VideoFilterDraft(initial: StashVideoFilterState) {
+    var filter by mutableStateOf(initial)
+    var start by mutableStateOf(initial.dateRange?.start.orEmpty())
+    var end by mutableStateOf(initial.dateRange?.end.orEmpty())
+    var minimum by mutableStateOf(initial.durationRange?.minSeconds.minutes())
+    var maximum by mutableStateOf(initial.durationRange?.maxSeconds.minutes())
+    var comparator by mutableStateOf(initial.oCounterFilter?.comparator ?: StashOCounterComparator.Equals)
+    var count by mutableStateOf(initial.oCounterFilter?.value?.toString().orEmpty())
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun StashDateDurationPlaybackFilterSheet(
-    videoFilter: StashVideoFilterState,
-    onApply: (StashVideoFilterState) -> Unit,
-    onClearDateRange: () -> Unit,
-    onClearDurationRange: () -> Unit,
-    onClearOCounter: () -> Unit,
-    onClearPlaybackState: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var startDate by remember(videoFilter.dateRange) { mutableStateOf(videoFilter.dateRange?.start.orEmpty()) }
-    var endDate by remember(videoFilter.dateRange) { mutableStateOf(videoFilter.dateRange?.end.orEmpty()) }
-    var minMinutes by remember(videoFilter.durationRange) {
-        mutableStateOf(videoFilter.durationRange?.minSeconds?.let { (it / 60).toString() }.orEmpty())
-    }
-    var maxMinutes by remember(videoFilter.durationRange) {
-        mutableStateOf(videoFilter.durationRange?.maxSeconds?.let { (it / 60).toString() }.orEmpty())
-    }
-    var oCounterComparator by remember(videoFilter.oCounterFilter) {
-        mutableStateOf(videoFilter.oCounterFilter?.comparator ?: stashOCounterComparatorOptions().first())
-    }
-    var oCounterValue by remember(videoFilter.oCounterFilter) { mutableStateOf(videoFilter.oCounterFilter?.value?.toString().orEmpty()) }
-    var playbackState by remember(videoFilter.playbackState) { mutableStateOf(videoFilter.playbackState) }
-    val draftDurationRange = buildStashDurationRangeFromMinuteInputs(minMinutes, maxMinutes)
-    val selectedDurationPreset = findMatchingStashDurationPreset(draftDurationRange)
-
-    fun applyFilters() {
-        onApply(
-            videoFilter.copy(
-                dateRange = buildStashDateRangeFromInputs(startDate, endDate),
-                durationRange = buildStashDurationRangeFromMinuteInputs(minMinutes, maxMinutes),
-                oCounterFilter = buildStashOCounterFilterFromInput(oCounterComparator, oCounterValue),
-                playbackState = playbackState,
-            ),
+    fun value(): StashVideoFilterState {
+        val duration = filter.durationRange
+        return filter.copy(
+            dateRange = buildStashDateRangeFromInputs(start, end),
+            durationRange = if (minimum == duration?.minSeconds.minutes() && maximum == duration?.maxSeconds.minutes()) {
+                duration
+            } else buildStashDurationRangeFromMinuteInputs(minimum, maximum),
+            oCounterFilter = buildStashOCounterFilterFromInput(comparator, count),
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(stashString(R.string.auto_kr_0302), style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = stashString(R.string.auto_kr_0303),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    fun reset(section: StashDiscoveryFilterSection) {
+        filter = clearStashDiscoveryFilterSection(filter, section).videoFilter
+        when (section) {
+            StashDiscoveryFilterSection.DateRange -> {
+                start = ""
+                end = ""
+            }
+            StashDiscoveryFilterSection.DurationRange -> {
+                minimum = ""
+                maximum = ""
+            }
+            StashDiscoveryFilterSection.OCounter -> {
+                count = ""
+                comparator = StashOCounterComparator.Equals
+            }
+            else -> Unit
+        }
+    }
+
+    private fun Int?.minutes() = this?.let { (it / 60).toString() }.orEmpty()
+
+    companion object {
+        val Saver = listSaver<VideoFilterDraft, String>(
+            save = { listOf(it.filter.serializeForStorage(), it.start, it.end, it.minimum, it.maximum, it.count, it.comparator.name) },
+            restore = { saved ->
+                VideoFilterDraft(deserializeStashVideoFilterState(saved[0])).apply {
+                    start = saved[1]
+                    end = saved[2]
+                    minimum = saved[3]
+                    maximum = saved[4]
+                    count = saved[5]
+                    comparator = StashOCounterComparator.valueOf(saved[6])
+                }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun VideoFilterInput(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = label,
+    keyboard: KeyboardType = KeyboardType.Text,
+) {
+    val date = keyboard == KeyboardType.Ascii
+    TextField(
+        value = value,
+        onValueChange = { text ->
+            onChange(
+                when (keyboard) {
+                    KeyboardType.Number -> text.filter(Char::isDigit).take(10)
+                    KeyboardType.Ascii -> text.filter { it == '-' || it.isDigit() }.take(10)
+                    else -> text
+                },
             )
+        },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
+        label = placeholder,
+        useLabelAsPlaceholder = true,
+        textStyle = MiuixTheme.textStyles.main.copy(fontSize = if (date) 13.sp else 14.sp),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        insideMargin = DpSize(if (date) 8.dp else 12.dp, 12.dp),
+        cornerRadius = 14.dp,
+        singleLine = true,
+    )
+}
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stashString(R.string.auto_kr_0304), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = {
-                        startDate = ""
-                        endDate = ""
-                        onClearDateRange()
-                    }) { Text(stashString(R.string.auto_kr_0305)) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = startDate,
-                        onValueChange = { startDate = it },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        label = { Text(stashString(R.string.auto_kr_0306)) },
-                        placeholder = { Text("YYYY-MM-DD") },
-                    )
-                    OutlinedTextField(
-                        value = endDate,
-                        onValueChange = { endDate = it },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        label = { Text(stashString(R.string.auto_kr_0307)) },
-                        placeholder = { Text("YYYY-MM-DD") },
-                    )
-                }
-            }
+@Composable
+internal fun VideoFilterPair(
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+) {
+    if (currentWindowSizeDp().width < 370.dp || LocalDensity.current.fontScale > 1.2f) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            first()
+            second()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) { first() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) { second() }
+        }
+    }
+}
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stashString(R.string.auto_kr_0308), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = {
-                        minMinutes = ""
-                        maxMinutes = ""
-                        onClearDurationRange()
-                    }) { Text(stashString(R.string.auto_kr_0309)) }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    stashDurationPresetOptions().forEach { preset ->
-                        StashVisibilityFilterChip(
-                            selected = selectedDurationPreset == preset,
-                            onClick = {
-                                minMinutes = preset.minMinutes?.toString().orEmpty()
-                                maxMinutes = preset.maxMinutes?.toString().orEmpty()
-                            },
-                            label = { Text(preset.label) },
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = minMinutes,
-                        onValueChange = { minMinutes = it.filter(Char::isDigit) },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        label = { Text(stashString(R.string.auto_kr_0310)) },
-                        placeholder = { Text(stashString(R.string.auto_kr_0311)) },
-                    )
-                    OutlinedTextField(
-                        value = maxMinutes,
-                        onValueChange = { maxMinutes = it.filter(Char::isDigit) },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        label = { Text(stashString(R.string.auto_kr_0312)) },
-                        placeholder = { Text(stashString(R.string.auto_kr_0313)) },
-                    )
-                }
-            }
+@Composable
+private fun NumericField(labelId: Int, value: String, onChange: (String) -> Unit) {
+    val label = stashString(labelId)
+    VideoFilterHint(label)
+    VideoFilterInput(label, value, onChange, placeholder = stashString(R.string.renewal_library_unlimited), keyboard = KeyboardType.Number)
+}
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stashString(R.string.scene_filter_o_count_label), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = {
-                        oCounterValue = ""
-                        onClearOCounter()
-                    }) { Text(stashString(R.string.auto_kr_0309)) }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    stashOCounterComparatorOptions().forEach { comparator ->
-                        StashVisibilityFilterChip(
-                            selected = oCounterComparator == comparator,
-                            onClick = { oCounterComparator = comparator },
-                            label = { Text(comparator.symbol) },
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = oCounterValue,
-                    onValueChange = { oCounterValue = it.filter(Char::isDigit) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    label = { Text(stashString(R.string.scene_filter_o_count_label)) },
-                    placeholder = { Text(stashString(R.string.scene_filter_o_count_placeholder)) },
-                )
-            }
+@Composable
+internal fun DateFields(draft: VideoFilterDraft) {
+    val start = stashString(R.string.auto_kr_0306)
+    val end = stashString(R.string.auto_kr_0307)
+    val hint = stashString(R.string.renewal_library_date_hint)
+    VideoFilterPair(
+        first = {
+            VideoFilterHint(start)
+            VideoFilterInput(start, draft.start, { draft.start = it }, placeholder = hint, keyboard = KeyboardType.Ascii)
+        },
+        second = {
+            VideoFilterHint(end)
+            VideoFilterInput(end, draft.end, { draft.end = it }, placeholder = hint, keyboard = KeyboardType.Ascii)
+        },
+    )
+}
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stashString(R.string.auto_kr_0314), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = {
-                        playbackState = null
-                        onClearPlaybackState()
-                    }) { Text(stashString(R.string.auto_kr_0315)) }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    StashPlaybackState.entries.forEach { state ->
-                        StashVisibilityFilterChip(
-                            selected = playbackState == state,
-                            onClick = { playbackState = toggleStashPlaybackState(playbackState, state) },
-                            label = { Text(state.label) },
-                        )
-                    }
-                }
-            }
+@Composable
+internal fun DurationFields(draft: VideoFilterDraft) {
+    VideoFilterPair(
+        first = { NumericField(R.string.renewal_library_min_duration, draft.minimum) { draft.minimum = it } },
+        second = { NumericField(R.string.renewal_library_max_duration, draft.maximum) { draft.maximum = it } },
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        stashDurationPresetOptions().forEach { preset ->
+            val low = preset.minMinutes?.toString().orEmpty()
+            val high = preset.maxMinutes?.toString().orEmpty()
+            VideoFilterChip(
+                stashString(when (preset) {
+                    StashDurationPreset.Short -> R.string.renewal_library_duration_under_ten
+                    StashDurationPreset.Normal -> R.string.renewal_library_duration_ten_thirty
+                    StashDurationPreset.Long -> R.string.renewal_library_duration_thirty_sixty
+                    StashDurationPreset.VeryLong -> R.string.renewal_library_duration_over_sixty
+                }),
+                onClick = {
+                    draft.minimum = low
+                    draft.maximum = high
+                },
+                active = draft.minimum == low && draft.maximum == high,
+            )
+        }
+    }
+}
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismiss) { Text(stashString(R.string.auto_kr_0192)) }
-                Button(onClick = {
-                    applyFilters()
-                    onDismiss()
-                }) { Text(stashString(R.string.auto_kr_0316)) }
-            }
-            Spacer(modifier = Modifier.padding(bottom = 12.dp))
+@Composable
+internal fun CounterFields(draft: VideoFilterDraft) {
+    VideoFilterInput(
+        stashString(R.string.renewal_library_o_count), draft.count, { draft.count = it },
+        keyboard = KeyboardType.Number, placeholder = stashString(R.string.renewal_library_unlimited),
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        stashOCounterComparatorOptions().forEach { option ->
+            VideoFilterChip(option.symbol, { draft.comparator = option }, active = option == draft.comparator)
+        }
+    }
+}
+
+@Composable
+internal fun PlaybackFields(draft: VideoFilterDraft) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        (listOf(null) + StashPlaybackState.entries).forEach { option ->
+            VideoFilterChip(
+                option?.label ?: stashString(R.string.auto_kr_0126),
+                onClick = { draft.filter = draft.filter.copy(playbackState = option) },
+                active = option == draft.filter.playbackState,
+            )
         }
     }
 }

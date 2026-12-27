@@ -1,0 +1,29 @@
+<resources>
+    <plurals name="library_column_count">
+        <item quantity="other">%1$d열</item>
+    </plurals>
+    <string name="library_fast_scroll_position">%2$d / %3$d · %1$s</string>
+    <string name="library_fast_scroll">빠르게 스크롤</string>
+    <plurals name="library_select_loaded">
+        <item quantity="other">현재 %1$d개 전체 선택</item>
+    </plurals>
+    <string name="library_title">제목</string>
+    <string name="library_tag">태그</string>
+    <string name="library_hide_completed">시청 완료 숨기기</string>
+    <string name="library_next">다음에 재생</string>
+    <string name="library_more">%1$s 더보기</string>
+    <string name="library_select">선택</string>
+    <plurals name="library_loaded_count">
+        <item quantity="other">%1$d개</item>
+    </plurals>
+    <string name="library_queue">대기열</string>
+    <string name="library_saved">저장 목록</string>
+    <string name="library_favorites">즐겨찾기</string>
+    <string name="library_later">나중에 보기</string>
+    <string name="library_history">시청 기록</string>
+    <string name="library_see_all">전체 보기</string>
+    <string name="library_section">보관함</string>
+    <string name="library_page_count">%1$d / %2$d</string>
+    <string name="library_results">검색 결과</string>
+    <string name="library_all_videos">모든 영상</string>
+</resources>

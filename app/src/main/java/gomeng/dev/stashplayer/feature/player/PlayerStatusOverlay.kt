@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import gomeng.dev.stashplayer.design.StashAction
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import gomeng.dev.stashplayer.design.StashOutlineAction
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import gomeng.dev.stashplayer.core.player.PlayerErrorRecoveryAction
 import gomeng.dev.stashplayer.core.player.PlayerPlaybackUiStatus
 import gomeng.dev.stashplayer.core.player.PlayerStatusOverlayContent
@@ -36,6 +37,9 @@ import gomeng.dev.stashplayer.core.player.sanitizePlaybackErrorText
 import gomeng.dev.stashplayer.core.ui.designsystem.StashAlpha
 import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadii
+
+private val PlayerPlaybackUiStatus.hasRecoveryActions: Boolean
+    get() = this == PlayerPlaybackUiStatus.Error || this == PlayerPlaybackUiStatus.Ended
 
 @Composable
 fun PlayerStatusOverlay(
@@ -53,7 +57,9 @@ fun PlayerStatusOverlay(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier,
+        // On a short player the seek bar crosses the button centers. Keep recovery actions
+        // above the transport for both drawing and pointer hit testing.
+        modifier = if (playbackStatus.hasRecoveryActions) modifier.zIndex(1f) else modifier,
         contentAlignment = Alignment.Center,
     ) {
         when (
@@ -80,10 +86,10 @@ fun PlayerStatusOverlay(
                 Text(
                     text = text,
                     color = Color.White,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MiuixTheme.textStyles.title1,
                     modifier = Modifier
-                        .background(Color.Black.copy(alpha = StashAlpha.PlayerHudSurface), MaterialTheme.shapes.medium)
-                        .border(1.dp, StashColors.PlayerChromeBorder, MaterialTheme.shapes.medium)
+                        .background(Color.Black.copy(alpha = StashAlpha.PlayerHudSurface), gomeng.dev.stashplayer.core.ui.theme.StashShapes.medium)
+                        .border(1.dp, StashColors.PlayerChromeBorder, gomeng.dev.stashplayer.core.ui.theme.StashShapes.medium)
                         .padding(horizontal = 18.dp, vertical = 12.dp),
                 )
             }
@@ -110,26 +116,26 @@ private fun PlaybackStatusCard(
     Column(
         modifier = Modifier
             .widthIn(max = 340.dp)
-            .background(StashColors.ScrimStrong, statusShape)
+            .background(if (status.hasRecoveryActions) StashColors.SurfaceElevated else StashColors.ScrimStrong, statusShape)
             .border(1.dp, Color.White.copy(alpha = StashAlpha.PlayerStatusCardBorder), statusShape)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (status == PlayerPlaybackUiStatus.Loading || status == PlayerPlaybackUiStatus.Buffering) {
-            CircularProgressIndicator(color = StashColors.PlayerStatusAccent)
+            CircularProgressIndicator(colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = StashColors.PlayerStatusAccent))
         }
         Text(
             text = title,
             color = StashColors.TextPrimary,
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.title3,
             textAlign = TextAlign.Center,
         )
         if (status == PlayerPlaybackUiStatus.Error && !safeErrorText.isNullOrBlank()) {
             Text(
                 text = safeErrorText,
                 color = StashColors.TextSecondary,
-                style = MaterialTheme.typography.bodySmall,
+                style = MiuixTheme.textStyles.body2,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -154,26 +160,27 @@ private fun PlaybackStatusCard(
                         PlayerErrorRecoveryAction.OpenNextScene -> onOpenNextScene
                     }
                     if (actionModel.primary) {
-                        Button(
+                        StashAction(
                             onClick = onClick,
                             modifier = Modifier
                                 .sizeIn(minWidth = actionModel.minimumTouchTargetDp.dp, minHeight = actionModel.minimumTouchTargetDp.dp)
                                 .semantics { contentDescription = actionModel.contentDescription },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = StashColors.PlayerStatusAccent,
+                                color = StashColors.PlayerStatusAccent,
                                 contentColor = StashColors.Background,
                             ),
                         ) {
                             Text(actionModel.label)
                         }
                     } else {
-                        OutlinedButton(
+                        StashOutlineAction(
                             onClick = onClick,
                             modifier = Modifier
                                 .sizeIn(minWidth = actionModel.minimumTouchTargetDp.dp, minHeight = actionModel.minimumTouchTargetDp.dp)
                                 .semantics { contentDescription = actionModel.contentDescription },
                             border = BorderStroke(1.dp, StashColors.PlayerChromeBorder),
-                            colors = ButtonDefaults.outlinedButtonColors(
+                            colors = ButtonDefaults.buttonColors(
+                                color = Color.Transparent,
                                 contentColor = StashColors.TextPrimary,
                             ),
                         ) {

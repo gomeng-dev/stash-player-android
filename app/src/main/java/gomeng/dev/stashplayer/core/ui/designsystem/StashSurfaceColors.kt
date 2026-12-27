@@ -1,23 +1,23 @@
 package gomeng.dev.stashplayer.core.ui.designsystem
 
-import androidx.compose.material3.MaterialTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 @Composable
 fun StashSurfaceColorRole.toStashSurfaceThemeColor(): Color = when (this) {
-    StashSurfaceColorRole.Background -> MaterialTheme.colorScheme.background
-    StashSurfaceColorRole.Surface -> MaterialTheme.colorScheme.surface
-    StashSurfaceColorRole.SurfaceContainer -> MaterialTheme.colorScheme.surfaceContainer
-    StashSurfaceColorRole.SurfaceContainerHigh -> MaterialTheme.colorScheme.surfaceContainerHigh
-    StashSurfaceColorRole.SurfaceVariant -> MaterialTheme.colorScheme.surfaceVariant
-    StashSurfaceColorRole.OnSurface -> MaterialTheme.colorScheme.onSurface
-    StashSurfaceColorRole.OnSurfaceVariant -> MaterialTheme.colorScheme.onSurfaceVariant
-    StashSurfaceColorRole.Outline -> MaterialTheme.colorScheme.outline
-    StashSurfaceColorRole.Error -> MaterialTheme.colorScheme.error
-    StashSurfaceColorRole.ErrorContainer -> MaterialTheme.colorScheme.errorContainer
-    StashSurfaceColorRole.OnError -> MaterialTheme.colorScheme.onError
-    StashSurfaceColorRole.OnErrorContainer -> MaterialTheme.colorScheme.onErrorContainer
+    StashSurfaceColorRole.Background -> MiuixTheme.colorScheme.background
+    StashSurfaceColorRole.Surface -> MiuixTheme.colorScheme.surface
+    StashSurfaceColorRole.SurfaceContainer -> MiuixTheme.colorScheme.surfaceContainer
+    StashSurfaceColorRole.SurfaceContainerHigh -> MiuixTheme.colorScheme.surfaceContainerHigh
+    StashSurfaceColorRole.SurfaceVariant -> MiuixTheme.colorScheme.surfaceVariant
+    StashSurfaceColorRole.OnSurface -> MiuixTheme.colorScheme.onSurface
+    StashSurfaceColorRole.OnSurfaceVariant -> MiuixTheme.colorScheme.onSurfaceSecondary
+    StashSurfaceColorRole.Outline -> MiuixTheme.colorScheme.outline
+    StashSurfaceColorRole.Error -> MiuixTheme.colorScheme.error
+    StashSurfaceColorRole.ErrorContainer -> MiuixTheme.colorScheme.errorContainer
+    StashSurfaceColorRole.OnError -> MiuixTheme.colorScheme.onError
+    StashSurfaceColorRole.OnErrorContainer -> MiuixTheme.colorScheme.onErrorContainer
     StashSurfaceColorRole.PlayerChromeBlack -> Color.Black
     StashSurfaceColorRole.PlayerChromeOnBlack -> Color.White
 }

@@ -1,7 +1,9 @@
 package gomeng.dev.stashplayer.core.debug
 
 import android.content.Context
+import gomeng.dev.stashplayer.core.network.redactStashCredentialText
 import java.io.File
+import java.io.IOException
 import java.util.Base64
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,7 +53,7 @@ object StashDebugLogBuffer {
         }
         val entry = StashDebugLogEntry(
             timestampMs = System.currentTimeMillis(),
-            tag = tag.take(40),
+            tag = redactDebugLogText(tag).take(40),
             message = text.take(1_200),
         )
         mutableEntries.value = (listOf(entry) + mutableEntries.value).take(MAX_ENTRIES)
@@ -59,15 +61,21 @@ object StashDebugLogBuffer {
     }
 
     @Synchronized
-    fun clear() {
+    fun clear(): Boolean {
+        val file = persistenceFile
+        if (file != null && file.exists() && !file.delete()) return false
         mutableEntries.value = emptyList()
-        runCatching { persistenceFile?.delete() }
+        return true
     }
 
     fun copyText(): String = mutableEntries.value.joinToString(separator = "\n") { it.formatForCopy() }
 
     private fun persist() {
-        runCatching { persistenceFile?.writeText(serializeDebugLogEntries(mutableEntries.value)) }
+        try {
+            persistenceFile?.writeText(serializeDebugLogEntries(mutableEntries.value))
+        } catch (_: IOException) {
+            // Keep entries in memory. Logging an I/O failure here would recurse.
+        }
     }
 }
 
@@ -92,8 +100,8 @@ private fun String.toDebugLogEntryOrNull(): StashDebugLogEntry? {
     if (parts.size != 4 || parts[0] != LOG_FILE_VERSION) return null
     return StashDebugLogEntry(
         timestampMs = parts[1].toLongOrNull() ?: return null,
-        tag = parts[2].fromBase64ForDebugLog()?.take(40) ?: return null,
-        message = parts[3].fromBase64ForDebugLog()?.take(1_200) ?: return null,
+        tag = parts[2].fromBase64ForDebugLog()?.let(::redactDebugLogText)?.take(40) ?: return null,
+        message = parts[3].fromBase64ForDebugLog()?.let(::redactDebugLogText)?.take(1_200) ?: return null,
     )
 }
 
@@ -103,22 +111,4 @@ private fun String.base64ForDebugLog(): String =
 private fun String.fromBase64ForDebugLog(): String? =
     runCatching { String(Base64.getDecoder().decode(this), Charsets.UTF_8) }.getOrNull()
 
-fun redactDebugLogText(value: String): String {
-    var result = value
-    val patterns = listOf(
-        Regex("(?i)(api[_-]?key\\s*[=:]\\s*)([^\\s&;,]+)"),
-        Regex("(?i)(token\\s*[=:]\\s*)([^\\s&;,]+)"),
-        Regex("(?i)(password\\s*[=:]\\s*)([^\\s&;,]+)"),
-        Regex("(?i)(authorization\\s*:?\\s*)(bearer\\s+)?([^\\s;,]+)"),
-        Regex("(?i)(cookie\\s*:?\\s*)([^\\n;]+)"),
-        Regex("(?i)(apikey=)([^&#\\s]+)"),
-        Regex("(?i)(session=)([^;&#\\s]+)"),
-    )
-    patterns.forEach { pattern ->
-        result = pattern.replace(result) { match ->
-            match.groupValues.getOrNull(1).orEmpty() + "[REDACTED]"
-        }
-    }
-    result = result.replace(Regex("(?i)https?://[^\\s/@:]+:[^\\s/@]+@"), "https://[REDACTED]@")
-    return result
-}
+fun redactDebugLogText(value: String): String = redactStashCredentialText(value)

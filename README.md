@@ -99,7 +99,7 @@ The Images tab supports search, sort, filters, and full-screen browsing. In the 
 3. Open the APK and allow installs from your browser or file manager if Android asks.
 4. Launch **Stash Player** and connect it to your Stash server.
 
-Current public release: **v1.15.0**
+[Get the latest public release](https://github.com/gomeng-dev/stash-player-android/releases/latest)
 
 The delete dialog no longer requires an extra acknowledgement checkbox. Original videos/funscripts and generated files are selected for deletion by default; file deletion is irreversible. Uncheck original-file deletion in the dialog to keep originals. Settings → Interface → **Skip delete confirmation** is OFF by default; enabling it deletes immediately, including original files, for single and multiple selections.
 
@@ -129,14 +129,14 @@ Common examples:
 - `http://stash.local:9999`
 - your own HTTPS reverse-proxy address
 
-Tap **Test connection**. If it succeeds, save the server and the app opens Home.
+Tap **Test and save** to open Home after connecting. Allow local network access on Android 17 and later when connecting to a local server.
 
 ## Privacy
 
 This app is a direct client for your server.
 
-- Server settings, API keys, session cookies, local lists, playback history, and Shorts feedback stay on the device.
-- Password login stores the session material needed to refresh the session. Do not share device backups or debug logs publicly.
+- The app stores server names and addresses on this device. It encrypts API keys, session cookies, usernames and passwords with a key held in Android Keystore. Existing credentials migrate when the app opens. Android backup and device transfer exclude the server settings file.
+- Automatic login uses your saved password. Favorites, Watch Later, the queue, history and Shorts feedback are separate for each server and account.
 - A recent-apps privacy option can hide the app preview from Android recents.
 - Debug logs redact sensitive auth material.
 - If you share your own screenshots, check for real server URLs, filenames, credentials, and private media first.

@@ -1,0 +1,20 @@
+<resources>
+    <plurals name="gallery_image_count_label">
+        <item quantity="other">%1$d 张照片</item>
+    </plurals>
+    <plurals name="gallery_tag_count_label">
+        <item quantity="other">%1$d 个标签</item>
+    </plurals>
+    <plurals name="gallery_performer_count_label">
+        <item quantity="other">%1$d 位演员</item>
+    </plurals>
+    <plurals name="gallery_scene_count_label">
+        <item quantity="other">%1$d 个视频</item>
+    </plurals>
+    <plurals name="gallery_toolbar_operations_content_description">
+        <item quantity="other">图库操作菜单，当前显示 %1$d 项</item>
+    </plurals>
+    <plurals name="gallery_v5_choose_album">
+        <item quantity="other">选择相册（%1$d）</item>
+    </plurals>
+</resources>

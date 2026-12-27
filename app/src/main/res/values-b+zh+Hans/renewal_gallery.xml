@@ -1,0 +1,26 @@
+<resources>
+    <string name="gallery_renewal_filmstrip">照片胶片栏</string>
+    <string name="gallery_renewal_next_page">加载并打开下一张照片</string>
+    <string name="gallery_renewal_previous_page">加载并打开上一张照片</string>
+    <string name="gallery_renewal_linked_album">打开所属相册 %1$s</string>
+    <string name="gallery_renewal_select_album">选择相册</string>
+    <string name="gallery_renewal_selected_albums">已选择 %1$d 个</string>
+    <string name="gallery_renewal_clear_conditions">清除条件</string>
+    <string name="gallery_renewal_remove_condition">移除 %1$s</string>
+    <string name="gallery_renewal_counter_saved">O %1$d · 已保存</string>
+    <string name="gallery_renewal_interval_changed">幻灯片间隔 %1$d 秒</string>
+    <string name="gallery_renewal_zoom">%1$.1f×</string>
+    <string name="gallery_renewal_current_photo">当前照片</string>
+    <string name="gallery_renewal_album_layout">相册布局</string>
+    <string name="gallery_renewal_album_details">相册信息</string>
+    <string name="gallery_renewal_files">文件</string>
+    <string name="gallery_renewal_linked_video">关联视频</string>
+    <string name="gallery_renewal_select_layout">返回列表</string>
+    <string name="gallery_renewal_more_albums">更多相册操作</string>
+    <string name="gallery_renewal_current_sort">%1$s · %2$s</string>
+    <string name="gallery_renewal_saved">已保存筛选条件</string>
+    <string name="gallery_renewal_deleted">已删除筛选条件</string>
+    <string name="gallery_renewal_save_failed">无法保存筛选条件</string>
+    <string name="gallery_renewal_done">完成</string>
+    <string name="gallery_renewal_page_size">每页加载 %1$d 项</string>
+</resources>

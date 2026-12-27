@@ -1,0 +1,10 @@
+<resources>
+    <string name="settings_shorts_background_playback_title">@string/settings_background_playback_title</string>
+    <string name="phone_playback_controls">Controls and multitasking</string>
+    <string name="phone_playback_reverse">Reverse side gestures</string>
+    <string name="phone_playback_stream">Show stream details</string>
+    <string name="phone_playback_shorts_limit">Under %1$d s</string>
+    <string name="phone_playback_shorts_history">Recommendations</string>
+    <string name="phone_playback_reset_failed">Could not reset learning history.</string>
+    <string name="phone_playback_sample">Sunset glows on the river.</string>
+</resources>

@@ -1,6 +1,14 @@
 package gomeng.dev.stashplayer.core.network
 
 import android.content.Context
+import gomeng.dev.stashplayer.core.security.ServerCredentialCipher
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import gomeng.dev.stashplayer.core.player.FastPlaybackHoldSpeedPreference
 import gomeng.dev.stashplayer.core.player.PlaybackOrientationMode
 import gomeng.dev.stashplayer.core.player.PlaybackEndAction
@@ -43,45 +51,39 @@ import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-private val Context.stashSettingsDataStore by preferencesDataStore(name = "stash_settings")
+internal val Context.stashSettingsDataStore by preferencesDataStore(name = "stash_settings")
 
-class StashSettingsRepository(private val context: Context) {
+class StashSettingsRepository internal constructor(
+    private val store: DataStore<Preferences>,
+    private val credentialCipher: ServerCredentialCipher = ServerCredentialCipher(),
+) {
+    constructor(context: Context) : this(context.applicationContext.stashSettingsDataStore)
+
     fun scanFavorites(profile: StashServerProfile): Flow<List<String>> =
-        context.stashSettingsDataStore.data.map { StashScanFavorites.read(it, profile) }
+        store.data.map { StashScanFavorites.read(it, profile) }
 
     suspend fun setScanFavorite(profile: StashServerProfile, path: String, favorite: Boolean) {
-        context.stashSettingsDataStore.edit { StashScanFavorites.set(it, profile, path, favorite) }
+        store.edit { StashScanFavorites.set(it, profile, path, favorite) }
     }
 
-    val homeDeveloperPromoVisible: Flow<Boolean> = context.stashSettingsDataStore.data.map {
+    val homeDeveloperPromoVisible: Flow<Boolean> = store.data.map {
         DeveloperPromoPreferences.isHomeVisible(it)
     }
 
     suspend fun recordDeveloperPromoProcessLaunch() {
-        context.stashSettingsDataStore.edit { DeveloperPromoPreferences.recordProcessLaunch(it) }
+        store.edit { DeveloperPromoPreferences.recordProcessLaunch(it) }
     }
 
     suspend fun dismissHomeDeveloperPromo() {
-        context.stashSettingsDataStore.edit { DeveloperPromoPreferences.dismissHome(it) }
+        store.edit { DeveloperPromoPreferences.dismissHome(it) }
     }
 
-    val savedServerProfile: Flow<StashServerProfile?> = context.stashSettingsDataStore.data.map { prefs ->
-        val baseUrl = prefs[Keys.BaseUrl].orEmpty()
-        if (baseUrl.isBlank()) {
-            null
-        } else {
-            StashServerProfile(
-                name = prefs[Keys.Name].orEmpty().ifBlank { "Home" },
-                baseUrl = baseUrl,
-                fallbackBaseUrl = prefs[Keys.FallbackBaseUrl].orEmpty(),
-                apiKey = prefs[Keys.ApiKey].orEmpty(),
-                authMode = stashServerAuthModeFromPersistedValue(prefs[Keys.AuthMode]),
-                sessionCookie = prefs[Keys.SessionCookie].orEmpty(),
-                username = prefs[Keys.Username].orEmpty(),
-                password = prefs[Keys.Password].orEmpty(),
-                allowInsecureLocalApiKey = prefs[Keys.AllowInsecureLocalApiKey] ?: false,
-            )
-        }
+    private val credentialRetries = MutableStateFlow(0)
+    val savedServerState: Flow<SavedServerState> = store.serverStates(credentialCipher, credentialRetries)
+    val savedServerProfile: Flow<StashServerProfile?> = savedServerState.map { it.profile }
+
+    fun retryServerCredentials() {
+        credentialRetries.update { it + 1 }
     }
 
     internal fun reachableProfile(profile: StashServerProfile?): Flow<StashServerProfile?> = flow {
@@ -99,95 +101,95 @@ class StashSettingsRepository(private val context: Context) {
         }
     }
 
-    val playerDebugOverlayEnabled: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
+    val playerDebugOverlayEnabled: Flow<Boolean> = store.data.map { prefs ->
         prefs[Keys.PlayerDebugOverlayEnabled] ?: DEFAULT_PLAYER_DEBUG_OVERLAY_ENABLED
     }
 
-    val biometricAppLockEnabled: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
+    val biometricAppLockEnabled: Flow<Boolean> = store.data.map { prefs ->
         prefs[Keys.BiometricAppLockEnabled] ?: DEFAULT_BIOMETRIC_APP_LOCK_ENABLED
     }
 
-    val recentAppsPrivacyEnabled: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
+    val recentAppsPrivacyEnabled: Flow<Boolean> = store.data.map { prefs ->
         prefs[Keys.RecentAppsPrivacyEnabled] ?: DEFAULT_RECENT_APPS_PRIVACY_ENABLED
     }
 
-    val skipSceneDeleteConfirmation: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
+    val skipSceneDeleteConfirmation: Flow<Boolean> = store.data.map { prefs ->
         prefs[Keys.SkipSceneDeleteConfirmation] ?: DEFAULT_SKIP_SCENE_DELETE_CONFIRMATION
     }
 
-    val themeMode: Flow<StashThemeMode> = context.stashSettingsDataStore.data.map { prefs ->
+    val themeMode: Flow<StashThemeMode> = store.data.map { prefs ->
         themeModeFromPersistedValue(prefs[Keys.ThemeMode])
     }
 
-    val appLanguage: Flow<StashAppLanguage> = context.stashSettingsDataStore.data.map { prefs ->
+    val appLanguage: Flow<StashAppLanguage> = store.data.map { prefs ->
         appLanguageFromPersistedValue(prefs[Keys.AppLanguage])
     }
 
-    val accentColor: Flow<StashAccentColor> = context.stashSettingsDataStore.data.map { prefs ->
+    val accentColor: Flow<StashAccentColor> = store.data.map { prefs ->
         accentColorFromPersistedValue(prefs[Keys.AccentColor])
     }
 
-    val uiScale: Flow<StashUiScale> = context.stashSettingsDataStore.data.map { prefs ->
+    val uiScale: Flow<StashUiScale> = store.data.map { prefs ->
         uiScaleFromPersistedValue(prefs[Keys.UiScale])
     }
 
-    val defaultStreamPreference: Flow<StashStreamPreference> = context.stashSettingsDataStore.data.map { prefs ->
+    val defaultStreamPreference: Flow<StashStreamPreference> = store.data.map { prefs ->
         defaultStreamPreferenceFromPersistedValue(prefs[Keys.DefaultStreamPreference])
     }
 
-    val playbackEndAction: Flow<PlaybackEndAction> = context.stashSettingsDataStore.data.map { prefs ->
+    val playbackEndAction: Flow<PlaybackEndAction> = store.data.map { prefs ->
         playbackEndActionFromPersistedValue(prefs[Keys.PlaybackEndAction])
     }
 
-    val fastPlaybackHoldSpeed: Flow<FastPlaybackHoldSpeedPreference> = context.stashSettingsDataStore.data.map { prefs ->
+    val fastPlaybackHoldSpeed: Flow<FastPlaybackHoldSpeedPreference> = store.data.map { prefs ->
         fastPlaybackHoldSpeedFromPersistedValue(prefs[Keys.FastPlaybackHoldSpeed])
     }
 
-    val backgroundPlaybackEnabled: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
+    val backgroundPlaybackEnabled: Flow<Boolean> = store.data.map { prefs ->
         prefs[Keys.BackgroundPlaybackEnabled] ?: DEFAULT_BACKGROUND_PLAYBACK_ENABLED
     }
 
-    val resumePlaybackEnabled: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
+    val resumePlaybackEnabled: Flow<Boolean> = store.data.map { prefs ->
         prefs[Keys.ResumePlaybackEnabled] ?: DEFAULT_RESUME_PLAYBACK_ENABLED
     }
 
-    val introSkipSeconds: Flow<Int> = context.stashSettingsDataStore.data.map { prefs ->
+    val introSkipSeconds: Flow<Int> = store.data.map { prefs ->
         prefs[Keys.IntroSkipSeconds]?.coerceAtLeast(0) ?: 0
     }
 
-    val pictureInPictureEnabled: Flow<Boolean> = context.stashSettingsDataStore.data.map { prefs ->
+    val pictureInPictureEnabled: Flow<Boolean> = store.data.map { prefs ->
         prefs[Keys.PictureInPictureEnabled] ?: DEFAULT_PICTURE_IN_PICTURE_ENABLED
     }
 
-    val shortsMaxDurationSeconds: Flow<Int> = context.stashSettingsDataStore.data.map { prefs ->
+    val shortsMaxDurationSeconds: Flow<Int> = store.data.map { prefs ->
         shortsMaxDurationSecondsFromPersistedValue(prefs[Keys.ShortsMaxDurationSeconds])
     }
 
-    val playbackOrientationMode: Flow<PlaybackOrientationMode> = context.stashSettingsDataStore.data.map { prefs ->
+    val playbackOrientationMode: Flow<PlaybackOrientationMode> = store.data.map { prefs ->
         playbackOrientationModeFromPersistedValue(prefs[Keys.PlaybackOrientationMode])
     }
 
-    val playerSideGestureLayout: Flow<PlayerSideGestureLayout> = context.stashSettingsDataStore.data.map { prefs ->
+    val playerSideGestureLayout: Flow<PlayerSideGestureLayout> = store.data.map { prefs ->
         playerSideGestureLayoutFromPersistedValue(prefs[Keys.PlayerSideGestureLayout])
     }
 
-    val subtitleLanguage: Flow<SubtitleLanguagePreference> = context.stashSettingsDataStore.data.map { prefs ->
+    val subtitleLanguage: Flow<SubtitleLanguagePreference> = store.data.map { prefs ->
         subtitleLanguageFromPersistedValue(prefs[Keys.SubtitleLanguage])
     }
 
-    val subtitleFontScale: Flow<Float> = context.stashSettingsDataStore.data.map { prefs ->
+    val subtitleFontScale: Flow<Float> = store.data.map { prefs ->
         subtitleFontScaleFromPersistedValue(prefs[Keys.SubtitleFontScale])
     }
 
-    val subtitlePosition: Flow<SubtitlePosition> = context.stashSettingsDataStore.data.map { prefs ->
+    val subtitlePosition: Flow<SubtitlePosition> = store.data.map { prefs ->
         subtitlePositionFromPersistedValue(prefs[Keys.SubtitlePosition])
     }
 
-    val subtitleTextAlignment: Flow<SubtitleTextAlignment> = context.stashSettingsDataStore.data.map { prefs ->
+    val subtitleTextAlignment: Flow<SubtitleTextAlignment> = store.data.map { prefs ->
         subtitleTextAlignmentFromPersistedValue(prefs[Keys.SubtitleTextAlignment])
     }
 
-    val galleryToolbarPreferences: Flow<StashGalleryToolbarPreferences> = context.stashSettingsDataStore.data.map { prefs ->
+    val galleryToolbarPreferences: Flow<StashGalleryToolbarPreferences> = store.data.map { prefs ->
         val sortOption = galleryToolbarSortOptionFromPersistedValue(prefs[Keys.GalleryToolbarSortOption])
         StashGalleryToolbarPreferences(
             sortOption = sortOption,
@@ -200,7 +202,7 @@ class StashSettingsRepository(private val context: Context) {
         )
     }
 
-    val imageToolbarPreferences: Flow<StashImageToolbarPreferences> = context.stashSettingsDataStore.data.map { prefs ->
+    val imageToolbarPreferences: Flow<StashImageToolbarPreferences> = store.data.map { prefs ->
         val sortOption = imageToolbarSortOptionFromPersistedValue(prefs[Keys.ImageToolbarSortOption])
         StashImageToolbarPreferences(
             sortOption = sortOption,
@@ -213,171 +215,180 @@ class StashSettingsRepository(private val context: Context) {
         )
     }
 
-    val galleryBrowseMode: Flow<StashGalleryBrowseMode> = context.stashSettingsDataStore.data.map { prefs ->
+    val galleryBrowseMode: Flow<StashGalleryBrowseMode> = store.data.map { prefs ->
         galleryBrowseModeFromPersistedValue(prefs[Keys.GalleryBrowseMode])
     }
 
-    val galleryPhotoDisplayMode: Flow<GalleryPhotoDisplayMode> = context.stashSettingsDataStore.data.map { prefs ->
+    val galleryPhotoDisplayMode: Flow<GalleryPhotoDisplayMode> = store.data.map { prefs ->
         galleryPhotoDisplayModeFromPersistedValue(prefs[Keys.GalleryPhotoDisplayMode])
     }
 
     suspend fun saveServerProfile(profile: StashServerProfile) {
-        context.stashSettingsDataStore.edit { prefs ->
-            prefs[Keys.Name] = profile.name.ifBlank { "Home" }
-            prefs[Keys.BaseUrl] = profile.normalizedBaseUrl()
-            prefs[Keys.FallbackBaseUrl] = profile.normalizedFallbackBaseUrl()
-            prefs[Keys.ApiKey] = profile.apiKey.trim()
-            prefs[Keys.AuthMode] = persistStashServerAuthMode(profile.authMode)
-            prefs[Keys.SessionCookie] = profile.sessionCookie.trim()
-            prefs[Keys.Username] = if (profile.authMode == StashServerAuthMode.SessionCookie) {
-                profile.username.trim()
-            } else {
-                ""
+        withContext(Dispatchers.IO) {
+            store.edit { prefs -> prefs.saveServerProfile(profile, credentialCipher) }
+        }
+    }
+
+    suspend fun updateSessionCookieIfCurrent(expected: StashServerProfile, sessionCookie: String): Boolean {
+        return withContext(Dispatchers.IO) {
+            var updated = false
+            try {
+                store.edit { prefs ->
+                    updated = prefs.updateSessionCookieIfCurrent(expected, sessionCookie, credentialCipher)
+                }
+                updated
+            } catch (_: IOException) {
+                retryServerCredentials()
+                false
             }
-            prefs[Keys.Password] = if (profile.authMode == StashServerAuthMode.SessionCookie) {
-                profile.password
-            } else {
-                ""
-            }
-            prefs[Keys.AllowInsecureLocalApiKey] = profile.allowInsecureLocalApiKey
         }
     }
 
     suspend fun setPlayerDebugOverlayEnabled(enabled: Boolean) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.PlayerDebugOverlayEnabled] = enabled
         }
     }
 
     suspend fun setBiometricAppLockEnabled(enabled: Boolean) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.BiometricAppLockEnabled] = enabled
         }
     }
 
     suspend fun setRecentAppsPrivacyEnabled(enabled: Boolean) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.RecentAppsPrivacyEnabled] = enabled
         }
     }
 
     suspend fun setSkipSceneDeleteConfirmation(enabled: Boolean) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.SkipSceneDeleteConfirmation] = enabled
         }
     }
 
     suspend fun setThemeMode(mode: StashThemeMode) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.ThemeMode] = persistThemeModeValue(mode)
         }
     }
 
     suspend fun setAppLanguage(language: StashAppLanguage) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.AppLanguage] = persistAppLanguageValue(language)
         }
     }
 
     suspend fun setAccentColor(accentColor: StashAccentColor) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.AccentColor] = persistAccentColorValue(accentColor)
         }
     }
 
     suspend fun setUiScale(uiScale: StashUiScale) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.UiScale] = persistUiScaleValue(uiScale)
         }
     }
 
     suspend fun setDefaultStreamPreference(preference: StashStreamPreference) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.DefaultStreamPreference] = persistDefaultStreamPreferenceValue(preference)
         }
     }
 
     suspend fun setPlaybackEndAction(action: PlaybackEndAction) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.PlaybackEndAction] = persistPlaybackEndActionValue(action)
         }
     }
 
     suspend fun setFastPlaybackHoldSpeed(speedPreference: FastPlaybackHoldSpeedPreference) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.FastPlaybackHoldSpeed] = persistFastPlaybackHoldSpeedValue(speedPreference)
         }
     }
 
     suspend fun setBackgroundPlaybackEnabled(enabled: Boolean) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.BackgroundPlaybackEnabled] = enabled
         }
     }
 
     suspend fun setResumePlaybackEnabled(enabled: Boolean) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.ResumePlaybackEnabled] = enabled
         }
     }
 
     suspend fun setIntroSkipSeconds(seconds: Int) {
         require(seconds >= 0)
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.IntroSkipSeconds] = seconds
         }
     }
 
     suspend fun setPictureInPictureEnabled(enabled: Boolean) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.PictureInPictureEnabled] = enabled
         }
     }
 
     suspend fun setShortsMaxDurationSeconds(seconds: Int) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.ShortsMaxDurationSeconds] = persistShortsMaxDurationSeconds(seconds)
         }
     }
 
     suspend fun setPlaybackOrientationMode(mode: PlaybackOrientationMode) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.PlaybackOrientationMode] = persistPlaybackOrientationModeValue(mode)
         }
     }
 
     suspend fun setPlayerSideGestureLayout(layout: PlayerSideGestureLayout) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.PlayerSideGestureLayout] = persistPlayerSideGestureLayoutValue(layout)
         }
     }
 
+    /** Restore all caption defaults as one update, leaving playback and app language untouched. */
+    suspend fun resetSubtitlePreferences() {
+        store.edit { prefs ->
+            prefs.remove(Keys.SubtitleLanguage)
+            prefs.remove(Keys.SubtitleFontScale)
+            prefs.remove(Keys.SubtitlePosition)
+            prefs.remove(Keys.SubtitleTextAlignment)
+        }
+    }
+
     suspend fun setSubtitleLanguage(language: SubtitleLanguagePreference) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.SubtitleLanguage] = persistSubtitleLanguageValue(language)
         }
     }
 
     suspend fun setSubtitleFontScale(scale: Float) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.SubtitleFontScale] = persistSubtitleFontScaleValue(scale)
         }
     }
 
     suspend fun setSubtitlePosition(position: SubtitlePosition) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.SubtitlePosition] = persistSubtitlePositionValue(position)
         }
     }
 
     suspend fun setSubtitleTextAlignment(alignment: SubtitleTextAlignment) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.SubtitleTextAlignment] = persistSubtitleTextAlignmentValue(alignment)
         }
     }
 
     suspend fun setGalleryToolbarPreferences(preferences: StashGalleryToolbarPreferences) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.GalleryToolbarSortOption] = persistGalleryToolbarSortOptionValue(preferences.sortOption)
             prefs[Keys.GalleryToolbarSortDirection] = persistGalleryToolbarSortDirectionValue(preferences.sortDirection)
             prefs[Keys.GalleryToolbarPageSize] = preferences.pageSize.coerceAtLeast(1)
@@ -386,7 +397,7 @@ class StashSettingsRepository(private val context: Context) {
     }
 
     suspend fun setImageToolbarPreferences(preferences: StashImageToolbarPreferences) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.ImageToolbarSortOption] = persistImageToolbarSortOptionValue(preferences.sortOption)
             prefs[Keys.ImageToolbarSortDirection] = persistImageToolbarSortDirectionValue(preferences.sortDirection)
             prefs[Keys.ImageToolbarPageSize] = preferences.pageSize.coerceAtLeast(1)
@@ -395,41 +406,24 @@ class StashSettingsRepository(private val context: Context) {
     }
 
     suspend fun setGalleryBrowseMode(mode: StashGalleryBrowseMode) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.GalleryBrowseMode] = persistGalleryBrowseModeValue(mode)
         }
     }
 
     suspend fun setGalleryPhotoDisplayMode(mode: GalleryPhotoDisplayMode) {
-        context.stashSettingsDataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.GalleryPhotoDisplayMode] = persistGalleryPhotoDisplayModeValue(mode)
         }
     }
 
     suspend fun clearServerProfile() {
-        context.stashSettingsDataStore.edit { prefs ->
-            prefs.remove(Keys.Name)
-            prefs.remove(Keys.BaseUrl)
-            prefs.remove(Keys.FallbackBaseUrl)
-            prefs.remove(Keys.ApiKey)
-            prefs.remove(Keys.AuthMode)
-            prefs.remove(Keys.SessionCookie)
-            prefs.remove(Keys.Username)
-            prefs.remove(Keys.Password)
-            prefs.remove(Keys.AllowInsecureLocalApiKey)
+        store.edit { prefs ->
+            prefs.clearServerProfile()
         }
     }
 
     private object Keys {
-        val Name = stringPreferencesKey("server_name")
-        val BaseUrl = stringPreferencesKey("server_base_url")
-        val FallbackBaseUrl = stringPreferencesKey("server_fallback_base_url")
-        val ApiKey = stringPreferencesKey("server_api_key")
-        val AuthMode = stringPreferencesKey("server_auth_mode")
-        val SessionCookie = stringPreferencesKey("server_session_cookie")
-        val Username = stringPreferencesKey("server_username")
-        val Password = stringPreferencesKey("server_password")
-        val AllowInsecureLocalApiKey = booleanPreferencesKey("server_allow_insecure_local_api_key")
         val PlayerDebugOverlayEnabled = booleanPreferencesKey("player_debug_overlay_enabled")
         val BiometricAppLockEnabled = booleanPreferencesKey("biometric_app_lock_enabled")
         val RecentAppsPrivacyEnabled = booleanPreferencesKey("recent_apps_privacy_enabled")

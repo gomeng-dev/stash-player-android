@@ -87,6 +87,7 @@ data class StashGalleryDetailModel(
     val linkedScenes: List<GalleryLinkedSceneModel> = emptyList(),
     val files: List<GalleryFileInfoModel> = emptyList(),
     val chapters: List<GalleryChapterModel> = emptyList(),
+    val path: String? = null,
 )
 
 /**
@@ -553,8 +554,10 @@ data class StashGalleryFilterState(
     val scenes: List<StashSelectedEntity> = emptyList(),
     val parentFolders: List<StashSelectedEntity> = emptyList(),
     val savedFilter: StashSavedFilterRef? = null,
+    // Local snapshots only. The server receives search text separately from entity filters.
+    val savedQuery: String = "",
 ) {
-    val isEmpty: Boolean get() = activeFilterChips().isEmpty()
+    val isEmpty: Boolean get() = savedQuery.isBlank() && activeFilterChips().isEmpty()
     val activeFilterCount: Int get() = activeFilterChips().size
 
     fun activeFilterChips(): List<StashActiveGalleryFilterChip> = buildList {
@@ -664,6 +667,7 @@ data class StashGalleryFilterState(
         savedFilter?.let { filter ->
             add("saved=${encodeGalleryFilterField(filter.id)}:${encodeGalleryFilterField(filter.name)}")
         }
+        addGalleryFilterStorageField("savedQuery", savedQuery)
     }.joinToString(";")
 
     private fun MutableList<String>.addGalleryFilterStorageField(name: String, value: String) {
@@ -726,7 +730,8 @@ fun shouldPromoteRecentGalleryFilterAfterChange(
 }
 
 fun StashGalleryFilterState.galleryFilterSummaryLabel(maxVisibleChips: Int = 3): String {
-    val labels = toGallerySavedFilterPayload().activeFilterChips().map { it.label }
+    val labels = listOfNotNull(savedQuery.takeIf { it.isNotBlank() }) +
+        toGallerySavedFilterPayload().activeFilterChips().map { it.label }
     if (labels.isEmpty()) return stashString(R.string.auto_kr_0130)
     val visibleLabels = labels.take(maxVisibleChips.coerceAtLeast(1))
     val hiddenCount = labels.size - visibleLabels.size
@@ -834,6 +839,7 @@ fun deserializeStashGalleryFilterState(serialized: String): StashGalleryFilterSt
         scenes = fields["scenes"].parseGalleryEntities(),
         parentFolders = fields["parentFolders"].parseGalleryEntities(),
         savedFilter = fields["saved"].parseGallerySavedFilterRef(),
+        savedQuery = fields["savedQuery"].decodeGalleryFilterFieldOrNull().orEmpty(),
     )
 }
 
@@ -1192,7 +1198,7 @@ data class StashGalleryGlobalImageGridPageState(
         totalCount: Int,
         perPage: Int,
     ): StashGalleryGlobalImageGridPageState = copy(
-        images = this.images + images,
+        images = (this.images + images).distinctBy { it.id },
         nextPage = nextPage + 1,
         hasMore = nextPage * perPage < totalCount,
         isLoading = false,
@@ -1280,7 +1286,7 @@ data class StashGalleryImageGridPageState(
         totalCount: Int,
         perPage: Int,
     ): StashGalleryImageGridPageState = copy(
-        images = this.images + images,
+        images = (this.images + images).distinctBy { it.id },
         nextPage = nextPage + 1,
         hasMore = nextPage * perPage < totalCount,
         isLoading = false,
@@ -1439,10 +1445,18 @@ private fun String.toStashFileNameOrNull(): String? {
         .takeIf { it.isNotBlank() }
 }
 
-private fun String.toStashDisplayPathOrNull(): String? {
-    val withoutFragment = substringBefore('#')
-    val withoutQuery = withoutFragment.substringBefore('?')
-    return withoutQuery.trim().takeIf { it.isNotBlank() }
+internal fun String.toStashDisplayPathOrNull(): String? {
+    val path = substringBefore('#').substringBefore('?').trim()
+    // A remote mount can be expressed as a URL. Display only its path.
+    val start = path.indexOf("://")
+    val display = if (start >= 0) {
+        val slash = path.indexOf('/', start + 3)
+        if (slash == -1) return null
+        path.substring(slash)
+    } else {
+        path
+    }
+    return display.takeIf { it.isNotBlank() }
 }
 
 fun GalleryFileInfoModel.galleryFileInfoLabels(

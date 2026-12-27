@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.queue
 
+import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.local.buildLocalSceneQueueAddDecision
 import gomeng.dev.stashplayer.core.local.buildLocalWatchLaterQueueActionState
 import gomeng.dev.stashplayer.core.local.filterWatchLaterQueueAddCandidateIds
@@ -9,9 +10,8 @@ import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashActionPillTone
 import gomeng.dev.stashplayer.core.ui.designsystem.StashCompactActionModel
 import gomeng.dev.stashplayer.core.ui.designsystem.stashCompactActionModel
-import kotlin.random.Random
-import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import kotlin.random.Random
 
 data class QueuePlaybackRequest(
     val selectedSceneId: String,
@@ -316,4 +316,32 @@ fun buildQueueAddDecision(
         shouldAdd = decision.shouldAdd,
         feedbackText = decision.feedback.message,
     )
+}
+
+/** The first lazy item contains the heading and jump chips. Empty sections still have an empty-state row. */
+internal fun librarySectionPositions(
+    saved: Int?,
+    history: Int,
+    historyExpanded: Boolean,
+    queue: Int,
+    watchLater: Int,
+    favorites: Int,
+): Map<String, Int> {
+    val historyHeader = if (saved == null) 1 else 2 + saved.coerceAtLeast(1)
+    val historyRows = when {
+        history == 0 -> 1
+        historyExpanded -> history
+        else -> 0
+    }
+    val queueHeader = historyHeader + 1 + historyRows
+    val laterHeader = queueHeader + 2 + queue
+    val favoriteHeader = laterHeader + 2 + watchLater
+    return buildMap {
+        if (saved != null) put("saved", 1)
+        put("history", historyHeader)
+        put("queue", queueHeader)
+        put("later", laterHeader)
+        put("fav", favoriteHeader)
+        put("end", favoriteHeader + 1 + favorites.coerceAtLeast(1))
+    }
 }

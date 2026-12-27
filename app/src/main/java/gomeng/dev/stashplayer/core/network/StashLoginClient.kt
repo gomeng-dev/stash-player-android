@@ -8,8 +8,12 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class StashLoginClient(
-    private val okHttpClient: OkHttpClient = OkHttpClient(),
+    okHttpClient: OkHttpClient = OkHttpClient(),
 ) {
+    // Stash can set its session on the redirect itself. Never replay the password
+    // form at a redirect target or accept a cookie from another server.
+    private val loginClient = okHttpClient.newBuilder().followRedirects(false).retryOnConnectionFailure(false).build()
+
     suspend fun loginWithPassword(
         baseUrl: String,
         username: String,
@@ -17,22 +21,25 @@ class StashLoginClient(
     ): StashPasswordLoginResult = withContext(Dispatchers.IO) {
         val profile = StashServerProfile(baseUrl = baseUrl, authMode = StashServerAuthMode.SessionCookie)
         val request = buildStashPasswordLoginRequest(profile, username, password)
-        val response = okHttpClient.newCall(request).execute()
-        val body = response.body?.string().orEmpty()
-        if (!response.isSuccessful) {
-            throw IOException(redactStashCredentialText("Stash login HTTP ${response.code}: ${body.take(240)}"))
+        val login = request.newBuilder().post(SingleSendBody(requireNotNull(request.body))).build()
+        loginClient.newCall(login).execute().use { response ->
+            val sameOriginRedirect = response.isRedirect && response.header("Location")
+                ?.let(request.url::resolve)?.hasSameOriginAs(request.url) == true
+            if (!response.isSuccessful && !sameOriginRedirect) {
+                throw IOException("Stash login HTTP ${response.code}")
+            }
+            val cookie = extractStashSessionCookie(response.headers.values("Set-Cookie"))
+            if (cookie.isBlank()) throw IOException("Stash login did not return a session cookie")
+            StashPasswordLoginResult(sessionCookie = cookie)
         }
-        val cookie = extractStashSessionCookie(response.headers.values("Set-Cookie"))
-        if (cookie.isBlank()) {
-            throw IOException("Stash login did not return a session cookie")
-        }
-        StashPasswordLoginResult(sessionCookie = cookie)
     }
 }
 
 data class StashPasswordLoginResult(
     val sessionCookie: String,
-)
+) {
+    override fun toString() = "StashPasswordLoginResult(sessionCookie=[REDACTED])"
+}
 
 internal fun buildStashPasswordLoginRequest(
     profile: StashServerProfile,

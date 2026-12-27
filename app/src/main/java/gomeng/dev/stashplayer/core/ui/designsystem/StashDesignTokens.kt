@@ -74,7 +74,7 @@ object StashColors {
     val Background = Color(0xFF05070D)
     val Surface = Color(0xFF0B1020)
     val SurfaceElevated = Color(0xFF111827)
-    val Primary = Color(0xFF8B5CF6)
+    val Primary = Color(0xFFB4D4FF)
     val PrimaryBlue = Color(0xFF60A5FA)
     val AccentCyan = Color(0xFF22D3EE)
     val AccentAmber = Color(0xFFF59E0B)
@@ -83,7 +83,7 @@ object StashColors {
     val BufferTrack = Color.White.copy(alpha = 0.28f)
     val PlayerChromeBorder = Color.White.copy(alpha = StashAlpha.PlayerChromeBorder)
     val PlayerChromeHighlight = Color.White.copy(alpha = StashAlpha.PlayerChromeHighlight)
-    val PlayerStatusAccent = Color(0xFFA78BFA)
+    val PlayerStatusAccent = Primary
     val Success = Color(0xFF34D399)
     val Warning = Color(0xFFFBBF24)
     val Error = Color(0xFFF87171)

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="renewal_scan_online">%1$s · 已连接</string>
+    <string name="renewal_scan_folder_album">按文件夹创建相册</string>
+    <string name="renewal_scan_metadata">相册与元数据</string>
+    <string name="renewal_scan_preview_dependency">请先启用视频预览。</string>
+    <string name="renewal_scan_task">元数据扫描 #%1$s</string>
+    <string name="renewal_scan_job_id">%1$s · #%2$s</string>
+    <string name="renewal_scan_all_libraries">全部媒体库</string>
+    <string name="renewal_scan_submitted_options">已应用的选项</string>
+    <string name="renewal_scan_no_options">未启用任何选项</string>
+    <string name="renewal_scan_select_count">已选路径（%1$d）</string>
+    <string name="renewal_scan_submit_count">扫描（%1$d）</string>
+    <string name="renewal_scan_empty_folder">没有子文件夹</string>
+    <string name="renewal_scan_path_action">%1$s · %2$s</string>
+    <string name="renewal_scan_invalid_path">请检查所选文件夹路径。</string>
+    <string name="renewal_scan_added">已选择</string>
+    <string name="renewal_scan_check_queue">正在检查任务队列…</string>
+    <string name="renewal_scan_queue_blocked">当前任务结束后即可扫描。</string>
+    <string name="renewal_scan_restored">未能保存。已恢复之前的设置。</string>
+    <string name="renewal_scan_parent_roots">返回媒体库根目录</string>
+    <string name="renewal_scan_confirm_submitting">正在提交扫描请求…</string>
+    <string name="renewal_scan_expand">展开</string>
+    <string name="renewal_scan_collapse">收起</string>
+</resources>

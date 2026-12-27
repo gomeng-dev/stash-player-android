@@ -17,11 +17,13 @@ fun shouldEnterPictureInPictureOnUserLeave(
     playbackReady: Boolean,
     locked: Boolean,
     modalSurfaceOpen: Boolean,
+    playing: Boolean = true,
 ): Boolean =
     pictureInPictureEnabled &&
         pictureInPictureSupported &&
         playerRouteActive &&
         playbackReady &&
+        playing &&
         !locked &&
         !modalSurfaceOpen
 

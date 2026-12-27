@@ -273,15 +273,7 @@ fun formatSimilarSceneScore(score: Double): String {
     }
 }
 
-fun formatSimilarSceneResolution(width: Int?, height: Int?): String? {
-    val normalizedHeight = height?.takeIf { it > 0 } ?: return null
-    return when {
-        normalizedHeight >= 2160 -> "4K"
-        normalizedHeight >= 1440 -> "1440p"
-        normalizedHeight >= 1080 -> "1080p"
-        else -> "${normalizedHeight}p"
-    }
-}
+fun formatSimilarSceneResolution(width: Int?, height: Int?): String? = sceneResolutionLabel(width, height)
 
 fun formatSimilarSceneDuration(durationSeconds: Double?): String? {
     val totalSeconds = durationSeconds?.roundToInt()?.takeIf { it > 0 } ?: return null

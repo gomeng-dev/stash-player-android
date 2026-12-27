@@ -20,13 +20,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import gomeng.dev.stashplayer.design.StashAction
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +58,7 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashMetadataBadge
 import gomeng.dev.stashplayer.core.ui.designsystem.StashMetadataBadgeModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChip
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChipModel
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
@@ -72,6 +73,8 @@ fun SimilarVideosSection(
     onAddToQueue: (String) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     recommendationSource: SimilarVideosRecommendationSource = SimilarVideosRecommendationSource.HybridBackend,
     layoutContext: SimilarVideosLayoutContext = SimilarVideosLayoutContext.General,
     queuedSceneIds: Set<String> = emptySet(),
@@ -92,6 +95,8 @@ fun SimilarVideosSection(
             state = state,
             onPlayScene = onPlayScene,
             onAddToQueue = onAddToQueue,
+            onPlayNext = onPlayNext,
+            nextSceneId = nextSceneId,
             onRetry = onRetry,
             serverProfile = serverProfile,
         )
@@ -105,6 +110,8 @@ fun SimilarVideosSection(
     onAddToQueue: (String) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     serverProfile: StashServerProfile? = null,
 ) {
     when (state) {
@@ -123,6 +130,8 @@ fun SimilarVideosSection(
             state = state,
             onPlayScene = onPlayScene,
             onAddToQueue = onAddToQueue,
+            onPlayNext = onPlayNext,
+            nextSceneId = nextSceneId,
             modifier = modifier,
             serverProfile = serverProfile,
         )
@@ -141,7 +150,7 @@ private fun SimilarVideosLoading(modifier: Modifier = Modifier) {
         CircularProgressIndicator(modifier = Modifier.width(24.dp))
         Text(
             text = stashString(R.string.auto_kr_0299),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body1,
         )
     }
 }
@@ -154,8 +163,8 @@ private fun SimilarVideosMessage(
     Text(
         text = message,
         modifier = modifier.padding(vertical = 12.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MiuixTheme.textStyles.body1,
+        color = MiuixTheme.colorScheme.onSurfaceSecondary,
     )
 }
 
@@ -175,10 +184,10 @@ private fun SimilarVideosEmpty(
         Text(
             text = state.message,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceSecondary,
         )
-        Button(
+        StashAction(
             onClick = onRetry,
             modifier = Modifier.semantics {
                 contentDescription = state.retryContentDescription
@@ -205,10 +214,10 @@ private fun SimilarVideosError(
         Text(
             text = state.message,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceSecondary,
         )
-        Button(
+        StashAction(
             onClick = onRetry,
             modifier = Modifier.semantics {
                 contentDescription = state.retryContentDescription
@@ -225,6 +234,8 @@ private fun SimilarVideosSuccess(
     onPlayScene: (String) -> Unit,
     onAddToQueue: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     serverProfile: StashServerProfile? = null,
 ) {
     val cardPolicy = similarVideosCompactRecommendationCardVisualPolicy()
@@ -243,15 +254,15 @@ private fun SimilarVideosSuccess(
             ) {
                 Text(
                     text = state.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.title3,
                 )
                 StashMetadataBadge(StashMetadataBadgeModel(label = state.sourceBadgeLabel))
             }
             if (state.subtitle.isNotBlank()) {
                 Text(
                     text = state.subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -264,6 +275,8 @@ private fun SimilarVideosSuccess(
                         item = item,
                         onPlayScene = onPlayScene,
                         onAddToQueue = onAddToQueue,
+                        onPlayNext = onPlayNext,
+                        nextSceneId = nextSceneId,
                         modifier = Modifier.width(cardPolicy.horizontalRailCardWidthDp.dp),
                         serverProfile = serverProfile,
                     )
@@ -283,6 +296,8 @@ private fun SimilarVideosSuccess(
                         item = item,
                         onPlayScene = onPlayScene,
                         onAddToQueue = onAddToQueue,
+                        onPlayNext = onPlayNext,
+                        nextSceneId = nextSceneId,
                         modifier = Modifier.fillMaxWidth(),
                         serverProfile = serverProfile,
                     )
@@ -298,6 +313,8 @@ fun SimilarSceneCard(
     onPlayScene: (String) -> Unit,
     onAddToQueue: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onPlayNext: ((String) -> Unit)? = null,
+    nextSceneId: String? = null,
     serverProfile: StashServerProfile? = null,
 ) {
     val primaryClickAction = buildSimilarScenePrimaryClickAction(item)
@@ -318,7 +335,7 @@ fun SimilarSceneCard(
                     .width(cardPolicy.thumbnailWidthDp.dp)
                     .aspectRatio(cardPolicy.thumbnailAspectRatio)
                     .clip(RoundedCornerShape(cardPolicy.thumbnailRadiusDp.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MiuixTheme.colorScheme.surfaceVariant),
             ) {
                 thumbnailModel?.let { model ->
                     AsyncImage(
@@ -345,7 +362,7 @@ fun SimilarSceneCard(
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.title4,
                     maxLines = cardPolicy.titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -374,6 +391,15 @@ fun SimilarSceneCard(
                         action = item.playAction,
                         onClick = { if (item.playAction.enabled) onPlayScene(item.sceneId) },
                     )
+                    if (onPlayNext != null) {
+                        val name = stashString(R.string.player_v5_play_next)
+                        val available = item.playAction.enabled && item.sceneId != nextSceneId
+                        SimilarSceneActionButton(
+                            icon = Icons.Outlined.SkipNext,
+                            action = SimilarSceneActionUiModel(name, name, enabled = available),
+                            onClick = { if (available) onPlayNext(item.sceneId) },
+                        )
+                    }
                     SimilarSceneActionButton(
                         icon = Icons.AutoMirrored.Outlined.PlaylistPlay,
                         action = item.queueAction,

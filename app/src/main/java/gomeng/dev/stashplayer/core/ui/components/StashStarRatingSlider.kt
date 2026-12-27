@@ -15,8 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.StarHalf
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -127,12 +127,12 @@ private fun StashStarRatingSliderButton(
     val selectedContentDescription = playerStarRatingContentDescription(fullStep) + stashString(R.string.auto_kr_0363)
     val shape = CircleShape
     val buttonContainer = when (fillState) {
-        PlayerStarFillState.Empty -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)
+        PlayerStarFillState.Empty -> MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)
         PlayerStarFillState.Half,
         PlayerStarFillState.Full -> Color(0xFFFACC15).copy(alpha = 0.18f)
     }
     val borderColor = when (fillState) {
-        PlayerStarFillState.Empty -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)
+        PlayerStarFillState.Empty -> MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.78f)
         PlayerStarFillState.Half,
         PlayerStarFillState.Full -> Color(0xFFFACC15).copy(alpha = 0.48f)
     }
@@ -159,7 +159,7 @@ private fun StashStarRatingSliderButton(
             imageVector = fillState.icon(),
             contentDescription = null,
             tint = if (fillState == PlayerStarFillState.Empty) {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.72f)
             } else {
                 Color(0xFFFACC15)
             },

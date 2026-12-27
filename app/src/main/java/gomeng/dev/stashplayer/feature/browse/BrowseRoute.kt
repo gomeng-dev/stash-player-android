@@ -1,6 +1,5 @@
 package gomeng.dev.stashplayer.feature.browse
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,32 +7,26 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items as lazyItems
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.items as lazyItems
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,55 +34,48 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.app.LocalStashSession
+import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterAction
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
-import gomeng.dev.stashplayer.core.discovery.StashDiscoveryOpenSheet
-import gomeng.dev.stashplayer.core.discovery.StashDiscoveryTagOptionsState
-import gomeng.dev.stashplayer.core.discovery.applyStashDiscoveryManualFilter
 import gomeng.dev.stashplayer.core.discovery.applyStashDiscoveryRandomShuffleAction
-import gomeng.dev.stashplayer.core.discovery.applyStashDiscoverySavedFilter
 import gomeng.dev.stashplayer.core.discovery.buildStashDiscoveryFavoriteToggleDecision
 import gomeng.dev.stashplayer.core.discovery.buildStashDiscoveryQueueAddDecision
 import gomeng.dev.stashplayer.core.discovery.buildStashDiscoveryWatchLaterToggleDecision
 import gomeng.dev.stashplayer.core.discovery.clearStashDiscoveryFilterSection
-import gomeng.dev.stashplayer.core.discovery.applyTagOptionsFailure
-import gomeng.dev.stashplayer.core.discovery.applyTagOptionsSuccess
 import gomeng.dev.stashplayer.core.discovery.dismiss
 import gomeng.dev.stashplayer.core.discovery.open
-import gomeng.dev.stashplayer.core.discovery.startTagOptionsRequest
-import gomeng.dev.stashplayer.core.discovery.toFilterSheetVisibility
-import gomeng.dev.stashplayer.core.discovery.withTagOptionsQuery
-import gomeng.dev.stashplayer.app.LocalStashSession
-import gomeng.dev.stashplayer.core.local.appliedFilterState
 import gomeng.dev.stashplayer.core.local.applyLocalFavoriteFilter
 import gomeng.dev.stashplayer.core.model.SceneBulkDeleteConfirmationState
 import gomeng.dev.stashplayer.core.model.SceneBulkDeleteResult
-import gomeng.dev.stashplayer.core.model.StashSceneDeleteOptions
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.model.SceneSelectionState
 import gomeng.dev.stashplayer.core.model.StashBrowseScenePageState
 import gomeng.dev.stashplayer.core.model.StashBrowseSortOption
+import gomeng.dev.stashplayer.core.model.StashSceneDeleteOptions
 import gomeng.dev.stashplayer.core.model.StashScenesViewMode
 import gomeng.dev.stashplayer.core.model.StashSortDirection
+import gomeng.dev.stashplayer.core.model.afterBulkDelete
 import gomeng.dev.stashplayer.core.model.defaultStashBrowseSortOptions
 import gomeng.dev.stashplayer.core.model.defaultStashDiscoveryPageSizeOptions
 import gomeng.dev.stashplayer.core.model.initialFromPersisted
+import gomeng.dev.stashplayer.core.model.localizedSummary
 import gomeng.dev.stashplayer.core.model.shouldShowSceneCardQuickActionsInMediaGrid
 import gomeng.dev.stashplayer.core.model.stashDiscoveryResultCountLabel
 import gomeng.dev.stashplayer.core.model.stashMediaGridColumnCount
 import gomeng.dev.stashplayer.core.model.stashMediaGridThumbnailHeightDp
 import gomeng.dev.stashplayer.core.model.toPersistedFilterState
-import gomeng.dev.stashplayer.core.model.afterBulkDelete
 import gomeng.dev.stashplayer.core.model.withoutBulkDeletedSceneIds
 import gomeng.dev.stashplayer.core.model.withoutBulkDeletedScenes
-import gomeng.dev.stashplayer.core.player.PlayerPlaybackQueueContinuation
-import gomeng.dev.stashplayer.core.network.redactStashCredentialText
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
 import gomeng.dev.stashplayer.core.network.StashServerProfile
-import gomeng.dev.stashplayer.core.network.StashSettingsRepository
-import gomeng.dev.stashplayer.core.ui.components.SceneCard
+import gomeng.dev.stashplayer.core.network.redactStashCredentialText
+import gomeng.dev.stashplayer.core.player.PlayerPlaybackQueueContinuation
 import gomeng.dev.stashplayer.core.ui.components.SceneBulkDeleteConfirmationDialog
+import gomeng.dev.stashplayer.core.ui.components.SceneCard
 import gomeng.dev.stashplayer.core.ui.components.StashActiveVideoFilterChipsRow
 import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashEmptyState
@@ -99,12 +85,20 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashErrorStateModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSecondaryButton
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
 import gomeng.dev.stashplayer.core.ui.designsystem.stashDiscoveryVisualPolicy
-import gomeng.dev.stashplayer.core.ui.discovery.StashDiscoveryFilterSheets
 import gomeng.dev.stashplayer.core.ui.discovery.StashScenesToolbar
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.ui.discovery.VideoFilterPanel
+import gomeng.dev.stashplayer.core.ui.discovery.VideoFilterPanelState
+import gomeng.dev.stashplayer.core.ui.discovery.librarySortLabel
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import gomeng.dev.stashplayer.core.ui.theme.StashPageTitle
+import gomeng.dev.stashplayer.design.LocalSnackbarHostState
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class BrowseRouteResetLoadKey(
     val profileRevision: Int,
@@ -120,12 +114,11 @@ internal class BrowseRouteStateViewModel : ViewModel() {
     var didApplyPersistedBrowseState by mutableStateOf(false)
     var reloadToken by mutableIntStateOf(0)
     var requestSerial by mutableLongStateOf(0L)
-    var openSheet by mutableStateOf<StashDiscoveryOpenSheet>(StashDiscoveryOpenSheet.None)
-    var savedFilterName by mutableStateOf("")
-    var tagOptionsState by mutableStateOf(StashDiscoveryTagOptionsState())
+    val filterPanel = VideoFilterPanelState()
     var lastResetLoadKey by mutableStateOf<BrowseRouteResetLoadKey?>(null)
 
     fun clearTransientLoading() {
+        requestSerial++
         if (pageState.isLoading) pageState = pageState.copy(isLoading = false)
     }
 }
@@ -135,6 +128,7 @@ fun BrowseRoute(
     isFoldLikeLayout: Boolean,
     onOpenScene: (String, List<SceneCardModel>, Boolean, PlayerPlaybackQueueContinuation?) -> Unit,
     onOpenSettings: () -> Unit,
+    onPlaySelection: ((String, List<SceneCardModel>) -> Unit)? = null,
 ) {
     val sortOptions = remember { defaultStashBrowseSortOptions() }
     val pageSizeOptions = remember { defaultStashDiscoveryPageSizeOptions() }
@@ -143,56 +137,24 @@ fun BrowseRoute(
         onDispose { routeState.clearTransientLoading() }
     }
     val context = LocalContext.current
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
+    val settingsRepository = context.stashSettings
     val localRepository = LocalStashSession.current.library
     val profile = LocalStashSession.current.active
-    val favoriteSceneIds by localRepository.favoriteSceneIds.collectAsState(initial = emptySet())
-    val watchLaterSceneIds by localRepository.watchLaterSceneIds.collectAsState(initial = emptySet())
-    val queueSceneIds by localRepository.queueSceneIds.collectAsState(initial = emptySet())
-    val savedVideoFilters by localRepository.savedVideoFilters.collectAsState(initial = emptyList())
-    val persistedBrowseFilterState by localRepository.persistedBrowseFilterState.collectAsState(initial = null)
-    val recentBrowseFilters by localRepository.recentBrowseVideoFilters.collectAsState(initial = emptyList())
+    val latestProfile by rememberUpdatedState(profile)
+    val favoriteSceneIds by localRepository.favoriteSceneIds.collectAsStateWithLifecycle(initialValue = emptySet())
+    val watchLaterSceneIds by localRepository.watchLaterSceneIds.collectAsStateWithLifecycle(initialValue = emptySet())
+    val queueSceneIds by localRepository.queueSceneIds.collectAsStateWithLifecycle(initialValue = emptySet())
+    val savedVideoFilters by localRepository.savedVideoFilters.collectAsStateWithLifecycle(initialValue = emptyList())
+    val persistedBrowseFilterState by localRepository.persistedBrowseFilterState.collectAsStateWithLifecycle(initialValue = null)
+    val recentBrowseFilters by localRepository.recentBrowseVideoFilters.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var pageState by routeState::pageState
     var didApplyPersistedBrowseState by routeState::didApplyPersistedBrowseState
     var reloadToken by routeState::reloadToken
     var requestSerial by routeState::requestSerial
-    var openSheet by routeState::openSheet
-    val filterSheetVisibility = openSheet.toFilterSheetVisibility()
-    val isTagFilterOpen = filterSheetVisibility.isTagFilterOpen
-    var savedFilterName by routeState::savedFilterName
-    var tagOptionsState by routeState::tagOptionsState
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = LocalSnackbarHostState.current
     val browseGridState = rememberLazyGridState()
     val browseListState = rememberLazyListState()
-
-    fun loadTags(query: String) {
-        val activeProfile = profile ?: return
-        val started = tagOptionsState.startTagOptionsRequest(
-            query = query,
-            profileRevision = activeProfile.hashCode(),
-        )
-        tagOptionsState = started.state
-        scope.launch {
-            runCatching {
-                StashGraphQlClient(activeProfile).findTags(query = query)
-            }.onSuccess { tags ->
-                val currentProfile = profile ?: return@onSuccess
-                tagOptionsState = tagOptionsState.applyTagOptionsSuccess(
-                    request = started.request,
-                    currentProfileRevision = currentProfile.hashCode(),
-                    options = tags,
-                )
-            }.onFailure {
-                val currentProfile = profile ?: return@onFailure
-                tagOptionsState = tagOptionsState.applyTagOptionsFailure(
-                    request = started.request,
-                    currentProfileRevision = currentProfile.hashCode(),
-                    errorMessage = it.message,
-                )
-            }
-        }
-    }
 
     fun loadPage(page: Int, reset: Boolean = false) {
         val activeProfile = profile ?: return
@@ -223,9 +185,10 @@ fun BrowseRoute(
                     videoFilter = activeVideoFilter,
                 )
             }.onSuccess { result ->
+                currentCoroutineContext().ensureActive()
                 if (
                     requestSerial != requestId ||
-                    profile != activeProfile ||
+                    latestProfile != activeProfile ||
                     pageState.sortOption != activeSort ||
                     pageState.sortDirection != activeDirection ||
                     pageState.pageSize != activePageSize ||
@@ -252,9 +215,10 @@ fun BrowseRoute(
                     )
                 }
             }.onFailure {
+                currentCoroutineContext().ensureActive()
                 if (
                     requestSerial != requestId ||
-                    profile != activeProfile ||
+                    latestProfile != activeProfile ||
                     pageState.sortOption != activeSort ||
                     pageState.sortDirection != activeDirection ||
                     pageState.pageSize != activePageSize ||
@@ -329,70 +293,16 @@ fun BrowseRoute(
         }
     }
 
-    LaunchedEffect(isTagFilterOpen, tagOptionsState.query, profile) {
-        if (isTagFilterOpen && profile != null) {
-            delay(250L)
-            loadTags(tagOptionsState.query)
-        }
-    }
-
-    StashDiscoveryFilterSheets(
-        openSheet = openSheet,
+    VideoFilterPanel(
+        state = routeState.filterPanel,
         videoFilter = pageState.videoFilter,
         recentFilters = recentBrowseFilters,
         savedFilters = savedVideoFilters,
-        savedFilterName = savedFilterName,
-        tagOptionsState = tagOptionsState,
-        onSavedFilterNameChange = { savedFilterName = it },
-        onApplyFilterAction = ::applyBrowseFilterAction,
-        onOpenSheet = { target -> openSheet = openSheet.open(target) },
-        onDismiss = { openSheet = openSheet.dismiss() },
-        onSaveCurrentFilter = { name, filterToSave ->
-            scope.launch {
-                val saved = localRepository.saveVideoFilter(name, filterToSave)
-                savedFilterName = ""
-                applyBrowseFilterAction(
-                    applyStashDiscoverySavedFilter(pageState.videoFilter, saved.appliedFilterState()),
-                    saveRecent = false,
-                )
-            }
-        },
-        onQuickSaveCurrentFilter = { name, filterToSave ->
-            scope.launch {
-                val saved = localRepository.saveVideoFilter(
-                    name = name,
-                    filterState = filterToSave,
-                    overwriteExisting = false,
-                )
-                applyBrowseFilterAction(
-                    applyStashDiscoverySavedFilter(pageState.videoFilter, saved.appliedFilterState()),
-                    saveRecent = false,
-                )
-            }
-        },
-        onDeleteSavedFilter = { saved ->
-            scope.launch {
-                localRepository.deleteSavedVideoFilter(saved.id)
-                if (pageState.videoFilter.savedFilter?.id == saved.id) {
-                    applyBrowseFilterAction(
-                        clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.SavedFilter),
-                        saveRecent = false,
-                    )
-                }
-            }
-        },
-        onTagQueryChange = { tagOptionsState = tagOptionsState.withTagOptionsQuery(it) },
-        onRetryTags = { loadTags(tagOptionsState.query) },
-        onToggleLocalFavoriteOnly = {
-            val updated = pageState.videoFilter.copy(localFavoriteOnly = !pageState.videoFilter.localFavoriteOnly)
-            applyBrowseFilterAction(applyStashDiscoveryManualFilter(pageState.videoFilter, updated), saveRecent = false)
-        },
-        onClearSavedFilter = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.SavedFilter), saveRecent = false)
-        },
+        onApply = ::applyBrowseFilterAction,
     )
 
     BrowseContent(
+        onPlaySelection = onPlaySelection ?: { id, scenes -> onOpenScene(id, scenes, false, null) },
         isFoldLikeLayout = isFoldLikeLayout,
         sortOptions = sortOptions,
         pageSizeOptions = pageSizeOptions,
@@ -426,41 +336,9 @@ fun BrowseRoute(
         watchLaterSceneIds = watchLaterSceneIds,
         queueSceneIds = queueSceneIds,
         savedFilterCount = savedVideoFilters.size,
-        onOpenSavedFilters = { openSheet = openSheet.open(StashDiscoveryOpenSheet.SavedFilters) },
-        onOpenUnifiedFilter = { openSheet = openSheet.open(StashDiscoveryOpenSheet.UnifiedFilterPanel) },
-        onOpenTagFilter = { openSheet = openSheet.open(StashDiscoveryOpenSheet.Tags) },
-        onOpenDateDurationPlaybackFilter = { openSheet = openSheet.open(StashDiscoveryOpenSheet.DateDurationPlayback) },
-        onOpenRatingMediaFormatFilter = { openSheet = openSheet.open(StashDiscoveryOpenSheet.RatingMedia) },
-        onOpenLocalLibraryFilter = { openSheet = openSheet.open(StashDiscoveryOpenSheet.LocalLibrary) },
-        onClearTags = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.Tags), saveRecent = false)
-        },
-        onClearDateRange = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.DateRange), saveRecent = false)
-        },
-        onClearDurationRange = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.DurationRange), saveRecent = false)
-        },
-        onClearOCounter = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.OCounter), saveRecent = false)
-        },
-        onClearPlaybackState = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.PlaybackState), saveRecent = false)
-        },
-        onClearRatingRange = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.RatingRange), saveRecent = false)
-        },
-        onClearMediaFormat = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.MediaFormat), saveRecent = false)
-        },
-        onClearLocalFavoriteOnly = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.LocalFavorite), saveRecent = false)
-        },
-        onClearSavedFilter = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.SavedFilter), saveRecent = false)
-        },
-        onClearRandomShuffle = {
-            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, StashDiscoveryFilterSection.RandomShuffle), saveRecent = false)
+        filterPanel = routeState.filterPanel,
+        onClearSection = { section ->
+            applyBrowseFilterAction(clearStashDiscoveryFilterSection(pageState.videoFilter, section), saveRecent = false)
         },
         onToggleRandomShuffle = {
             applyBrowseFilterAction(applyStashDiscoveryRandomShuffleAction(pageState.videoFilter))
@@ -542,6 +420,7 @@ fun BrowseRoute(
 
 @Composable
 private fun BrowseContent(
+    onPlaySelection: (String, List<SceneCardModel>) -> Unit,
     isFoldLikeLayout: Boolean,
     sortOptions: List<StashBrowseSortOption>,
     pageSizeOptions: List<Int>,
@@ -557,22 +436,8 @@ private fun BrowseContent(
     watchLaterSceneIds: Set<String>,
     queueSceneIds: Set<String>,
     savedFilterCount: Int,
-    onOpenSavedFilters: () -> Unit,
-    onOpenUnifiedFilter: () -> Unit,
-    onOpenTagFilter: () -> Unit,
-    onOpenDateDurationPlaybackFilter: () -> Unit,
-    onOpenRatingMediaFormatFilter: () -> Unit,
-    onOpenLocalLibraryFilter: () -> Unit,
-    onClearTags: () -> Unit,
-    onClearDateRange: () -> Unit,
-    onClearDurationRange: () -> Unit,
-    onClearOCounter: () -> Unit,
-    onClearPlaybackState: () -> Unit,
-    onClearRatingRange: () -> Unit,
-    onClearMediaFormat: () -> Unit,
-    onClearLocalFavoriteOnly: () -> Unit,
-    onClearSavedFilter: () -> Unit,
-    onClearRandomShuffle: () -> Unit,
+    filterPanel: VideoFilterPanelState,
+    onClearSection: (StashDiscoveryFilterSection) -> Unit,
     onToggleRandomShuffle: () -> Unit,
     onToggleFavorite: (SceneCardModel) -> Unit,
     onToggleWatchLater: (SceneCardModel) -> Unit,
@@ -639,7 +504,7 @@ private fun BrowseContent(
                 selectionState = selectionState.afterBulkDelete(result)
                 previousVisibleSceneIds = previousVisibleSceneIds.withoutBulkDeletedSceneIds(result)
                 deleteConfirmation = deleteConfirmation.dismiss()
-                snackbarHostState.showSnackbar(result.koreanSummary)
+                snackbarHostState.showSnackbar(result.localizedSummary)
             }
         },
     )
@@ -655,19 +520,19 @@ private fun BrowseContent(
             modifier = Modifier.padding(horizontal = horizontalPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(stashString(R.string.auto_kr_0412), style = MaterialTheme.typography.headlineLarge)
+            Text(stashString(R.string.auto_kr_0412), style = StashPageTitle)
             Text(
                 text = stashString(R.string.auto_kr_0413),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (scenes.isNotEmpty() || totalCount != null) {
                 Text(
                     text = stashDiscoveryResultCountLabel(totalCount, scenes.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
                 )
             }
         }
@@ -675,23 +540,21 @@ private fun BrowseContent(
         StashScenesToolbar(
             horizontalPadding = horizontalPadding,
             isConfigured = isConfigured,
-            sortValue = pageState.sortOption.label,
+            sortValue = if (pageState.videoFilter.randomShuffle) stashString(R.string.renewal_library_sort_random)
+                else librarySortLabel(pageState.sortOption.id, pageState.sortOption.label),
             sortOptions = sortOptions,
-            sortOptionLabel = { it.label },
+            sortOptionLabel = { librarySortLabel(it.id, it.label) },
+            randomSort = pageState.sortOption.id == "random",
             onSelectSort = onSelectSort,
             sortDirectionLabel = directionLabel(pageState.sortDirection),
+            sortDirection = pageState.sortDirection,
             onToggleSortDirection = onToggleSortDirection,
             pageSizeValue = stashString(R.string.auto_kr_0414, pageState.pageSize),
             pageSizeOptions = pageSizeOptions,
             onSelectPageSize = onSelectPageSize,
             videoFilter = pageState.videoFilter,
             savedFilterCount = savedFilterCount,
-            onOpenSavedFilters = onOpenSavedFilters,
-            onOpenFilter = onOpenUnifiedFilter,
-            onOpenTagFilter = onOpenTagFilter,
-            onOpenDateDurationPlaybackFilter = onOpenDateDurationPlaybackFilter,
-            onOpenRatingMediaFormatFilter = onOpenRatingMediaFormatFilter,
-            onOpenLocalLibraryFilter = onOpenLocalLibraryFilter,
+            filterPanel = filterPanel,
             onToggleRandomShuffle = onToggleRandomShuffle,
             viewMode = viewMode,
             onToggleViewMode = {
@@ -704,8 +567,13 @@ private fun BrowseContent(
             onInvertSelection = { selectionState = selectionState.invertVisibleSelection(scenes.map { it.id }) },
             onPlaySelection = {
                 selectionState.toolbarPlaybackRequest(scenes)?.let { request ->
+                    val selectionOnly = selectionState.isActive
                     selectionState = request.nextSelectionState
-                    onOpenScene(request.startSceneId, request.scenes, pageState.videoFilter.randomShuffle)
+                    if (selectionOnly) {
+                        onPlaySelection(request.startSceneId, request.scenes)
+                    } else {
+                        onOpenScene(request.startSceneId, request.scenes, pageState.videoFilter.randomShuffle)
+                    }
                 }
             },
             onDeleteSelection = { deleteConfirmation = deleteConfirmation.request(selectionState.selectedSceneIds) },
@@ -714,21 +582,8 @@ private fun BrowseContent(
         StashActiveVideoFilterChipsRow(
             videoFilter = pageState.videoFilter,
             horizontalPadding = horizontalPadding,
-            onTagClick = onOpenTagFilter,
-            onClearTags = onClearTags,
-            onDateDurationPlaybackClick = onOpenDateDurationPlaybackFilter,
-            onClearDateRange = onClearDateRange,
-            onClearDurationRange = onClearDurationRange,
-            onClearOCounter = onClearOCounter,
-            onClearPlaybackState = onClearPlaybackState,
-            onRatingMediaFormatClick = onOpenRatingMediaFormatFilter,
-            onClearRatingRange = onClearRatingRange,
-            onClearMediaFormat = onClearMediaFormat,
-            onLocalLibraryClick = onOpenLocalLibraryFilter,
-            onClearLocalFavoriteOnly = onClearLocalFavoriteOnly,
-            onClearSavedFilter = onClearSavedFilter,
-            onRandomShuffleClick = onToggleRandomShuffle,
-            onClearRandomShuffle = onClearRandomShuffle,
+            onEditSection = filterPanel::open,
+            onClearSection = onClearSection,
         )
 
         when {
@@ -837,10 +692,6 @@ private fun BrowseContent(
             }
         }
         }
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 }
 
@@ -864,7 +715,7 @@ private fun BrowseFooter(
                     message = stashString(R.string.auto_kr_0420),
                 ),
             )
-            else -> Text(stashString(R.string.auto_kr_0421), style = MaterialTheme.typography.bodySmall)
+            else -> Text(stashString(R.string.auto_kr_0421), style = MiuixTheme.textStyles.body2)
         }
     }
 }

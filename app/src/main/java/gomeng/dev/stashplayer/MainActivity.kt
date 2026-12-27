@@ -17,7 +17,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onUserLeaveHint() {
-        if (!StashPictureInPictureController.enterIfEligible(this)) {
+        if (!StashPictureInPictureController.enterOnUserLeaveIfEligible(this)) {
             super.onUserLeaveHint()
         }
     }

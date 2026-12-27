@@ -1,0 +1,28 @@
+<resources>
+    <string name="gallery_v5_albums">相册</string>
+    <string name="gallery_v5_photos">照片</string>
+    <string name="gallery_v5_search">搜索图库</string>
+    <string name="gallery_v5_recent">最近搜索</string>
+    <string name="gallery_v5_tag">标签</string>
+    <string name="gallery_v5_performer">演员</string>
+    <string name="gallery_v5_studio">工作室</string>
+    <string name="gallery_v5_title">标题</string>
+    <string name="gallery_v5_layout">显示方式</string>
+    <string name="gallery_v5_columns">每行项目数</string>
+    <string name="gallery_v5_filters">筛选</string>
+    <string name="gallery_v5_shuffle">重新随机排序</string>
+    <string name="gallery_v5_ascending">升序</string>
+    <string name="gallery_v5_descending">降序</string>
+    <string name="gallery_v5_interval">幻灯片间隔</string>
+    <string name="gallery_v5_seconds">%1$d 秒</string>
+    <string name="gallery_v5_thumbnail">第 %1$d 张照片 · %2$s</string>
+    <string name="gallery_v5_photo_position">第 %1$d 张照片</string>
+    <string name="gallery_v5_loading">正在加载第 %1$d 张照片…</string>
+    <string name="gallery_v5_page_error">无法加载更多照片</string>
+    <string name="gallery_v5_image_error">无法打开照片</string>
+    <string name="gallery_v5_retry">重试</string>
+    <string name="gallery_v5_linked">关联相册</string>
+    <string name="gallery_v5_counter_error">无法保存 O 次数</string>
+    <string name="gallery_v5_picture_details">照片信息</string>
+    <string name="gallery_v5_filter_error">无法加载筛选选项</string>
+</resources>

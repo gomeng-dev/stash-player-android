@@ -1,27 +1,39 @@
 package gomeng.dev.stashplayer.core.ui.discovery
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterAction
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryOpenSheet
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryTagOptionsState
 import gomeng.dev.stashplayer.core.discovery.applyStashDiscoveryManualFilter
-import gomeng.dev.stashplayer.core.discovery.applyStashDiscoveryRandomShuffleAction
 import gomeng.dev.stashplayer.core.discovery.applyStashDiscoveryRecentFilter
 import gomeng.dev.stashplayer.core.discovery.applyStashDiscoverySavedFilter
 import gomeng.dev.stashplayer.core.discovery.applyStashDiscoveryTags
+import gomeng.dev.stashplayer.core.discovery.applyTagOptionsFailure
+import gomeng.dev.stashplayer.core.discovery.applyTagOptionsSuccess
 import gomeng.dev.stashplayer.core.discovery.clearStashDiscoveryFilterSection
-import gomeng.dev.stashplayer.core.discovery.toFilterSheetVisibility
+import gomeng.dev.stashplayer.core.discovery.startTagOptionsRequest
+import gomeng.dev.stashplayer.core.discovery.withTagOptionsQuery
 import gomeng.dev.stashplayer.core.local.LocalSavedVideoFilter
 import gomeng.dev.stashplayer.core.local.appliedFilterState
 import gomeng.dev.stashplayer.core.model.StashSelectedTag
 import gomeng.dev.stashplayer.core.model.StashVideoFilterState
-import gomeng.dev.stashplayer.core.ui.components.StashDateDurationPlaybackFilterSheet
-import gomeng.dev.stashplayer.core.ui.components.StashLocalLibraryFilterSheet
-import gomeng.dev.stashplayer.core.ui.components.StashRatingMediaFormatFilterSheet
-import gomeng.dev.stashplayer.core.ui.components.StashSavedFilterSheet
-import gomeng.dev.stashplayer.core.ui.components.StashTagFilterSheet
+import gomeng.dev.stashplayer.core.model.uniqueStashSavedFilterName
+import gomeng.dev.stashplayer.core.network.StashGraphQlClient
+import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.ui.components.StashUnifiedVideoFilterSheet
+import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import gomeng.dev.stashplayer.design.LocalSnackbarHostState
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 fun buildStashDiscoveryTagSheetApplyAction(
     videoFilter: StashVideoFilterState,
@@ -34,139 +46,178 @@ fun StashDiscoveryFilterSheets(
     videoFilter: StashVideoFilterState,
     recentFilters: List<StashVideoFilterState>,
     savedFilters: List<LocalSavedVideoFilter>,
-    savedFilterName: String,
     tagOptionsState: StashDiscoveryTagOptionsState,
-    onSavedFilterNameChange: (String) -> Unit,
+    tagSource: Int?,
     onApplyFilterAction: (StashDiscoveryFilterAction, Boolean) -> Unit,
-    onOpenSheet: (StashDiscoveryOpenSheet) -> Unit,
     onDismiss: () -> Unit,
     onSaveCurrentFilter: (String, StashVideoFilterState) -> Unit,
     onQuickSaveCurrentFilter: (String, StashVideoFilterState) -> Unit,
     onDeleteSavedFilter: (LocalSavedVideoFilter) -> Unit,
     onTagQueryChange: (String) -> Unit,
-    onApplyTags: (List<StashSelectedTag>) -> Unit = { tags ->
-        val action = buildStashDiscoveryTagSheetApplyAction(videoFilter, tags)
-        onApplyFilterAction(action, action.shouldPromoteRecent)
-    },
     onRetryTags: () -> Unit,
-    onToggleLocalFavoriteOnly: () -> Unit,
-    onClearSavedFilter: () -> Unit,
+    initialSection: StashDiscoveryFilterSection? = null,
 ) {
-    val visibility = openSheet.toFilterSheetVisibility()
+    if (openSheet == StashDiscoveryOpenSheet.None) return
+    val section = initialSection ?: when (openSheet) {
+        StashDiscoveryOpenSheet.Tags -> StashDiscoveryFilterSection.Tags
+        StashDiscoveryOpenSheet.DateDurationPlayback -> StashDiscoveryFilterSection.DateRange
+        StashDiscoveryOpenSheet.RatingMedia -> StashDiscoveryFilterSection.RatingRange
+        StashDiscoveryOpenSheet.LocalLibrary -> StashDiscoveryFilterSection.LocalFavorite
+        else -> null
+    }
 
-    if (visibility.isUnifiedFilterPanelOpen) {
-        StashUnifiedVideoFilterSheet(
-            videoFilter = videoFilter,
-            recentFilters = recentFilters,
-            savedFilterCount = savedFilters.size,
-            onApplyRecentFilter = { recent ->
-                val action = applyStashDiscoveryRecentFilter(videoFilter, recent)
-                onApplyFilterAction(action, action.shouldPromoteRecent)
-            },
-            onApplyVideoFilter = { updated ->
-                val action = applyStashDiscoveryManualFilter(videoFilter, updated)
-                onApplyFilterAction(action, action.shouldPromoteRecent)
-            },
-            onOpenTagFilter = { onOpenSheet(StashDiscoveryOpenSheet.Tags) },
-            onOpenDateDurationPlaybackFilter = { onOpenSheet(StashDiscoveryOpenSheet.DateDurationPlayback) },
-            onOpenRatingMediaFormatFilter = { onOpenSheet(StashDiscoveryOpenSheet.RatingMedia) },
-            onOpenLocalLibraryFilter = { onOpenSheet(StashDiscoveryOpenSheet.LocalLibrary) },
-            onToggleRandomShuffle = {
-                val action = applyStashDiscoveryRandomShuffleAction(videoFilter)
-                onApplyFilterAction(action, action.shouldPromoteRecent)
-            },
-            onDismiss = onDismiss,
+    fun apply(action: StashDiscoveryFilterAction) {
+        onApplyFilterAction(action, action.shouldPromoteRecent)
+        onDismiss()
+    }
+
+    StashUnifiedVideoFilterSheet(
+        videoFilter = videoFilter,
+        initialSection = section,
+        initiallySaved = openSheet == StashDiscoveryOpenSheet.SavedFilters,
+        savedFilters = savedFilters,
+        recentFilters = recentFilters,
+        tagOptions = tagOptionsState,
+        tagSource = tagSource,
+        onTagQueryChange = onTagQueryChange,
+        onLoadTags = onRetryTags,
+        onApplyRecent = { apply(applyStashDiscoveryRecentFilter(videoFilter, it)) },
+        onApplySaved = { apply(applyStashDiscoverySavedFilter(videoFilter, it.appliedFilterState())) },
+        onApplyDraft = { draft ->
+            val tagsOnly = videoFilter.copy(tags = draft.tags) == draft
+            apply(
+                if (tagsOnly) buildStashDiscoveryTagSheetApplyAction(videoFilter, draft.tags)
+                else applyStashDiscoveryManualFilter(videoFilter, draft),
+            )
+        },
+        onSave = { name, filter ->
+            onSaveCurrentFilter(name, filter)
+            onDismiss()
+        },
+        onQuickSave = { name, filter ->
+            onQuickSaveCurrentFilter(name, filter)
+            onDismiss()
+        },
+        onDelete = onDeleteSavedFilter,
+        onDetach = { onApplyFilterAction(applyStashDiscoveryManualFilter(videoFilter, it), false) },
+        onDismiss = onDismiss,
+    )
+}
+
+/** Screen-owned sheet state survives back-stack visits without retaining a context or a server. */
+internal class VideoFilterPanelState {
+    var sheet by mutableStateOf<StashDiscoveryOpenSheet>(StashDiscoveryOpenSheet.None)
+        private set
+    var section by mutableStateOf<StashDiscoveryFilterSection?>(null)
+        private set
+    var tags by mutableStateOf(StashDiscoveryTagOptionsState())
+        private set
+
+    fun open(target: StashDiscoveryFilterSection? = null) {
+        section = target
+        sheet = StashDiscoveryOpenSheet.UnifiedFilterPanel
+    }
+
+    fun showSaved() {
+        section = null
+        sheet = StashDiscoveryOpenSheet.SavedFilters
+    }
+
+    fun dismiss() {
+        section = null
+        sheet = StashDiscoveryOpenSheet.None
+    }
+
+    fun changeTagQuery(next: String) {
+        // Invalidate the previous request immediately, including during the debounce window.
+        tags = tags.withTagOptionsQuery(next).copy(
+            options = emptyList(), requestSerial = tags.requestSerial + 1, isLoading = true, error = null,
         )
     }
 
-    if (visibility.isSavedFilterSheetOpen) {
-        StashSavedFilterSheet(
-            savedFilters = savedFilters,
-            recentFilters = recentFilters,
-            currentFilter = videoFilter,
-            savedFilterName = savedFilterName,
-            onSavedFilterNameChange = onSavedFilterNameChange,
-            onApplyRecentFilter = { recent ->
-                val action = applyStashDiscoveryRecentFilter(videoFilter, recent)
-                onApplyFilterAction(action, action.shouldPromoteRecent)
-            },
-            onApplySavedFilter = { saved ->
-                val action = applyStashDiscoverySavedFilter(videoFilter, saved.appliedFilterState())
-                onApplyFilterAction(action, action.shouldPromoteRecent)
-            },
-            onSaveCurrentFilter = onSaveCurrentFilter,
-            onQuickSaveCurrentFilter = onQuickSaveCurrentFilter,
-            onDeleteSavedFilter = onDeleteSavedFilter,
-            onDismiss = onDismiss,
+    suspend fun loadTags(profile: StashServerProfile, isActive: () -> Boolean) {
+        val query = tags.query
+        val revision = profile.hashCode()
+        val started = tags.startTagOptionsRequest(query, revision)
+        tags = started.state
+        val result = runCatching { StashGraphQlClient(profile).findTags(query = query) }
+        currentCoroutineContext().ensureActive()
+        if (!isActive()) return
+        tags = result.fold(
+            onSuccess = { tags.applyTagOptionsSuccess(started.request, revision, it) },
+            onFailure = { tags.applyTagOptionsFailure(started.request, revision, null) },
         )
+    }
+}
+
+@Composable
+internal fun VideoFilterPanel(
+    state: VideoFilterPanelState,
+    videoFilter: StashVideoFilterState,
+    recentFilters: List<StashVideoFilterState>,
+    savedFilters: List<LocalSavedVideoFilter>,
+    onApply: (StashDiscoveryFilterAction, Boolean) -> Unit,
+) {
+    val session = LocalStashSession.current
+    val repository = session.library
+    val currentProfile by rememberUpdatedState(session.active)
+    val currentFilter by rememberUpdatedState(videoFilter)
+    val applyCurrent by rememberUpdatedState(onApply)
+    val snackbar = LocalSnackbarHostState.current
+    val scope = rememberCoroutineScope()
+
+    fun save(name: String, filter: StashVideoFilterState, quick: Boolean) {
+        val ref = if (quick) null else filter.savedFilter
+        val others = savedFilters.filterNot { it.id == ref?.id }.map { it.name }
+        val unique = uniqueStashSavedFilterName(name, others)
+        scope.launch {
+            val result = runCatching {
+                repository.saveVideoFilter(unique, filter, overwriteExisting = ref != null)
+            }
+            currentCoroutineContext().ensureActive()
+            val saved = result.getOrElse {
+                snackbar.showSnackbar(stashString(R.string.renewal_library_filter_save_failed))
+                return@launch
+            }
+            // Do not replace a newer query's draft if Room finishes after another edit.
+            if (currentFilter == videoFilter) {
+                val linked = filter.copy(savedFilter = saved.appliedFilterState().savedFilter)
+                applyCurrent(applyStashDiscoverySavedFilter(currentFilter, linked), false)
+            }
+            snackbar.showSnackbar(stashString(R.string.renewal_library_filter_saved))
+        }
     }
 
-    if (visibility.isTagFilterOpen) {
-        StashTagFilterSheet(
-            videoFilter = videoFilter,
-            tagQuery = tagOptionsState.query,
-            tagOptions = tagOptionsState.options,
-            isLoading = tagOptionsState.isLoading,
-            error = tagOptionsState.error,
-            onTagQueryChange = onTagQueryChange,
-            onApplyTags = onApplyTags,
-            onRetry = onRetryTags,
-            onDismiss = onDismiss,
-        )
+    fun remove(saved: LocalSavedVideoFilter) {
+        scope.launch {
+            runCatching { repository.deleteSavedVideoFilter(saved.id) }.getOrElse {
+                currentCoroutineContext().ensureActive()
+                snackbar.showSnackbar(stashString(R.string.renewal_library_filter_delete_failed))
+                return@launch
+            }
+            if (currentFilter.savedFilter?.id == saved.id) {
+                applyCurrent(clearStashDiscoveryFilterSection(currentFilter, StashDiscoveryFilterSection.SavedFilter), false)
+            }
+        }
     }
 
-    if (visibility.isDateDurationPlaybackFilterOpen) {
-        StashDateDurationPlaybackFilterSheet(
-            videoFilter = videoFilter,
-            onApply = { updated ->
-                onApplyFilterAction(applyStashDiscoveryManualFilter(videoFilter, updated), false)
-            },
-            onClearDateRange = {
-                onApplyFilterAction(clearStashDiscoveryFilterSection(videoFilter, StashDiscoveryFilterSection.DateRange), false)
-            },
-            onClearDurationRange = {
-                onApplyFilterAction(clearStashDiscoveryFilterSection(videoFilter, StashDiscoveryFilterSection.DurationRange), false)
-            },
-            onClearOCounter = {
-                onApplyFilterAction(clearStashDiscoveryFilterSection(videoFilter, StashDiscoveryFilterSection.OCounter), false)
-            },
-            onClearPlaybackState = {
-                onApplyFilterAction(clearStashDiscoveryFilterSection(videoFilter, StashDiscoveryFilterSection.PlaybackState), false)
-            },
-            onDismiss = onDismiss,
-        )
-    }
-
-    if (visibility.isRatingMediaFormatFilterOpen) {
-        StashRatingMediaFormatFilterSheet(
-            videoFilter = videoFilter,
-            onApply = { updated ->
-                onApplyFilterAction(applyStashDiscoveryManualFilter(videoFilter, updated), false)
-            },
-            onClearRatingRange = {
-                onApplyFilterAction(clearStashDiscoveryFilterSection(videoFilter, StashDiscoveryFilterSection.RatingRange), false)
-            },
-            onClearMediaFormat = {
-                onApplyFilterAction(clearStashDiscoveryFilterSection(videoFilter, StashDiscoveryFilterSection.MediaFormat), false)
-            },
-            onDismiss = onDismiss,
-        )
-    }
-
-    if (visibility.isLocalLibraryFilterOpen) {
-        StashLocalLibraryFilterSheet(
-            videoFilter = videoFilter,
-            savedFilters = savedFilters,
-            savedFilterName = savedFilterName,
-            onSavedFilterNameChange = onSavedFilterNameChange,
-            onToggleLocalFavoriteOnly = onToggleLocalFavoriteOnly,
-            onSaveCurrentFilter = { onSaveCurrentFilter(savedFilterName, videoFilter) },
-            onApplySavedFilter = { saved ->
-                onApplyFilterAction(applyStashDiscoverySavedFilter(videoFilter, saved.appliedFilterState()), false)
-            },
-            onDeleteSavedFilter = onDeleteSavedFilter,
-            onClearSavedFilter = onClearSavedFilter,
-            onDismiss = onDismiss,
-        )
-    }
+    StashDiscoveryFilterSheets(
+        openSheet = state.sheet,
+        videoFilter = videoFilter,
+        recentFilters = recentFilters,
+        savedFilters = savedFilters,
+        tagOptionsState = state.tags,
+        tagSource = session.active?.hashCode(),
+        onApplyFilterAction = onApply,
+        onDismiss = state::dismiss,
+        onSaveCurrentFilter = { name, filter -> save(name, filter, quick = false) },
+        onQuickSaveCurrentFilter = { name, filter -> save(name, filter, quick = true) },
+        onDeleteSavedFilter = ::remove,
+        onTagQueryChange = state::changeTagQuery,
+        onRetryTags = {
+            val active = session.active
+            if (active != null) scope.launch { state.loadTags(active) { active == currentProfile } }
+        },
+        initialSection = state.section,
+    )
 }

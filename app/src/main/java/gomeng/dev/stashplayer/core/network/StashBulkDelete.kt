@@ -1,6 +1,13 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.model.SceneBulkDeleteResult
 import gomeng.dev.stashplayer.core.model.StashSceneDeleteOptions
+import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 internal fun buildScenesDestroyVariables(
     sceneIds: List<String>,
@@ -13,28 +20,36 @@ internal fun buildScenesDestroyVariables(
     ),
 )
 
-internal fun parseScenesDestroyResponse(json: String): Boolean {
-    val errorMessage = Regex("\"message\"\\s*:\\s*\"([^\"]+)\"").find(json)?.groupValues?.getOrNull(1)
-    if (!errorMessage.isNullOrBlank()) {
-        error(redactStashCredentialText(errorMessage))
-    }
-    return Regex("\"scenesDestroy\"\\s*:\\s*true", RegexOption.IGNORE_CASE).containsMatchIn(json)
-}
+internal fun parseScenesDestroyResponse(json: String): Boolean =
+    parseMutationData(json)?.scenesDestroy == true
 
-fun redactStashCredentialText(message: String?): String = message
-    ?.replace(Regex("(?i)(apikey=)([^&\\s]+)")) { match ->
-        "${match.groupValues[1]}[REDACTED]"
+// scenesDestroy returns one Boolean for every ID in its input. Limit concurrent
+// requests while keeping an independent, unambiguous acknowledgment for each ID.
+private const val MAX_CONCURRENT_DELETES = 4
+
+internal suspend fun deleteScenesIndividually(
+    sceneIds: List<String>,
+    delete: suspend (String) -> Boolean,
+): SceneBulkDeleteResult = coroutineScope {
+    val requested = sceneIds.distinct()
+    val deleted = linkedSetOf<String>()
+    val failed = linkedMapOf<String, String>()
+    for (batch in requested.chunked(MAX_CONCURRENT_DELETES)) {
+        val results = batch.map { id ->
+            async {
+                try {
+                    if (id.isNotBlank() && delete(id)) null else stashString(R.string.auto_kr_0174)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    redactStashCredentialText(failure.message).ifBlank { stashString(R.string.auto_kr_0174) }
+                }
+            }
+        }.awaitAll()
+        for ((index, message) in results.withIndex()) {
+            val id = batch[index]
+            if (message == null) deleted.add(id) else failed[id] = message
+        }
     }
-    ?.replace(Regex("(?i)(\\bApiKey\\s*:\\s*)([^\\s,;]+)")) { match ->
-        "${match.groupValues[1]}[REDACTED]"
-    }
-    ?.replace(Regex("(?i)(\\bAuthorization\\s*:?\\s*)(bearer\\s+)?([^\\s,;]+)")) { match ->
-        "${match.groupValues[1]}[REDACTED]"
-    }
-    ?.replace(Regex("(?i)(\\bCookie\\s*:?\\s*)([^\\n;]+)")) { match ->
-        "${match.groupValues[1]}[REDACTED]"
-    }
-    ?.replace(Regex("(?i)\\b(token|password|passwd|secret)=([^&\\s]+)")) { match ->
-        "${match.groupValues[1]}=[REDACTED]"
-    }
-    ?: ""
+    SceneBulkDeleteResult(requested, deleted, failed)
+}

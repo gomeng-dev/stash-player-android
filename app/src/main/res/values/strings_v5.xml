@@ -1,0 +1,20 @@
+<resources>
+    <string name="v5_play_next_feedback">다음에 재생 · %1$s</string>
+    <string name="v5_already_playing">이미 재생 중인 영상입니다</string>
+    <string name="v5_undo">실행 취소</string>
+    <string name="shorts_up_next">이어질 쇼츠</string>
+    <string name="shorts_settings">쇼츠 설정</string>
+    <string name="shorts_history">추천 학습 기록</string>
+    <string name="shorts_shuffle">새로 섞기</string>
+    <string name="shorts_more">더 불러오기</string>
+    <string name="shorts_prepared">준비됨</string>
+    <string name="shorts_preparing">준비 중</string>
+    <plurals name="shorts_history_stats">
+        <item quantity="other">완료 %1$d · 건너뜀 %2$d · %3$d초</item>
+    </plurals>
+    <string name="shorts_history_empty">아직 시청 기록이 없습니다</string>
+    <string name="shorts_history_scene">영상 %1$s</string>
+    <string name="shorts_tag_saved">서버 태그 저장됨</string>
+    <string name="shorts_tag_failed">서버 태그 저장 실패</string>
+    <string name="shorts_score">추천 점수 %1$.1f</string>
+</resources>

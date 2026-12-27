@@ -1,26 +1,31 @@
 package gomeng.dev.stashplayer.feature.player
 
-import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import coil.ImageLoader
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
-import coil.size.Size
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.BitmapImage
+import coil3.ImageLoader
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.size.Size
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashSpriteFrame
 import gomeng.dev.stashplayer.core.network.fitsSpriteSheet
 import gomeng.dev.stashplayer.core.network.spritePreviewCacheKey
 import gomeng.dev.stashplayer.core.network.spritePreviewHeadersFor
+import gomeng.dev.stashplayer.core.ui.components.withStashHeaders
 import kotlin.math.roundToInt
 
 @Composable
@@ -40,14 +45,17 @@ internal fun PlayerSpriteThumbnail(
             .allowHardware(false)
             .memoryCacheKey(cacheKey)
             .diskCacheKey(cacheKey)
-            .apply { headers.forEach { (name, value) -> setHeader(name, value) } }
+            .withStashHeaders(headers)
             .build()
     }
     val painter = rememberAsyncImagePainter(request, imageLoader)
-    val bitmap = ((painter.state as? AsyncImagePainter.State.Success)?.result?.drawable as? BitmapDrawable)?.bitmap
+    val bitmap = ((painter.state.collectAsStateWithLifecycle().value as? AsyncImagePainter.State.Success)?.result?.image as? BitmapImage)?.bitmap
     if (bitmap != null && frame.fitsSpriteSheet(bitmap.width, bitmap.height)) {
         val image = remember(bitmap) { bitmap.asImageBitmap() }
-        Canvas(Modifier.size(width = 112.dp, height = 63.dp)) {
+        val window = playerWindowSize()
+        val compact = window.width <= 370.dp || window.height <= 355.dp
+        val tile = if (compact) Modifier.size(108.dp, 55.dp) else Modifier.size(140.dp, 74.dp)
+        Canvas(tile.clip(RoundedCornerShape(14.dp))) {
             val scale = minOf(size.width / frame.width, size.height / frame.height)
             val width = (frame.width * scale).roundToInt().coerceAtLeast(1)
             val height = (frame.height * scale).roundToInt().coerceAtLeast(1)

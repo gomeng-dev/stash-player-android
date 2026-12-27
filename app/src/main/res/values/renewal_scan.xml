@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="renewal_scan_online">%1$s · 연결됨</string>
+    <string name="renewal_scan_folder_album">폴더별 앨범 생성</string>
+    <string name="renewal_scan_metadata">갤러리와 메타데이터</string>
+    <string name="renewal_scan_preview_dependency">동영상 미리보기를 먼저 켜세요.</string>
+    <string name="renewal_scan_task">메타데이터 스캔 #%1$s</string>
+    <string name="renewal_scan_job_id">%1$s · #%2$s</string>
+    <string name="renewal_scan_all_libraries">전체 라이브러리</string>
+    <string name="renewal_scan_submitted_options">적용한 옵션</string>
+    <string name="renewal_scan_no_options">활성화한 옵션 없음</string>
+    <string name="renewal_scan_select_count">선택한 경로 · %1$d개</string>
+    <string name="renewal_scan_submit_count">%1$d개 스캔</string>
+    <string name="renewal_scan_empty_folder">하위 폴더 없음</string>
+    <string name="renewal_scan_path_action">%1$s · %2$s</string>
+    <string name="renewal_scan_invalid_path">선택한 폴더 경로를 확인해 주세요.</string>
+    <string name="renewal_scan_added">선택됨</string>
+    <string name="renewal_scan_check_queue">작업 대기열 확인 중…</string>
+    <string name="renewal_scan_queue_blocked">다른 작업이 끝나면 스캔할 수 있어요.</string>
+    <string name="renewal_scan_restored">저장하지 못해 이전 설정으로 복원했습니다.</string>
+    <string name="renewal_scan_parent_roots">라이브러리 경로로 돌아가기</string>
+    <string name="renewal_scan_confirm_submitting">스캔 요청을 보내고 있습니다.</string>
+    <string name="renewal_scan_expand">펼치기</string>
+    <string name="renewal_scan_collapse">접기</string>
+</resources>

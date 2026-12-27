@@ -1,8 +1,6 @@
 package gomeng.dev.stashplayer.core.network
 
 import com.squareup.moshi.Json
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -47,7 +45,7 @@ class AppUpdateChecker(
             if (!response.isSuccessful) {
                 throw IllegalStateException("Latest release request failed: HTTP ${response.code}")
             }
-            parseGitHubLatestRelease(response.body?.string().orEmpty())
+            parseGitHubLatestRelease(response.body.string())
                 ?: throw IllegalStateException("Latest release response is missing version data")
         }
     }
@@ -61,7 +59,7 @@ class AppUpdateChecker(
 }
 
 fun parseGitHubLatestRelease(json: String): AppUpdateRelease? {
-    val release = appUpdateMoshi.adapter(GitHubLatestReleaseResponse::class.java).fromJson(json)
+    val release = stashMoshi.adapter(GitHubLatestReleaseResponse::class.java).fromJson(json)
         ?: return null
     val versionName = normalizeAppVersionName(release.tagName ?: release.name ?: return null)
         ?: return null
@@ -118,10 +116,6 @@ fun normalizeAppVersionParts(versionName: String): List<Int>? {
 
 private fun normalizeAppVersionName(versionName: String): String? =
     normalizeAppVersionParts(versionName)?.joinToString(".")
-
-private val appUpdateMoshi: Moshi = Moshi.Builder()
-    .add(KotlinJsonAdapterFactory())
-    .build()
 
 private data class GitHubLatestReleaseResponse(
     @Json(name = "tag_name") val tagName: String? = null,

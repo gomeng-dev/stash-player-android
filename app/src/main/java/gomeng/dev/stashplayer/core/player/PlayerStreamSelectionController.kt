@@ -2,6 +2,7 @@ package gomeng.dev.stashplayer.core.player
 
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.ResolvedStashStreamCandidate
+import gomeng.dev.stashplayer.core.network.StashStream
 import gomeng.dev.stashplayer.core.network.StashStreamCandidate
 import gomeng.dev.stashplayer.core.network.StashStreamPreference
 import gomeng.dev.stashplayer.core.network.preferredStashStreamCandidateIndex
@@ -39,6 +40,20 @@ sealed class PlayerStreamFallbackDecision {
 }
 
 object PlayerStreamSelectionController {
+    internal fun resolvedCandidates(stream: StashStream) = stream.resolvedCandidates.ifEmpty {
+        listOf(
+            ResolvedStashStreamCandidate(
+                uri = stream.uri,
+                sourceCategory = stream.sourceCategory,
+                sourceType = stream.sourceType,
+                sourceLabel = stream.sourceLabel,
+                mimeType = stream.sourceMimeType,
+                urlExtensionHint = stream.sourceUrlExtensionHint,
+                isHlsManifest = stream.sourceIsHlsManifest,
+            ),
+        )
+    }
+
     fun coerceCandidateIndex(index: Int, candidateCount: Int): Int =
         if (candidateCount <= 0) 0 else index.coerceIn(0, candidateCount - 1)
 

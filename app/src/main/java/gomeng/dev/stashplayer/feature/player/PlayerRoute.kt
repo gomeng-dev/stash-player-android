@@ -1,37 +1,23 @@
 package gomeng.dev.stashplayer.feature.player
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
 import android.content.res.Configuration
-import android.util.Rational
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,224 +29,115 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.media3.common.Player
 import androidx.media3.common.text.CueGroup
-import androidx.media3.session.MediaSession
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import gomeng.dev.stashplayer.core.debug.StashDebugLogBuffer
-import gomeng.dev.stashplayer.core.local.SAVED_PLAYBACK_QUEUE_LIMIT
+import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.app.StashPlayerApp
-import gomeng.dev.stashplayer.core.player.PlaybackClock
-import gomeng.dev.stashplayer.core.model.SceneBulkDeleteConfirmationState
-import gomeng.dev.stashplayer.core.model.SceneBulkDeleteResult
-import gomeng.dev.stashplayer.core.model.SimilarSceneRecommendation
+import gomeng.dev.stashplayer.app.findHostActivity
+import gomeng.dev.stashplayer.app.stashSettings
+import gomeng.dev.stashplayer.core.debug.StashDebugLogBuffer
 import gomeng.dev.stashplayer.core.model.SimilarVideosRecommendationSource
-import gomeng.dev.stashplayer.core.network.GraphQlStashStreamResolver
-import gomeng.dev.stashplayer.core.network.ResolvedStashStreamCandidate
-import gomeng.dev.stashplayer.core.network.StashGraphQlClient
-import gomeng.dev.stashplayer.core.network.StashJobStatus
-import gomeng.dev.stashplayer.core.network.StashServerProfile
-import gomeng.dev.stashplayer.core.network.StashStreamPreference
-import gomeng.dev.stashplayer.core.network.StashTagFailureGuidance
-import gomeng.dev.stashplayer.core.network.StashTagPrediction
-import gomeng.dev.stashplayer.core.network.StashTagSuggestionResult
-import gomeng.dev.stashplayer.core.network.STASH_TAG_DEFAULT_REVIEW_THRESHOLD
-import gomeng.dev.stashplayer.core.network.STASH_TAG_MAX_REVIEW_THRESHOLD
-import gomeng.dev.stashplayer.core.network.STASH_TAG_MIN_REVIEW_THRESHOLD
-import gomeng.dev.stashplayer.core.network.normalizeStashTagReviewThreshold
-import gomeng.dev.stashplayer.core.network.classifyStashTagFailureForGuidance
-import gomeng.dev.stashplayer.core.network.excludeStashTagPrediction
-import gomeng.dev.stashplayer.core.network.selectStashTagPredictionsForReview
-import gomeng.dev.stashplayer.core.network.StashStreamSourceCategory
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.network.StashStream
-import gomeng.dev.stashplayer.core.network.buildSimilarScenesRepository
+import gomeng.dev.stashplayer.core.network.StashStreamPreference
+import gomeng.dev.stashplayer.core.network.StashStreamSourceCategory
 import gomeng.dev.stashplayer.core.network.findStashSpriteAtTime
-import gomeng.dev.stashplayer.core.network.redactStashCredentialText
-import gomeng.dev.stashplayer.core.network.spritePreviewHeadersFor
 import gomeng.dev.stashplayer.core.player.AspectRatioMode
-import gomeng.dev.stashplayer.core.player.allowsPlayerPresentationModeChanges
 import gomeng.dev.stashplayer.core.player.BrightnessController
-import gomeng.dev.stashplayer.core.player.FastPlaybackHoldSpeedPreference
 import gomeng.dev.stashplayer.core.player.PLAYER_CONTROLS_AUTO_HIDE_MS
-import gomeng.dev.stashplayer.core.player.PlaybackEndAction
-import gomeng.dev.stashplayer.core.player.PlaybackOrientationMode
-import gomeng.dev.stashplayer.core.player.PlayerAutoAdvanceDecision
+import gomeng.dev.stashplayer.core.player.PlaybackSession
+import gomeng.dev.stashplayer.core.player.PlaybackSource
 import gomeng.dev.stashplayer.core.player.PlayerBackAction
-import gomeng.dev.stashplayer.core.player.PlayerNextAction
-import gomeng.dev.stashplayer.core.player.PlayerPlaybackQueue
-import gomeng.dev.stashplayer.core.player.PlayerPlaybackUiStatus
-import gomeng.dev.stashplayer.core.player.PlayerPresentationDragRelease
-import gomeng.dev.stashplayer.core.player.PlayerPresentationDragUpdate
-import gomeng.dev.stashplayer.core.player.PlayerPresentationMode
 import gomeng.dev.stashplayer.core.player.PlayerFastPlaybackHoldState
 import gomeng.dev.stashplayer.core.player.PlayerGestureExclusionBounds
 import gomeng.dev.stashplayer.core.player.PlayerInfoDrawerState
+import gomeng.dev.stashplayer.core.player.PlayerNextAction
+import gomeng.dev.stashplayer.core.player.PlayerPlaybackQueue
+import gomeng.dev.stashplayer.core.player.PlayerPlaybackUiStatus
 import gomeng.dev.stashplayer.core.player.PlayerPlaylistDrawerHostScope
+import gomeng.dev.stashplayer.core.player.PlayerPresentationDragRelease
+import gomeng.dev.stashplayer.core.player.PlayerPresentationDragUpdate
+import gomeng.dev.stashplayer.core.player.PlayerPresentationMode
 import gomeng.dev.stashplayer.core.player.PlayerPresentationRouteState
-import gomeng.dev.stashplayer.core.player.PlayerPictureInPictureAspectRatio
 import gomeng.dev.stashplayer.core.player.PlayerPreviousAction
-import gomeng.dev.stashplayer.core.player.PlayerRatingState
-import gomeng.dev.stashplayer.core.player.PlayerSideGestureLayout
-import gomeng.dev.stashplayer.core.player.PlayerSimilarRecommendationsRequestKey
-import gomeng.dev.stashplayer.core.player.PlayerSimilarRecommendationsRequestState
-import gomeng.dev.stashplayer.core.player.PlayerResumeSaveEffectState
-import gomeng.dev.stashplayer.core.player.PlayerResumeSaveReason
-import gomeng.dev.stashplayer.core.player.PlayerResumeSyncPolicy
-import gomeng.dev.stashplayer.core.player.PlayerSceneAddPlaySyncPolicy
-import gomeng.dev.stashplayer.core.player.PlayerSceneAddPlaySyncState
 import gomeng.dev.stashplayer.core.player.PlayerStreamFallbackDecision
 import gomeng.dev.stashplayer.core.player.PlayerStreamSelectionController
 import gomeng.dev.stashplayer.core.player.PlayerStreamSourceCandidateLabel
-import gomeng.dev.stashplayer.core.player.StashPictureInPictureActionHandler
+import gomeng.dev.stashplayer.core.player.PlayerTransportController
+import gomeng.dev.stashplayer.core.player.QueuePlaybackDefaults
+import gomeng.dev.stashplayer.core.player.PlayerWatchPageController
 import gomeng.dev.stashplayer.core.player.StashPictureInPictureController
-import gomeng.dev.stashplayer.core.player.StashPictureInPictureRequest
-import gomeng.dev.stashplayer.core.player.StashPlayerController
-import gomeng.dev.stashplayer.core.player.StashPlaybackSessionRegistry
-import gomeng.dev.stashplayer.core.player.StashPlaybackSessionService
 import gomeng.dev.stashplayer.core.player.SubtitleLanguagePreference
-import gomeng.dev.stashplayer.core.player.SubtitlePosition
-import gomeng.dev.stashplayer.core.player.SubtitleTextAlignment
+import gomeng.dev.stashplayer.core.player.VideoZoom
 import gomeng.dev.stashplayer.core.player.VolumeController
-import gomeng.dev.stashplayer.core.player.applyPlayerPlaylistDeleteResult
-import gomeng.dev.stashplayer.core.player.buildPlayerPlaylistUiItems
-import gomeng.dev.stashplayer.core.player.buildPlayerOverlayQuickActionStates
-import gomeng.dev.stashplayer.core.player.buildPlayerPresentationMotionState
-import gomeng.dev.stashplayer.core.player.buildPlayerOverlayTitle
+import gomeng.dev.stashplayer.core.player.allowsPlayerPresentationModeChanges
 import gomeng.dev.stashplayer.core.player.appendSimilarSceneToPlaybackQueue
 import gomeng.dev.stashplayer.core.player.buildPlayerDebugInfoUiState
-import gomeng.dev.stashplayer.core.player.buildPlayerInfoDrawerContentState
-import gomeng.dev.stashplayer.core.player.buildResumePlaybackPromptState
+import gomeng.dev.stashplayer.core.player.buildPlayerPresentationMotionState
 import gomeng.dev.stashplayer.core.player.buildPlayerStreamPreferenceOptions
 import gomeng.dev.stashplayer.core.player.buildPlayerStreamSourceOptions
 import gomeng.dev.stashplayer.core.player.buildSingleScenePlaybackQueue
-import gomeng.dev.stashplayer.core.player.canShowPlayerPlaylistAction
+import gomeng.dev.stashplayer.core.player.formatPlayerInfoDrawerResolution
 import gomeng.dev.stashplayer.core.player.formatPlayerPosition
-import gomeng.dev.stashplayer.core.player.playerDebugOverlayText
+import gomeng.dev.stashplayer.core.player.nextPlaybackOrientationMode
 import gomeng.dev.stashplayer.core.player.playerAspectRatioHudText
-import gomeng.dev.stashplayer.core.player.playerPlaybackInfoLoadStartLogMessage
-import gomeng.dev.stashplayer.core.player.playerPlaybackInfoLoadSuccessLogMessage
+import gomeng.dev.stashplayer.core.player.playerDebugOverlayText
+import gomeng.dev.stashplayer.core.player.playerLockedTouchHint
+import gomeng.dev.stashplayer.core.player.playerPlaybackOrientationHudText
 import gomeng.dev.stashplayer.core.player.playerPlaybackSpeedHudText
-import gomeng.dev.stashplayer.core.player.resolvePlayerPictureInPictureAspectRatio
 import gomeng.dev.stashplayer.core.player.playerSimilarRecommendationClickLogMessage
 import gomeng.dev.stashplayer.core.player.playerSimilarRecommendationQueueLogMessage
-import gomeng.dev.stashplayer.core.player.playerSimilarRecommendationsLoadedLogMessage
-import gomeng.dev.stashplayer.core.player.playerSimilarRecommendationsRequestStartLogMessage
-import gomeng.dev.stashplayer.core.player.removePlayerPlaylistItem
-import gomeng.dev.stashplayer.core.player.reorderPlayerPlaylistItem
-import gomeng.dev.stashplayer.core.player.selectSimilarSceneForPlayback
-import gomeng.dev.stashplayer.core.player.PlayerTransportController
-import gomeng.dev.stashplayer.core.player.PlayerWatchPageController
-import gomeng.dev.stashplayer.core.player.StashTagResourceGenerationTerminalAction
+import gomeng.dev.stashplayer.core.player.resolvePlayerOpeningPositionMs
 import gomeng.dev.stashplayer.core.player.resolvePlayerPlaylistDrawerPresentationPolicy
 import gomeng.dev.stashplayer.core.player.resolvePlayerPresentationOverlayAlpha
-import gomeng.dev.stashplayer.core.player.resolvePlayerOpeningPositionMs
 import gomeng.dev.stashplayer.core.player.resolvePlayerResumeStartPositionMs
 import gomeng.dev.stashplayer.core.player.sanitizePlaybackErrorText
-import gomeng.dev.stashplayer.core.player.shouldAutoHidePlayerControls
+import gomeng.dev.stashplayer.core.player.selectSimilarSceneForPlayback
 import gomeng.dev.stashplayer.core.player.shouldAutoFallbackPlaybackSource
-import gomeng.dev.stashplayer.core.player.shouldExitPlayerFromFullscreenBack
+import gomeng.dev.stashplayer.core.player.shouldAutoHidePlayerControls
 import gomeng.dev.stashplayer.core.player.shouldHidePlayerSystemBars
-import gomeng.dev.stashplayer.core.player.shouldPausePlayerForLifecycleStop
-import gomeng.dev.stashplayer.core.player.shouldExposePictureInPictureButton
-import gomeng.dev.stashplayer.core.player.shouldRequestSimilarRecommendationsForWatchPage
 import gomeng.dev.stashplayer.core.player.shouldPromptForPlayerResumePosition
-import gomeng.dev.stashplayer.core.player.markSimilarRecommendationsRequestCancelled
-import gomeng.dev.stashplayer.core.player.markSimilarRecommendationsRequestCompleted
-import gomeng.dev.stashplayer.core.player.markSimilarRecommendationsRequestStarted
-import gomeng.dev.stashplayer.core.player.nextPlayerMediaSessionId
-import gomeng.dev.stashplayer.core.player.nextPlaybackOrientationMode
-import gomeng.dev.stashplayer.core.player.playerPlaybackOrientationHudText
-import gomeng.dev.stashplayer.core.player.togglePlayerLockState
 import gomeng.dev.stashplayer.core.player.subtitleTrackLanguageCode
-import gomeng.dev.stashplayer.core.player.toPlayerSceneCardModel
-import gomeng.dev.stashplayer.core.ui.components.SceneBulkDeleteConfirmationDialog
-import kotlinx.coroutines.CancellationException
-import java.io.IOException
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import gomeng.dev.stashplayer.core.player.togglePlayerLockState
+import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import gomeng.dev.stashplayer.feature.settings.SubtitleLanguageSettingCopy
+import gomeng.dev.stashplayer.feature.settings.SubtitleSettingsContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-import gomeng.dev.stashplayer.R
-import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
-private val RESUME_PROMPT_TIMEOUT_MS = 4_000L
-private val PLAYER_PLAYLIST_TRAILING_ITEM_COUNT = 30
+private const val RESUME_PROMPT_SECONDS = 4
 
-private sealed interface StashTagDialogState {
-    data object Hidden : StashTagDialogState
-    data object Loading : StashTagDialogState
-    data class Review(
-        val result: StashTagSuggestionResult,
-        val threshold: Float = STASH_TAG_DEFAULT_REVIEW_THRESHOLD,
-        val excludedTagNames: Set<String> = emptySet(),
-        val applying: Boolean = false,
-        val errorMessage: String? = null,
-    ) : StashTagDialogState
-    data class Error(
-        val guidance: StashTagFailureGuidance,
-        val message: String,
-        val resourceGenerationState: StashTagResourceGenerationState = StashTagResourceGenerationState.Idle,
-    ) : StashTagDialogState
-}
-
-private enum class StashTagResourceGenerationState {
-    Idle,
-    Running,
-    Failed,
-}
 private val PLAYER_PRESENTATION_MOTION_DURATION_MS = 240
 private val PLAYER_SIDE_CONTROL_OVERLAY_AUTO_HIDE_MS = 2_000L
 private val PLAYER_SIDE_CONTROL_OVERLAY_FADE_MS = 220
-private const val STASH_TAG_RESOURCE_GENERATION_POLL_INTERVAL_MS = 2_000L
-private const val STASH_TAG_RESOURCE_GENERATION_MAX_POLLS = 90
-
-// Final saves outlive their route. Keep a late response from overwriting a newer position.
-private val activitySaveMutex = Mutex()
-
-private object PlayerSceneAddPlaySessionGuard {
-    private var state = PlayerSceneAddPlaySyncState()
-
-    @Synchronized
-    fun reserve(sceneId: String, accumulatedPlaySeconds: Double, nowMs: Long): Boolean {
-        val decision = PlayerSceneAddPlaySyncPolicy.resolveAttempt(
-            state = state,
-            sceneId = sceneId,
-            accumulatedPlaySeconds = accumulatedPlaySeconds,
-            nowMs = nowMs,
-        )
-        state = decision.state
-        return decision.shouldCallAddPlay
-    }
-
-    @Synchronized
-    fun markSucceeded(sceneId: String, nowMs: Long) {
-        state = PlayerSceneAddPlaySyncPolicy.markSucceeded(state, sceneId, nowMs)
-    }
-
-    @Synchronized
-    fun markFailed(sceneId: String) {
-        state = PlayerSceneAddPlaySyncPolicy.markFailed(state, sceneId)
-    }
-}
-
 @Composable
 fun PlayerRoute(
     sceneId: String,
@@ -279,50 +156,17 @@ fun PlayerRoute(
     resumePlaylistPositionMs: Long? = null,
     onSavePlaylist: (suspend (PlayerPlaybackQueue, Long) -> Boolean)? = null,
     onPlaylistCheckpoint: ((Long) -> Unit)? = null,
+    onMinimize: (() -> Unit)? = null,
+    minimized: Boolean = false,
+    miniSuspended: Boolean = false,
+    onExpand: () -> Unit = {},
+    onScenesDeleted: (Set<String>) -> Unit = {},
+    onManageScene: (String) -> Unit = {},
+    externalSheetVisible: Boolean = false,
 ) {
     val context = LocalContext.current
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val profile = LocalStashSession.current.active
-    val playerDebugOverlayEnabled by settingsRepository.playerDebugOverlayEnabled.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_PLAYER_DEBUG_OVERLAY_ENABLED,
-    )
-    val defaultStreamPreference by settingsRepository.defaultStreamPreference.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_STREAM_PREFERENCE,
-    )
-    val playbackEndAction by settingsRepository.playbackEndAction.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_PLAYBACK_END_ACTION,
-    )
-    val fastPlaybackHoldSpeed by settingsRepository.fastPlaybackHoldSpeed.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_FAST_PLAYBACK_HOLD_SPEED,
-    )
-    val backgroundPlaybackEnabled by settingsRepository.backgroundPlaybackEnabled.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_BACKGROUND_PLAYBACK_ENABLED,
-    )
-    val resumePlaybackEnabled by settingsRepository.resumePlaybackEnabled.collectAsState(initial = null)
-    val introSkipSeconds by settingsRepository.introSkipSeconds.collectAsState(initial = null)
-    val pictureInPictureEnabled by settingsRepository.pictureInPictureEnabled.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_PICTURE_IN_PICTURE_ENABLED,
-    )
-    val playbackOrientationMode by settingsRepository.playbackOrientationMode.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_PLAYBACK_ORIENTATION_MODE,
-    )
-    val playerSideGestureLayout by settingsRepository.playerSideGestureLayout.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_PLAYER_SIDE_GESTURE_LAYOUT,
-    )
-    val subtitleLanguage by settingsRepository.subtitleLanguage.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_SUBTITLE_LANGUAGE,
-    )
-    val subtitleFontScale by settingsRepository.subtitleFontScale.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_SUBTITLE_FONT_SCALE,
-    )
-    val subtitlePosition by settingsRepository.subtitlePosition.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_SUBTITLE_POSITION,
-    )
-    val subtitleTextAlignment by settingsRepository.subtitleTextAlignment.collectAsState(
-        initial = StashSettingsRepository.DEFAULT_SUBTITLE_TEXT_ALIGNMENT,
-    )
-
-    val activeProfile = profile
+    val settingsRepository = context.stashSettings
+    val activeProfile = LocalStashSession.current.active
     if (activeProfile == null) {
         PlayerActionMessage(
             message = stashString(R.string.auto_kr_0470),
@@ -332,61 +176,43 @@ fun PlayerRoute(
         return
     }
 
-    val client = remember(activeProfile) { StashGraphQlClient(activeProfile) }
-    var stream by remember(sceneId, activeProfile) { mutableStateOf<StashStream?>(null) }
-    var loadError by remember(sceneId, activeProfile) { mutableStateOf<String?>(null) }
-    var streamLoadRetryKey by remember(sceneId, activeProfile) { mutableLongStateOf(0L) }
-
-    LaunchedEffect(sceneId, activeProfile, streamLoadRetryKey) {
-        stream = null
-        loadError = null
-        StashDebugLogBuffer.record("Player", playerPlaybackInfoLoadStartLogMessage(sceneId))
-        runCatching {
-            GraphQlStashStreamResolver(client, activeProfile).resolve(sceneId)
-        }.onSuccess { resolvedStream ->
-            StashDebugLogBuffer.record(
-                "Player",
-                playerPlaybackInfoLoadSuccessLogMessage(
-                    sceneId = sceneId,
-                    streamCandidateCount = resolvedStream.resolvedCandidates.size,
-                    thumbnailAvailable = !resolvedStream.thumbnailUrl.isNullOrBlank() || !resolvedStream.spriteImageUrl.isNullOrBlank(),
-                ),
-            )
-            stream = resolvedStream
-        }.onFailure {
-            StashDebugLogBuffer.record("Player", "Playback info load failed", it)
-            loadError = sanitizePlaybackErrorText(it.message ?: it::class.simpleName ?: stashString(R.string.auto_kr_0447)) ?: stashString(R.string.auto_kr_0447)
-        }
+    val sessions = (context.applicationContext as StashPlayerApp).playbackSessions
+    val current by sessions.current.collectAsStateWithLifecycle()
+    val session = current?.takeIf { it.sceneId == sceneId && it.profile == activeProfile }
+    if (session == null) {
+        if (!minimized) PlayerLoadingMessage(stashString(R.string.auto_kr_0472))
+        return
     }
-
-    val resumeEnabled = resumePlaybackEnabled
-    val savedIntroSkipSeconds = introSkipSeconds
+    val source by session.source.collectAsStateWithLifecycle()
+    val stream = (source as? PlaybackSource.Available)?.stream
+    val loadError = (source as? PlaybackSource.Failure)?.message
+    val preferences = settingsRepository.playbackPreferences()
+    LaunchedEffect(session, preferences?.backgroundPlaybackEnabled) {
+        preferences?.let { session.setBackgroundPlayback(it.backgroundPlaybackEnabled) }
+    }
     when {
+        minimized && (loadError != null || stream == null || preferences == null) -> {
+            if (!miniSuspended) PlayerMini(
+                title = playbackQueue.items.firstOrNull { it.sceneId == sceneId }?.title.orEmpty(),
+                progress = stashString(if (loadError != null) R.string.player_v5_load_error else R.string.player_v5_loading),
+                onExpand = onExpand,
+                onClose = onExitPlayer,
+                onRetry = if (loadError != null) session::reload else null,
+            )
+        }
         loadError != null -> PlayerActionMessage(
             message = stashString(R.string.auto_kr_0471, loadError),
             primaryActionLabel = stashString(R.string.auto_kr_0031),
-            onPrimaryAction = { streamLoadRetryKey += 1L },
+            onPrimaryAction = session::reload,
             secondaryActionLabel = stashString(R.string.auto_kr_0270),
             onSecondaryAction = onOpenSettings,
         )
-        stream == null || resumeEnabled == null || savedIntroSkipSeconds == null -> PlayerLoadingMessage(stashString(R.string.auto_kr_0472))
-        else -> RealPlayerRoute(
+        stream == null || preferences == null -> PlayerLoadingMessage(stashString(R.string.auto_kr_0472))
+        else -> preferences.RealPlayerRoute(
             sceneId = sceneId,
-            stream = stream!!,
-            profile = activeProfile,
-            playerDebugOverlayEnabled = playerDebugOverlayEnabled,
-            defaultStreamPreference = defaultStreamPreference,
-            playbackEndAction = playbackEndAction,
-            fastPlaybackHoldSpeed = fastPlaybackHoldSpeed,
-            backgroundPlaybackEnabled = backgroundPlaybackEnabled,
-            pictureInPictureEnabled = pictureInPictureEnabled,
-            playbackOrientationMode = playbackOrientationMode,
-            playerSideGestureLayout = playerSideGestureLayout,
-            subtitleLanguage = subtitleLanguage,
-            subtitleFontScale = subtitleFontScale,
-            subtitlePosition = subtitlePosition,
-            subtitleTextAlignment = subtitleTextAlignment,
-            client = client,
+            session = session,
+            stream = stream,
+            settingsRepository = settingsRepository,
             isFoldLikeLayout = isFoldLikeLayout,
             playbackQueue = playbackQueue.withCurrent(sceneId),
             initialPresentationMode = initialPresentationMode,
@@ -398,35 +224,27 @@ fun PlayerRoute(
             onOpenScene = onOpenScene,
             onOpenSettings = onOpenSettings,
             onExitPlayer = onExitPlayer,
-            onRefreshStream = { streamLoadRetryKey += 1L },
             onPlaylistDrawerOpen = onPlaylistDrawerOpen,
             resumePlaylistPositionMs = resumePlaylistPositionMs,
-            resumeEnabled = resumeEnabled,
-            introSkipSeconds = savedIntroSkipSeconds,
             onSavePlaylist = onSavePlaylist,
             onPlaylistCheckpoint = onPlaylistCheckpoint,
+            onMinimize = onMinimize,
+            minimized = minimized,
+            miniSuspended = miniSuspended,
+            onExpand = onExpand,
+            onScenesDeleted = onScenesDeleted,
+            onManageScene = onManageScene,
+            externalSheetVisible = externalSheetVisible,
         )
     }
 }
 
 @Composable
-private fun RealPlayerRoute(
+private fun PlaybackPreferences.RealPlayerRoute(
+    session: PlaybackSession,
     sceneId: String,
     stream: StashStream,
-    profile: StashServerProfile,
-    playerDebugOverlayEnabled: Boolean,
-    defaultStreamPreference: StashStreamPreference,
-    playbackEndAction: PlaybackEndAction,
-    fastPlaybackHoldSpeed: FastPlaybackHoldSpeedPreference,
-    backgroundPlaybackEnabled: Boolean,
-    pictureInPictureEnabled: Boolean,
-    playbackOrientationMode: PlaybackOrientationMode,
-    playerSideGestureLayout: PlayerSideGestureLayout,
-    subtitleLanguage: SubtitleLanguagePreference,
-    subtitleFontScale: Float,
-    subtitlePosition: SubtitlePosition,
-    subtitleTextAlignment: SubtitleTextAlignment,
-    client: StashGraphQlClient,
+    settingsRepository: StashSettingsRepository,
     isFoldLikeLayout: Boolean,
     playbackQueue: PlayerPlaybackQueue,
     initialPresentationMode: PlayerPresentationMode,
@@ -438,82 +256,66 @@ private fun RealPlayerRoute(
     onOpenScene: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onExitPlayer: () -> Unit,
-    onRefreshStream: () -> Unit,
     onPlaylistDrawerOpen: suspend (String, Int) -> Unit,
     resumePlaylistPositionMs: Long?,
-    resumeEnabled: Boolean,
-    introSkipSeconds: Int,
     onSavePlaylist: (suspend (PlayerPlaybackQueue, Long) -> Boolean)?,
     onPlaylistCheckpoint: ((Long) -> Unit)?,
+    onMinimize: (() -> Unit)?,
+    minimized: Boolean,
+    miniSuspended: Boolean,
+    onExpand: () -> Unit,
+    onScenesDeleted: (Set<String>) -> Unit,
+    onManageScene: (String) -> Unit,
+    externalSheetVisible: Boolean,
 ) {
     val context = LocalContext.current
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
+    val profile = session.profile
+    val client = session.client
+    val onRefreshStream = session::refreshMetadata
     val localView = LocalView.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val localRepository = LocalStashSession.current.library
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val latestPlaylistCheckpoint by rememberUpdatedState(onPlaylistCheckpoint)
-    val activity = remember(context, localView) { context.findActivity() ?: localView.context.findActivity() }
-    val baseResolvedCandidates = stream.resolvedCandidates.ifEmpty {
-        listOf(
-            ResolvedStashStreamCandidate(
-                uri = stream.uri,
-                sourceCategory = stream.sourceCategory,
-                sourceType = stream.sourceType,
-                sourceLabel = stream.sourceLabel,
-                mimeType = stream.sourceMimeType,
-                urlExtensionHint = stream.sourceUrlExtensionHint,
-                isHlsManifest = stream.sourceIsHlsManifest,
-            ),
-        )
+    val notices = rememberPlayerNotices(sceneId, playbackQueue)
+    val files = androidx.compose.runtime.key(session) {
+        rememberPlayerFiles(settingsRepository, notices, session::setDevicePreview)
     }
-    var activeCandidateIndex by remember(stream) { mutableStateOf(0) }
-    var streamPreference by remember(stream, defaultStreamPreference) { mutableStateOf(defaultStreamPreference) }
-    var prepareRequestKey by remember(stream) { mutableLongStateOf(0L) }
+    PlayerSettingsSheet(files, settingsRepository, notices) { SubtitleSettingsContent() }
+    val deviceMovie = files.movie
+    if (deviceMovie != null) {
+        DeviceMoviePlayer(deviceMovie, files, this)
+        return
+    }
+    val activity = remember(context, localView) { context.findHostActivity() ?: localView.context.findHostActivity() }
+    val baseResolvedCandidates = PlayerStreamSelectionController.resolvedCandidates(stream)
+    var activeCandidateIndex by remember(session) { mutableIntStateOf(session.selectedIndex) }
+    var streamPreference by remember(session, defaultStreamPreference) { mutableStateOf(session.preference ?: defaultStreamPreference) }
+    var prepareRequestKey by remember(session) { mutableLongStateOf(0L) }
     val resolvedCandidates = PlayerStreamSelectionController.orderResolvedCandidatesForPreference(
         resolvedCandidates = baseResolvedCandidates,
         streamCandidates = stream.streamCandidates,
         preference = streamPreference,
     )
-    var reprepareStartPositionMs by remember(stream) { mutableStateOf<Long?>(null) }
-    var seekPreviewState by remember(stream) { mutableStateOf(PlayerSeekPreviewControllerState()) }
+    var reprepareStartPositionMs by remember(session) { mutableStateOf<Long?>(null) }
+    var seekPreviewState by remember(session) { mutableStateOf(PlayerSeekPreviewControllerState()) }
     val activeCandidate = resolvedCandidates[
         PlayerStreamSelectionController.coerceCandidateIndex(activeCandidateIndex, resolvedCandidates.size),
     ]
     val activeCandidateKey = PlayerStreamSelectionController.candidateKey(activeCandidate)
-    val controller = remember(stream.sceneId, profile) {
-        StashPlayerController(
-            context = context,
-            profile = profile,
-        )
+    val controller = session.controller
+    val externalCaptions = files.captions.takeUnless { subtitleLanguage == SubtitleLanguagePreference.Off }
+    val importedCue = rememberDeviceCue(controller, externalCaptions)
+    LaunchedEffect(session, activeCandidateIndex, streamPreference) {
+        session.selectedIndex = activeCandidateIndex
+        session.preference = streamPreference
     }
-    LaunchedEffect(controller) {
-        controller.setPlaybackSpeed(initialPlaybackSpeed)
-    }
-    val mediaSession = remember(controller) {
-        MediaSession.Builder(context, controller.player)
-            .setId(nextPlayerMediaSessionId())
-            .build()
-    }
-    val similarScenesRepository = remember(client, profile) {
-        buildSimilarScenesRepository(
-            graphQlClient = client,
-            stashServerProfile = profile,
-        )
-    }
-    var similarRecommendationsSource by remember(sceneId, similarScenesRepository) {
-        mutableStateOf(SimilarVideosRecommendationSource.HybridBackend)
-    }
-    var similarRecommendations by remember(sceneId, similarScenesRepository) {
-        mutableStateOf<List<SimilarSceneRecommendation>>(emptyList())
-    }
-    var similarRecommendationsLoading by remember(sceneId, similarScenesRepository) { mutableStateOf(false) }
-    var similarRecommendationsError by remember(sceneId, similarScenesRepository) { mutableStateOf<String?>(null) }
-    var similarRecommendationsRetryKey by remember(sceneId, similarScenesRepository) { mutableLongStateOf(0L) }
-    var similarRecommendationsRequestState by remember(similarScenesRepository) {
-        mutableStateOf(PlayerSimilarRecommendationsRequestState())
-    }
+    val suggestions by session.recommendations.state.collectAsStateWithLifecycle()
+    val similarRecommendations = suggestions.items
+    val similarRecommendationsLoading = suggestions.loading
+    val similarRecommendationsError = suggestions.error
+    val similarRecommendationsSource = suggestions.source
     val brightnessController = remember(activity) { activity?.let(::BrightnessController) }
     val volumeController = remember(context) { VolumeController(context) }
 
@@ -523,7 +325,7 @@ private fun RealPlayerRoute(
         mutableStateOf(
             PlayerPresentationRouteState.initial(initialPresentationMode)
                 .copy(landscapeAutoFullscreen = initialLandscapeAutoFullscreen)
-                .forDeviceLandscape(isLandscape),
+                .forDeviceLandscape(isLandscape && !minimized),
         )
     }
     val canChangePlayerPresentation = allowsPlayerPresentationModeChanges(isLandscape)
@@ -531,13 +333,12 @@ private fun RealPlayerRoute(
     val presentationTransitionActive = presentationRouteState.presentationTransitionActive
     val fullscreenChromeActive = presentationRouteState.fullscreenChromeActive
     val playerSurfacePresentationMode = presentationRouteState.playerSurfacePresentationMode
-        .takeIf { canChangePlayerPresentation }
     val presentationDragUpdate = presentationRouteState.dragUpdate
     val presentationProgressAnimation = remember(sceneId) {
         Animatable(if (presentationRouteState.targetMode == PlayerPresentationMode.Fullscreen) 1f else 0f)
     }
     LaunchedEffect(isLandscape) {
-        presentationRouteState = presentationRouteState.forDeviceLandscape(isLandscape)
+        if (!minimized) presentationRouteState = presentationRouteState.forDeviceLandscape(isLandscape)
     }
     LaunchedEffect(presentationRouteState.targetMode, presentationRouteState.landscapeAutoFullscreen) {
         onPresentationStateChange(
@@ -568,7 +369,12 @@ private fun RealPlayerRoute(
             presentationRouteState = presentationRouteState.settleAnimation()
         }
     }
-    val panelMaxTranslationYPx = with(LocalDensity.current) { 360.dp.toPx() }
+    val statusHeight = with(LocalDensity.current) { WindowInsets.statusBarsIgnoringVisibility.getTop(this).toDp() }
+    val windowSize = playerWindowSize()
+    val windowHeight = (windowSize.height - statusHeight).coerceAtLeast(0.dp)
+    val playerHeight = (windowHeight * 0.386f).coerceIn(264.dp, 395.dp)
+    val panelHeight = (windowHeight - playerHeight).coerceAtLeast(0.dp)
+    val panelMaxTranslationYPx = with(LocalDensity.current) { panelHeight.toPx() }
     val presentationMotionState = buildPlayerPresentationMotionState(
         transitionProgress = presentationProgressAnimation.value,
         maxWatchPageContentTranslationYPx = panelMaxTranslationYPx,
@@ -584,8 +390,13 @@ private fun RealPlayerRoute(
     val infoDrawerLayout = fullscreenInfoPolicy.overlayLayout
     var playerGestureExclusionBounds by remember { mutableStateOf<PlayerGestureExclusionBounds?>(null) }
     var playerGesturesSuspendedByModalSurface by remember { mutableStateOf(false) }
+    var detailsVisible by remember { mutableStateOf(false) }
+    var quickActionPressed by remember { mutableStateOf(false) }
+    var bottomControlsHeightPx by remember { mutableFloatStateOf(0f) }
+    var noticeHeightPx by remember { mutableIntStateOf(0) }
+    var topControlsHeightPx by remember { mutableFloatStateOf(0f) }
     var lastControlInteractionAtMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val resolvedResumeStartPositionMs = remember(stream) {
+    val resolvedResumeStartPositionMs = remember(session, resumePlaylistPositionMs) {
         resolvePlayerResumeStartPositionMs(
             startPositionMs = stream.startPositionMs,
             durationSeconds = stream.durationSeconds,
@@ -593,23 +404,31 @@ private fun RealPlayerRoute(
             resumeEnabled = resumeEnabled,
         )
     }
-    val openingPositionMs = remember(stream) {
-        resolvePlayerOpeningPositionMs(resolvedResumeStartPositionMs, introSkipSeconds, stream.durationSeconds)
+    val openingPositionMs = remember(session, resumePlaylistPositionMs) {
+        if (resumePlaylistPositionMs == 0L) 0L else resolvePlayerOpeningPositionMs(resolvedResumeStartPositionMs, introSkipSeconds, stream.durationSeconds)
     }
-    var positionMs by remember(stream) { mutableLongStateOf(openingPositionMs) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var playbackStatus by remember(stream) { mutableStateOf(PlayerPlaybackUiStatus.Loading) }
-    var playbackErrorText by remember(stream) { mutableStateOf<String?>(null) }
+    var positionMs by remember(session) {
+        mutableLongStateOf(if (session.prepared) controller.player.currentPosition.coerceAtLeast(0L) else openingPositionMs)
+    }
+    var durationMs by remember(session) {
+        mutableLongStateOf(controller.player.duration.takeIf { it > 0L } ?: ((stream.durationSeconds ?: 0.0) * 1_000L).toLong())
+    }
+    val playingState = remember(session) { mutableStateOf(controller.player.isPlaying) }
+    val isPlaying by playingState
+    var playbackStatus by remember(session) { mutableStateOf(PlayerPlaybackUiStatus.Loading) }
+    var playbackErrorText by remember(session) { mutableStateOf<String?>(null) }
     var hudText by remember { mutableStateOf<String?>(null) }
     var sideControlOverlayState by remember { mutableStateOf<PlayerSideControlOverlayState?>(null) }
     var sideControlOverlayVisible by remember { mutableStateOf(false) }
     var sideControlOverlayDragging by remember { mutableStateOf(false) }
-    var subtitleCueText by remember(stream) { mutableStateOf<String?>(null) }
+    var subtitleCueText by remember(session) { mutableStateOf<String?>(null) }
     val seekPreview = seekPreviewState.preview
-    val pictureInPictureActive by StashPictureInPictureController.active.collectAsState(
-        initial = activity?.isInPictureInPictureMode == true,
+    val pictureInPictureActive by StashPictureInPictureController.active.collectAsStateWithLifecycle(
+        initialValue = activity?.isInPictureInPictureMode == true,
     )
+    DisposableEffect(brightnessController, minimized, pictureInPictureActive) {
+        onDispose { brightnessController?.restore() }
+    }
 
     fun markPlayerInteraction() {
         lastControlInteractionAtMs = System.currentTimeMillis()
@@ -659,153 +478,77 @@ private fun RealPlayerRoute(
         return volumeController.label(value)
     }
 
-    var playbackSpeed by remember(stream.sceneId) { mutableFloatStateOf(initialPlaybackSpeed) }
+    var playbackSpeed by remember(session) {
+        mutableFloatStateOf(if (session.prepared) controller.player.playbackParameters.speed else initialPlaybackSpeed)
+    }
     var fastPlaybackHoldState by remember { mutableStateOf(PlayerFastPlaybackHoldState.Idle) }
     var aspectRatioMode by remember { mutableStateOf(AspectRatioMode.Fit) }
-    var ratingState by remember(stream.sceneId, stream.rating100) { mutableStateOf(PlayerRatingState(stream.rating100)) }
-    var ratingSaveRequestId by remember(stream.sceneId) { mutableLongStateOf(0L) }
-    var oCounter by remember(stream.sceneId, stream.oCounter) {
-        mutableIntStateOf((stream.oCounter ?: 0).coerceAtLeast(0))
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+    var zoom by remember(sceneId, fullscreenPlayerActive, aspectRatioMode, minimized) { mutableStateOf(VideoZoom()) }
+    fun transformVideo(factor: Float, translation: Offset, center: Offset) {
+        val size = controller.player.videoSize
+        val width = size.width.takeIf { it > 0 } ?: stream.width ?: 0
+        val height = size.height.takeIf { it > 0 } ?: stream.height ?: 0
+        val ratio = controller.fittedAspectRatio(viewport.width, viewport.height)
+            ?: (width.toFloat() * size.pixelWidthHeightRatio / height.coerceAtLeast(1))
+        sideControlOverlayVisible = false
+        zoom = zoom.transform(
+            factor, translation.x, translation.y, center.x - viewport.width / 2f, center.y - viewport.height / 2f,
+            viewport.width.toFloat(), viewport.height.toFloat(), ratio, aspectRatioMode,
+        )
+        markPlayerInteraction()
     }
-    var oCounterUpdating by remember(stream.sceneId) { mutableStateOf(false) }
-    var stashTagDialogState by remember(stream.sceneId) { mutableStateOf<StashTagDialogState>(StashTagDialogState.Hidden) }
-    var stashTagRequestSerial by remember(stream.sceneId) { mutableIntStateOf(0) }
-    var stashTagResourceGenerationInFlight by remember(stream.sceneId) { mutableStateOf(false) }
-    val dismissStashTagDialog: () -> Unit = {
-        stashTagRequestSerial += 1
-        stashTagDialogState = StashTagDialogState.Hidden
-    }
-    val favoriteSceneIds by localRepository.favoriteSceneIds.collectAsState(initial = emptySet())
-    val watchLaterSceneIds by localRepository.watchLaterSceneIds.collectAsState(initial = emptySet())
-    val queueSceneIds by localRepository.queueSceneIds.collectAsState(initial = emptySet())
-    var playlistDrawerOpen by remember { mutableStateOf(false) }
-    var playlistSaving by remember { mutableStateOf(false) }
-    var playlistDeleteConfirmation by remember { mutableStateOf(SceneBulkDeleteConfirmationState.Hidden) }
-    val currentSceneCard = remember(stream, positionMs, durationMs, watchLaterSceneIds) {
-        stream.toPlayerSceneCardModel(
-            currentPositionMs = positionMs,
-            durationMs = durationMs,
-            isInWatchLater = sceneId in watchLaterSceneIds,
+    val changeZoom: (Float) -> Unit = { step ->
+        controlsVisible = true
+        transformVideo(
+            if (step == 0f) 1f / zoom.scale else (zoom.scale + step) / zoom.scale,
+            Offset.Zero, Offset(viewport.width / 2f, viewport.height / 2f),
         )
     }
-    LaunchedEffect(stream.sceneId) {
-        localRepository.recordPlaybackHistory(currentSceneCard)
+    LaunchedEffect(viewport) {
+        if (zoom.scale > 1f) transformVideo(1f, Offset.Zero, Offset.Zero)
     }
-    val quickActions = buildPlayerOverlayQuickActionStates(
-        isQueued = sceneId in queueSceneIds,
-        isFavorite = sceneId in favoriteSceneIds,
-        isInWatchLater = sceneId in watchLaterSceneIds,
+    val tags = rememberPlayerStashTags(stream, client, notices, onRefreshStream) {
+        markPlayerInteraction()
+        controlsVisible = true
+    }
+    val actions = rememberPlayerSceneActions(session, stream, positionMs, durationMs, notices, tags) {
+        markPlayerInteraction()
+        controlsVisible = true
+    }
+    val ratingState = actions.rating
+    val playlist = rememberPlayerPlaylist(
+        session = session,
+        playbackQueue = playbackQueue,
+        fullscreenPlayerActive = fullscreenPlayerActive,
+        positionMs = positionMs,
+        durationMs = durationMs,
+        isPlaying = isPlaying,
+        notices = notices,
+        onInteraction = {
+            markPlayerInteraction()
+            controlsVisible = true
+        },
+        onPlaybackQueueChange = onPlaybackQueueChange,
+        onPlaylistDrawerOpen = onPlaylistDrawerOpen,
+        onSavePlaylist = onSavePlaylist,
+        onOpenScene = onOpenScene,
+        onExitPlayer = onExitPlayer,
+        onScenesDeleted = onScenesDeleted,
     )
-    val addCurrentSceneToQueue: () -> Unit = {
-        markPlayerInteraction()
-        controlsVisible = true
-        if (sceneId in queueSceneIds) {
-            hudText = stashString(R.string.auto_kr_0484)
-        } else {
-            scope.launch {
-                localRepository.addToQueue(currentSceneCard)
-                hudText = stashString(R.string.auto_kr_0227)
-            }
-        }
-    }
-    val toggleFavorite: () -> Unit = {
-        markPlayerInteraction()
-        controlsVisible = true
-        val shouldEnable = sceneId !in favoriteSceneIds
-        scope.launch {
-            localRepository.setFavorite(currentSceneCard, shouldEnable)
-            hudText = if (shouldEnable) stashString(R.string.auto_kr_0485) else stashString(R.string.auto_kr_0121)
-        }
-    }
-    val toggleWatchLater: () -> Unit = {
-        markPlayerInteraction()
-        controlsVisible = true
-        val shouldEnable = sceneId !in watchLaterSceneIds
-        scope.launch {
-            localRepository.setWatchLater(currentSceneCard, shouldEnable)
-            hudText = if (shouldEnable) stashString(R.string.auto_kr_0486) else stashString(R.string.auto_kr_0487)
-        }
-    }
+    val playlistDrawerOpen = playlist.visible
+    val playlistItems = playlist.items
     val retrySimilarRecommendations: () -> Unit = {
         markPlayerInteraction()
         controlsVisible = true
-        similarRecommendationsRetryKey += 1L
+        scope.launch { session.recommendations.load(retry = true) }
     }
-    val openStashTag: () -> Unit = {
-        markPlayerInteraction()
-        controlsVisible = true
-        stashTagRequestSerial += 1
-        val requestSerial = stashTagRequestSerial
-        stashTagDialogState = StashTagDialogState.Loading
-        scope.launch {
-            runCatching { client.suggestStashTagsForScene(sceneId) }
-                .onSuccess { result ->
-                    if (PlayerWatchPageController.isStashTagRequestCurrent(requestSerial, stashTagRequestSerial)) {
-                        stashTagDialogState = StashTagDialogState.Review(result = result)
-                    }
-                }
-                .onFailure { throwable ->
-                    if (PlayerWatchPageController.isStashTagRequestCurrent(requestSerial, stashTagRequestSerial)) {
-                        stashTagDialogState = StashTagDialogState.Error(
-                            guidance = classifyStashTagFailureForGuidance(throwable),
-                            message = redactStashCredentialText(throwable.message ?: throwable::class.simpleName.orEmpty()),
-                        )
-                    }
-                }
-        }
-    }
-    val generateStashTagResourcesAndRetry: () -> Unit = generate@{
-        if (stashTagResourceGenerationInFlight) return@generate
-        markPlayerInteraction()
-        controlsVisible = true
-        stashTagRequestSerial += 1
-        val requestSerial = stashTagRequestSerial
-        stashTagResourceGenerationInFlight = true
-        stashTagDialogState = StashTagDialogState.Error(
-            guidance = StashTagFailureGuidance.MissingGeneratedResources,
-            message = "",
-            resourceGenerationState = StashTagResourceGenerationState.Running,
+    var autoAdvanceArmed by remember(session) { mutableStateOf(session.endVisit.armed) }
+    val shouldShowResumePrompt = !session.prepared && resumePlaylistPositionMs == null &&
+        shouldPromptForPlayerResumePosition(
+            resolvedResumeStartPositionMs, minimized = minimized, pictureInPicture = pictureInPictureActive,
         )
-        scope.launch {
-            try {
-                runCatching {
-                    val jobId = client.generateStashTagResourcesForScene(sceneId)
-                    val terminalStatus = waitForStashTagResourceGeneration(client, jobId)
-                    val terminalAction = PlayerWatchPageController.resolveStashTagResourceGenerationTerminalAction(terminalStatus)
-                    if (terminalAction != StashTagResourceGenerationTerminalAction.RetryPrediction) {
-                        error("Stash metadata generation job ended with $terminalStatus")
-                    }
-                    client.suggestStashTagsForScene(sceneId)
-                }.onSuccess { result ->
-                    if (PlayerWatchPageController.isStashTagRequestCurrent(requestSerial, stashTagRequestSerial)) {
-                        stashTagDialogState = StashTagDialogState.Review(result = result)
-                    }
-                }.onFailure { throwable ->
-                    if (PlayerWatchPageController.isStashTagRequestCurrent(requestSerial, stashTagRequestSerial)) {
-                        stashTagDialogState = StashTagDialogState.Error(
-                            guidance = StashTagFailureGuidance.MissingGeneratedResources,
-                            message = redactStashCredentialText(throwable.message ?: throwable::class.simpleName.orEmpty()),
-                            resourceGenerationState = StashTagResourceGenerationState.Failed,
-                        )
-                    }
-                }
-            } finally {
-                stashTagResourceGenerationInFlight = false
-            }
-        }
-    }
-    val playCountKey = localRepository.storage.id + ":" + sceneId
-    var playCountSynced by remember(sceneId) { mutableStateOf(false) }
-    val playClock = remember(sceneId) { PlaybackClock() }
-    val applicationScope = (context.applicationContext as StashPlayerApp).applicationScope
-    var resumeSaveState by remember(sceneId) { mutableStateOf(PlayerResumeSaveEffectState()) }
-    var autoAdvancedFromSceneId by remember(sceneId) { mutableStateOf<String?>(null) }
-    var repeatedFromSceneId by remember(sceneId) { mutableStateOf<String?>(null) }
-    var autoAdvanceArmed by remember(stream) { mutableStateOf(false) }
-    var playbackPrepared by remember(stream) { mutableStateOf(false) }
-    val shouldShowResumePrompt = resumePlaylistPositionMs == null &&
-        shouldPromptForPlayerResumePosition(resolvedResumeStartPositionMs)
-    var resumeStartPositionMs by remember(stream) {
+    var resumeStartPositionMs by remember(session) {
         mutableStateOf<Long?>(
             if (shouldShowResumePrompt) {
                 null
@@ -814,37 +557,18 @@ private fun RealPlayerRoute(
             },
         )
     }
-    var resumePromptVisible by remember(stream) { mutableStateOf(shouldShowResumePrompt) }
-
-    BackHandler {
-        if (shouldExitPlayerFromFullscreenBack(fullscreenPlayerActive, isLandscape)) {
-            onExitPlayer()
-            return@BackHandler
-        }
-        when (
-            PlayerTransportController.resolveBackAction(
-                playlistDrawerOpen = false,
-                infoDrawerExpanded = infoDrawerState == PlayerInfoDrawerState.Expanded,
-                controlsVisible = controlsVisible && !locked,
-                fullscreenActive = fullscreenPlayerActive,
-            )
-        ) {
-            PlayerBackAction.DismissPlaybackOptions -> Unit
-            PlayerBackAction.DismissPlaylistDrawer -> Unit
-            PlayerBackAction.DismissDebugSurface -> Unit
-            PlayerBackAction.HideControls -> controlsVisible = false
-            PlayerBackAction.ExitPlayer -> {
-                if (fullscreenPlayerActive) {
-                    exitFullscreenToWatchPage()
-                } else {
-                    onExitPlayer()
-                }
-            }
-        }
+    var resumePromptVisible by remember(session) { mutableStateOf(shouldShowResumePrompt) }
+    var resumeSeconds by remember(session) { mutableIntStateOf(RESUME_PROMPT_SECONDS) }
+    fun startFromPrompt(atMs: Long) {
+        markPlayerInteraction()
+        positionMs = atMs
+        resumeStartPositionMs = atMs
+        resumePromptVisible = false
     }
+
     PlayerSystemBarsEffect(
         activity = activity,
-        hideSystemBars = presentationDragUpdate == null &&
+        hideSystemBars = !minimized && presentationDragUpdate == null &&
             (presentationMotionState.hideSystemBars ||
                 (fullscreenPlayerActive && shouldHidePlayerSystemBars(controlsVisible))),
     )
@@ -855,100 +579,9 @@ private fun RealPlayerRoute(
         )
     }
 
-    LaunchedEffect(backgroundPlaybackEnabled) {
-        if (backgroundPlaybackEnabled) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, StashPlaybackSessionService::class.java),
-            )
-        }
-    }
-
-    DisposableEffect(mediaSession) {
-        StashPlaybackSessionRegistry.register(mediaSession)
-        onDispose {
-            StashPlaybackSessionRegistry.unregister(mediaSession)
-            mediaSession.release()
-            context.stopService(Intent(context, StashPlaybackSessionService::class.java))
-        }
-    }
-
-    LaunchedEffect(stream) {
-        resumeSaveState = PlayerResumeSyncPolicy.resetSeekThrottleForStreamRefresh(resumeSaveState)
-    }
-
-    val similarRecommendationsLoadEligible = fullscreenInfoPolicy.watchPageDetailsEnabled
-
-    LaunchedEffect(
-        sceneId,
-        similarScenesRepository,
-        similarRecommendationsRetryKey,
-        similarRecommendationsLoadEligible,
-    ) {
-        if (
-            !shouldRequestSimilarRecommendationsForWatchPage(
-                sceneId = sceneId,
-                watchPageVisible = similarRecommendationsLoadEligible,
-                requestState = similarRecommendationsRequestState,
-                retryKey = similarRecommendationsRetryKey,
-            )
-        ) {
-            return@LaunchedEffect
-        }
-        val requestKey = PlayerSimilarRecommendationsRequestKey(
-            sceneId = sceneId.trim(),
-            retryKey = similarRecommendationsRetryKey,
-        )
-        StashDebugLogBuffer.record(
-            "Player",
-            playerSimilarRecommendationsRequestStartLogMessage(
-                sceneId = sceneId,
-                retryKey = similarRecommendationsRetryKey,
-            ),
-        )
-        similarRecommendationsRequestState = similarRecommendationsRequestState
-            .markSimilarRecommendationsRequestStarted(requestKey)
-        similarRecommendationsLoading = true
-        similarRecommendationsError = null
-        similarRecommendations = emptyList()
-        try {
-            similarScenesRepository.getSimilarScenesWithSource(sceneId, limit = 10)
-                .onSuccess { result ->
-                    similarRecommendationsRequestState = similarRecommendationsRequestState
-                        .markSimilarRecommendationsRequestCompleted(requestKey)
-                    similarRecommendations = result.recommendations
-                    similarRecommendationsSource = result.source
-                    StashDebugLogBuffer.record(
-                        "Player",
-                        playerSimilarRecommendationsLoadedLogMessage(
-                            sceneId = sceneId,
-                            source = result.source,
-                            count = result.recommendations.size,
-                        ),
-                    )
-                    similarRecommendationsLoading = false
-                }
-                .onFailure { throwable ->
-                    if (throwable is CancellationException) {
-                        similarRecommendationsRequestState = similarRecommendationsRequestState
-                            .markSimilarRecommendationsRequestCancelled(requestKey)
-                        similarRecommendationsLoading = false
-                        throw throwable
-                    }
-                    similarRecommendationsRequestState = similarRecommendationsRequestState
-                        .markSimilarRecommendationsRequestCompleted(requestKey)
-                    similarRecommendationsError = sanitizePlaybackErrorText(
-                        throwable.message ?: throwable::class.simpleName ?: stashString(R.string.auto_kr_0473),
-                    ) ?: stashString(R.string.auto_kr_0473)
-                    StashDebugLogBuffer.record("Player", "Similar recommendations request failed", throwable)
-                    similarRecommendationsLoading = false
-                }
-        } catch (cancellation: CancellationException) {
-            similarRecommendationsRequestState = similarRecommendationsRequestState
-                .markSimilarRecommendationsRequestCancelled(requestKey)
-            similarRecommendationsLoading = false
-            throw cancellation
-        }
+    val watchPageVisible = !minimized && fullscreenInfoPolicy.watchPageDetailsEnabled
+    LaunchedEffect(session, watchPageVisible) {
+        if (watchPageVisible) session.recommendations.load()
     }
 
     fun retryPlaybackAt(startPositionMs: Long) {
@@ -956,12 +589,7 @@ private fun RealPlayerRoute(
         playbackStatus = PlayerPlaybackUiStatus.Loading
         playbackErrorText = null
         seekPreviewState = seekPreviewState.copy(pendingSeekTargetMs = null, pendingSeekStartedAtMs = 0L)
-        controller.prepare(
-            uri = activeCandidate.uri,
-            title = stream.title,
-            startPositionMs = startPositionMs.coerceAtLeast(0L),
-            playWhenReady = true,
-        )
+        session.prepare(stream, activeCandidate, startPositionMs, playbackSpeed, retry = true)
     }
 
     fun tryNextPlaybackSource(startPositionMs: Long) {
@@ -973,140 +601,97 @@ private fun RealPlayerRoute(
             )
         ) {
             is PlayerStreamFallbackDecision.TryNext -> {
-                controller.clearLastError()
                 activeCandidateIndex = decision.nextIndex
                 reprepareStartPositionMs = decision.startPositionMs
                 prepareRequestKey += 1
                 seekPreviewState = seekPreviewState.copy(pendingSeekTargetMs = null, pendingSeekStartedAtMs = 0L)
                 playbackStatus = PlayerPlaybackUiStatus.Loading
                 playbackErrorText = null
-                hudText = decision.hudText
+                notices.show(decision.hudText)
             }
             is PlayerStreamFallbackDecision.RetryCurrent -> retryPlaybackAt(decision.startPositionMs)
         }
     }
 
-    fun requestResumeActivitySave(reason: PlayerResumeSaveReason) {
-        val nowMs = System.currentTimeMillis()
-        val currentPositionMs = controller.player.currentPosition.coerceAtLeast(0L)
-        val currentDurationMs = controller.player.duration.takeIf { it > 0L } ?: durationMs
-        if (playbackPrepared && currentDurationMs > 0 && seekPreviewState.preview == null) {
-            latestPlaylistCheckpoint?.invoke(currentPositionMs.coerceAtMost(currentDurationMs))
-        }
-        if (!playbackPrepared || currentPositionMs <= 0L) return
-        val playing = controller.player.isPlaying
-        val played = playClock.seconds()
-        applicationScope.launch {
-            activitySaveMutex.withLock {
-                val decision = PlayerResumeSyncPolicy.resolveResumeSave(
-                    state = resumeSaveState,
-                    reason = reason,
-                    playbackPrepared = true,
-                    isPlaying = playing,
-                    positionMs = currentPositionMs,
-                    durationMs = currentDurationMs,
-                    accumulatedPlaySeconds = played,
-                    nowMs = nowMs,
-                )
-                val payload = decision.payload ?: return@withLock
-                try {
-                    client.saveActivity(sceneId, payload.resumeTimeSeconds, payload.playDurationSeconds)
-                    resumeSaveState = decision.state.copy(lastSeekAtMs = resumeSaveState.lastSeekAtMs)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // The next periodic or final save still includes the unacknowledged interval.
-                    StashDebugLogBuffer.record("Player", "Activity save failed")
-                }
-            }
-        }
+    LaunchedEffect(session, minimized) {
+        if (minimized) session.checkpointHistory()
     }
-
-    DisposableEffect(controller, sceneId) {
-        val autoAdvanceArmListener = object : Player.Listener {
+    DisposableEffect(session) {
+        val checkpoint: (Long) -> Unit = { position -> latestPlaylistCheckpoint?.invoke(position) }
+        session.playlistCheckpoint = checkpoint
+        val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                playClock.setPlaying(isPlaying)
-                if (isPlaying) {
-                    autoAdvanceArmed = true
-                }
+                playingState.value = isPlaying
+                if (isPlaying) autoAdvanceArmed = true
             }
 
             override fun onCues(cueGroup: CueGroup) {
-                subtitleCueText = cueGroup.cues
-                    .mapNotNull { cue -> cue.text?.toString()?.trim()?.takeIf { it.isNotBlank() } }
-                    .joinToString("\n")
-                    .takeIf { it.isNotBlank() }
+                subtitleCueText = cueGroup.cues.mapNotNull { it.text?.toString()?.trim()?.takeIf(String::isNotBlank) }
+                    .joinToString("\n").takeIf { it.isNotBlank() }
             }
         }
-        playClock.setPlaying(controller.player.isPlaying)
-        controller.player.addListener(autoAdvanceArmListener)
+        controller.player.addListener(listener)
+        listener.onCues(controller.player.currentCues)
         onDispose {
-            playClock.setPlaying(false)
-            controller.player.removeListener(autoAdvanceArmListener)
-            requestResumeActivitySave(PlayerResumeSaveReason.Final)
-            controller.release()
+            controller.player.removeListener(listener)
+            if (session.playlistCheckpoint === checkpoint) {
+                session.flush()
+                session.playlistCheckpoint = null
+            }
         }
     }
-
-    DisposableEffect(lifecycleOwner, controller, sceneId, backgroundPlaybackEnabled) {
+    DisposableEffect(lifecycleOwner, session) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                requestResumeActivitySave(PlayerResumeSaveReason.Final)
-            }
-            if (
-                event == Lifecycle.Event.ON_STOP &&
-                shouldPausePlayerForLifecycleStop(backgroundPlaybackEnabled) &&
-                activity?.isInPictureInPictureMode != true
-            ) {
+            if (event == Lifecycle.Event.ON_STOP) {
                 seekPreviewState = PlayerSeekPreviewController.cleanupTransientSeekState(seekPreviewState)
-                controller.pause()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(stream, resumePromptVisible) {
-        if (resumePromptVisible && resumeStartPositionMs == null) {
-            delay(RESUME_PROMPT_TIMEOUT_MS)
-            resumeStartPositionMs = resolvedResumeStartPositionMs
-            resumePromptVisible = false
+    val resumeBlocked = files.blocked || externalSheetVisible || playerGesturesSuspendedByModalSurface || playlistDrawerOpen ||
+        detailsVisible || tags.visible || playlist.confirming || seekPreview != null || miniSuspended
+    LaunchedEffect(session, resumePromptVisible, resumeBlocked) {
+        if (!resumePromptVisible || resumeBlocked) return@LaunchedEffect
+        while (resumeSeconds > 0) {
+            delay(1_000L)
+            resumeSeconds--
         }
+        startFromPrompt(resolvedResumeStartPositionMs)
     }
 
-    LaunchedEffect(activeCandidateKey, prepareRequestKey, resumeStartPositionMs) {
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
+    val needsOutput = !miniSuspended && lifecycleState.isAtLeast(Lifecycle.State.STARTED) &&
+        activeCandidate.mimeType?.startsWith("audio/") != true
+    LaunchedEffect(session, activeCandidateKey, prepareRequestKey, resumeStartPositionMs, needsOutput) {
+        if (resumeStartPositionMs == null) return@LaunchedEffect
+        if (session.prepared && session.preparedCandidate == activeCandidateKey && reprepareStartPositionMs == null) {
+            return@LaunchedEffect
+        }
         val startPositionMs = PlayerStreamSelectionController.resolvePrepareStartPosition(
             reprepareStartPositionMs = reprepareStartPositionMs,
-            playbackPrepared = playbackPrepared,
+            playbackPrepared = session.prepared,
             resumeStartPositionMs = resumeStartPositionMs,
             currentPositionMs = controller.player.currentPosition,
         ) ?: return@LaunchedEffect
         playbackStatus = PlayerPlaybackUiStatus.Loading
         playbackErrorText = null
-        controller.clearLastError()
-        controller.prepare(
-            uri = activeCandidate.uri,
-            title = stream.title,
-            startPositionMs = startPositionMs,
-            playWhenReady = true,
-            captionTracks = stream.captionTracks,
-        )
-        playbackPrepared = true
+        if (!session.prepared && needsOutput) controller.awaitVideoSurface()
+        session.prepare(stream, activeCandidate, startPositionMs, playbackSpeed)
         reprepareStartPositionMs = null
-        hudText = PlayerStreamSelectionController.activeSourceHudText(
-            sourceLabel = activeCandidate.sourceLabel,
-            sourceTypeLabel = activeCandidate.sourceType.displayName,
-        )
         markPlayerInteraction()
     }
 
-    LaunchedEffect(controller) {
+    LaunchedEffect(controller, resolvedCandidates, activeCandidateKey) {
         while (true) {
+            if (!session.prepared) {
+                durationMs = ((stream.durationSeconds ?: 0.0) * 1_000).toLong().coerceAtLeast(0L)
+                delay(100L)
+                continue
+            }
             positionMs = controller.player.currentPosition.coerceAtLeast(0L)
             durationMs = controller.player.duration.takeIf { it > 0L } ?: 0L
-            isPlaying = controller.player.isPlaying
             val lastError = controller.lastError
             playbackErrorText = sanitizePlaybackErrorText(lastError?.message ?: lastError?.errorCodeName)
             if (
@@ -1146,31 +731,6 @@ private fun RealPlayerRoute(
         }
     }
 
-    LaunchedEffect(sceneId, controller) {
-        while (true) {
-            delay(15_000L)
-            requestResumeActivitySave(PlayerResumeSaveReason.Periodic)
-            if (!playCountSynced) {
-                val nowMs = System.currentTimeMillis()
-                val shouldCallAddPlay = PlayerSceneAddPlaySessionGuard.reserve(
-                    sceneId = playCountKey,
-                    accumulatedPlaySeconds = playClock.seconds(),
-                    nowMs = nowMs,
-                )
-                if (shouldCallAddPlay) {
-                    runCatching { client.addPlay(sceneId) }
-                        .onSuccess {
-                            PlayerSceneAddPlaySessionGuard.markSucceeded(playCountKey, System.currentTimeMillis())
-                            playCountSynced = true
-                        }
-                        .onFailure {
-                            PlayerSceneAddPlaySessionGuard.markFailed(playCountKey)
-                        }
-                }
-            }
-        }
-    }
-
     LaunchedEffect(hudText) {
         if (hudText != null) {
             delay(1_200L)
@@ -1191,6 +751,17 @@ private fun RealPlayerRoute(
         }
     }
 
+    val touchExploration = rememberPlayerTouchExploration()
+    LaunchedEffect(touchExploration) {
+        if (touchExploration && !locked) controlsVisible = true
+    }
+    val controlsTimeout = androidx.compose.ui.platform.LocalAccessibilityManager.current
+        ?.calculateRecommendedTimeoutMillis(
+            originalTimeoutMillis = PLAYER_CONTROLS_AUTO_HIDE_MS,
+            containsIcons = true,
+            containsText = true,
+            containsControls = true,
+        ) ?: PLAYER_CONTROLS_AUTO_HIDE_MS
     LaunchedEffect(
         controlsVisible,
         locked,
@@ -1199,9 +770,18 @@ private fun RealPlayerRoute(
         hudText,
         lastControlInteractionAtMs,
         playerGesturesSuspendedByModalSurface,
+        quickActionPressed,
+        controlsTimeout,
+        touchExploration,
+        externalSheetVisible,
+        playlistDrawerOpen,
+        detailsVisible,
+        tags.visible,
     ) {
-        if (playerGesturesSuspendedByModalSurface) return@LaunchedEffect
-        delay(PLAYER_CONTROLS_AUTO_HIDE_MS)
+        if (playerGesturesSuspendedByModalSurface || quickActionPressed || externalSheetVisible ||
+            playlistDrawerOpen || detailsVisible || tags.visible
+        ) return@LaunchedEffect
+        delay(controlsTimeout)
         val elapsedSinceInteractionMs = System.currentTimeMillis() - lastControlInteractionAtMs
         if (
             shouldAutoHidePlayerControls(
@@ -1210,75 +790,28 @@ private fun RealPlayerRoute(
                 isPlaying = isPlaying,
                 hasTransientOverlay = seekPreview != null || hudText != null,
                 elapsedSinceInteractionMs = elapsedSinceInteractionMs,
+                touchExplorationEnabled = touchExploration,
             )
         ) {
             controlsVisible = false
         }
     }
 
-    suspend fun loadRecommendationsForEndedAutoAdvance(): List<SimilarSceneRecommendation> {
-        if (similarRecommendations.isNotEmpty()) return similarRecommendations
-        val requestKey = PlayerSimilarRecommendationsRequestKey(
-            sceneId = sceneId.trim(),
-            retryKey = similarRecommendationsRetryKey,
-        )
-        if (
-            !shouldRequestSimilarRecommendationsForWatchPage(
-                sceneId = sceneId,
-                watchPageVisible = true,
-                requestState = similarRecommendationsRequestState,
-                retryKey = similarRecommendationsRetryKey,
-            )
-        ) {
-            return emptyList()
-        }
-        similarRecommendationsRequestState = similarRecommendationsRequestState
-            .markSimilarRecommendationsRequestStarted(requestKey)
-        similarRecommendationsLoading = true
-        similarRecommendationsError = null
-        return similarScenesRepository.getSimilarScenesWithSource(sceneId, limit = 10)
-            .onSuccess { result ->
-                similarRecommendationsRequestState = similarRecommendationsRequestState
-                    .markSimilarRecommendationsRequestCompleted(requestKey)
-                similarRecommendations = result.recommendations
-                similarRecommendationsSource = result.source
-                similarRecommendationsError = null
-                similarRecommendationsLoading = false
-            }
-            .onFailure { throwable ->
-                if (throwable is CancellationException) {
-                    similarRecommendationsRequestState = similarRecommendationsRequestState
-                        .markSimilarRecommendationsRequestCancelled(requestKey)
-                    similarRecommendationsLoading = false
-                    throw throwable
-                }
-                similarRecommendationsRequestState = similarRecommendationsRequestState
-                    .markSimilarRecommendationsRequestCompleted(requestKey)
-                similarRecommendationsError = sanitizePlaybackErrorText(
-                    throwable.message ?: throwable::class.simpleName ?: stashString(R.string.auto_kr_0473),
-                ) ?: stashString(R.string.auto_kr_0473)
-                similarRecommendationsLoading = false
-            }
-            .getOrNull()
-            ?.recommendations
-            .orEmpty()
-    }
-
-    LaunchedEffect(playbackStatus, playbackEndAction, sceneId, autoAdvanceArmed) {
+    LaunchedEffect(playbackStatus, playbackEndAction, sceneId, autoAdvanceArmed, miniSuspended) {
         if (playbackStatus != PlayerPlaybackUiStatus.Ended) {
-            repeatedFromSceneId = null
             return@LaunchedEffect
         }
+        notices.value = null
         if (
-            PlayerTransportController.shouldRepeatOnEnded(
+            !miniSuspended && PlayerTransportController.shouldRepeatOnEnded(
                 playbackStatus = playbackStatus,
                 playbackEndAction = playbackEndAction,
                 currentSceneId = sceneId,
-                repeatedFromSceneId = repeatedFromSceneId,
+                repeatedFromSceneId = sceneId.takeIf { session.endVisit.consumed },
                 autoAdvanceArmed = autoAdvanceArmed,
             )
         ) {
-            repeatedFromSceneId = sceneId
+            if (!session.endVisit.consume()) return@LaunchedEffect
             controller.seekTo(
                 resolvePlayerOpeningPositionMs(0L, introSkipSeconds, durationMs / 1000.0),
                 resumePlayback = true,
@@ -1287,61 +820,63 @@ private fun RealPlayerRoute(
         }
     }
 
-    LaunchedEffect(playbackStatus, playbackQueue, sceneId, similarRecommendations, playbackEndAction) {
-        if (!PlayerTransportController.shouldAutoAdvanceOnEnded(playbackEndAction)) {
-            return@LaunchedEffect
-        }
+    val upNext = rememberPlayerUpNext(
+        visit = session.endVisit,
+        sceneId = sceneId,
+        status = playbackStatus,
+        eligible = autoAdvanceArmed && PlayerTransportController.shouldAutoAdvanceOnEnded(playbackEndAction),
+        blocked = files.blocked || locked || playlistDrawerOpen || playerGesturesSuspendedByModalSurface || detailsVisible ||
+            playlist.confirming || tags.visible || externalSheetVisible ||
+            miniSuspended || pictureInPictureActive,
+        queue = playbackQueue,
+        recommendations = similarRecommendations,
+        ensurePage = onPlaylistDrawerOpen,
+        loadRecommendations = { session.recommendations.load() },
+        advance = {
+            onPlaybackQueueChange(it.queue)
+            onOpenScene(it.nextSceneId)
+        },
+    )
+    val handleBack: () -> Unit = {
         when (
-            val decision = PlayerTransportController.resolveEndedAutoAdvance(
-                playbackStatus = playbackStatus,
-                currentSceneId = sceneId,
-                autoAdvancedFromSceneId = autoAdvancedFromSceneId,
-                queue = playbackQueue,
-                autoAdvanceArmed = autoAdvanceArmed,
+            PlayerTransportController.resolveBackAction(
+                playlistDrawerOpen = playlistDrawerOpen,
+                infoDrawerExpanded = infoDrawerState == PlayerInfoDrawerState.Expanded,
+                controlsVisible = controlsVisible,
+                fullscreenActive = fullscreenPlayerActive,
+                locked = locked,
+                countdownVisible = upNext != null,
+                zoomed = zoom.scale > 1f,
             )
         ) {
-            is PlayerAutoAdvanceDecision.Advance -> {
-                autoAdvancedFromSceneId = decision.autoAdvancedFromSceneId
-                onPlaybackQueueChange(decision.queue)
-                onOpenScene(decision.nextSceneId)
-                return@LaunchedEffect
+            PlayerBackAction.DismissPlaylistDrawer -> playlist.dismiss()
+            PlayerBackAction.ShowUnlockHint -> {
+                hudText = playerLockedTouchHint()
+                controlsVisible = true
             }
-            PlayerAutoAdvanceDecision.None -> Unit
+            PlayerBackAction.CancelAutoAdvance -> upNext?.cancel?.invoke()
+            PlayerBackAction.ResetZoom -> changeZoom(0f)
+            PlayerBackAction.ExitFullscreen -> exitFullscreenToWatchPage()
+            PlayerBackAction.ExitPlayer -> onExitPlayer()
+            PlayerBackAction.DismissPlaybackOptions, PlayerBackAction.DismissDebugSurface -> Unit
         }
-
-        if (playbackStatus != PlayerPlaybackUiStatus.Ended || autoAdvancedFromSceneId == sceneId || !autoAdvanceArmed) {
-            return@LaunchedEffect
-        }
-        val queueAtTail = PlayerTransportController.updateCurrentScene(playbackQueue, sceneId)
-        if (queueAtTail.currentSceneId != sceneId || queueAtTail.nextSceneId() != null) {
-            return@LaunchedEffect
-        }
-
-        val recommendationCandidates = loadRecommendationsForEndedAutoAdvance()
-        when (
-            val decision = PlayerTransportController.resolveEndedRecommendedAutoAdvance(
-                playbackStatus = playbackStatus,
-                currentSceneId = sceneId,
-                autoAdvancedFromSceneId = autoAdvancedFromSceneId,
-                queue = playbackQueue,
-                recommendations = recommendationCandidates,
-                autoAdvanceArmed = autoAdvanceArmed,
-            )
-        ) {
-            is PlayerAutoAdvanceDecision.Advance -> {
-                autoAdvancedFromSceneId = decision.autoAdvancedFromSceneId
-                onPlaybackQueueChange(decision.queue)
-                onOpenScene(decision.nextSceneId)
-            }
-            PlayerAutoAdvanceDecision.None -> Unit
-        }
+    }
+    BackHandler(enabled = !minimized && !externalSheetVisible && !files.blocked, onBack = handleBack)
+    BackHandler(enabled = minimized && !miniSuspended && upNext != null && !externalSheetVisible) {
+        upNext?.cancel?.invoke()
     }
 
     val previewFrameFor: (Long) -> gomeng.dev.stashplayer.core.network.StashSpriteFrame? = remember(stream.spriteFrames) {
         { targetPositionMs -> findStashSpriteAtTime(stream.spriteFrames, targetPositionMs / 1000.0) }
     }
 
-    val seekTo: (Long) -> Unit = { targetPositionMs ->
+    fun performSeek(targetPositionMs: Long, resume: Boolean? = null, allowUndo: Boolean = false) {
+        if (resumePromptVisible) {
+            seekPreviewState = PlayerSeekPreviewControllerState()
+            startFromPrompt(targetPositionMs.coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE))
+            return
+        }
+        val before = controller.player.currentPosition.coerceAtLeast(0L)
         markPlayerInteraction()
         val update = PlayerSeekPreviewController.releaseSeek(
             state = seekPreviewState,
@@ -1351,13 +886,18 @@ private fun RealPlayerRoute(
             nowMs = System.currentTimeMillis(),
         )
         seekPreviewState = update.state
-        resumeSaveState = PlayerResumeSyncPolicy.markSeekForResumeSave(resumeSaveState, update.markResumeSaveAtMs)
-        controller.seekTo(update.targetPositionMs, resumePlayback = update.resumePlayback)
+        session.reporting.markSeek()
+        notices.onSeek(before, update.targetPositionMs, allowUndo) {
+            // Undo restores the timestamp. A newer pause or play command still applies.
+            performSeek(before)
+        }
+        controller.seekTo(update.targetPositionMs, resumePlayback = resume ?: update.resumePlayback)
         positionMs = update.targetPositionMs
     }
+    val seekTo: (Long) -> Unit = { performSeek(it, allowUndo = true) }
     val seekBy: (Long) -> Unit = { deltaMs ->
-        val basePositionMs = controller.player.currentPosition.coerceAtLeast(0L)
-        seekTo(basePositionMs + deltaMs)
+        val basePositionMs = if (resumePromptVisible) positionMs else controller.player.currentPosition.coerceAtLeast(0L)
+        performSeek(basePositionMs + deltaMs)
     }
     val updateSeekPreview: (PlayerSeekPreview?) -> Unit = { preview ->
         if (preview != null) {
@@ -1371,59 +911,6 @@ private fun RealPlayerRoute(
         seekPreviewState = update.state
         if (update.holdPlayback) controller.pause()
         controller.resumePlaybackIfDesired(update.resumeCancelledPreview)
-    }
-    val selectRatingStep: (Int) -> Unit = selectRatingStep@{ ratingStep ->
-        markPlayerInteraction()
-        controlsVisible = true
-        if (ratingStep == ratingState.ratingStep && !ratingState.isUpdating) {
-            return@selectRatingStep
-        }
-        val requestId = ratingSaveRequestId + 1L
-        ratingSaveRequestId = requestId
-        val optimisticState = ratingState.optimisticallySelectRatingStep(ratingStep)
-        ratingState = optimisticState
-        scope.launch {
-            runCatching { client.updateSceneRating(sceneId, optimisticState.rating100) }
-                .onSuccess { saved ->
-                    if (ratingSaveRequestId == requestId) {
-                        ratingState = if (saved) {
-                            optimisticState.completeUpdate()
-                        } else {
-                            optimisticState.failUpdate(stashString(R.string.auto_kr_0474))
-                        }
-                    }
-                }
-                .onFailure { throwable ->
-                    if (ratingSaveRequestId == requestId) {
-                        ratingState = optimisticState.failUpdate(throwable.message ?: throwable::class.simpleName)
-                    }
-                }
-        }
-    }
-    val incrementOCounter: () -> Unit = {
-        if (!oCounterUpdating) {
-            markPlayerInteraction()
-            controlsVisible = true
-            val previousCount = oCounter
-            val optimisticCount = previousCount + 1
-            oCounter = optimisticCount
-            oCounterUpdating = true
-            scope.launch {
-                runCatching { client.addO(sceneId) }
-                    .onSuccess { savedCount ->
-                        oCounter = savedCount
-                        hudText = stashString(R.string.player_o_counter_saved, savedCount)
-                    }
-                    .onFailure { throwable ->
-                        oCounter = previousCount
-                        hudText = stashString(
-                            R.string.player_o_counter_save_failed,
-                            throwable.message ?: throwable::class.simpleName.orEmpty(),
-                        )
-                    }
-                oCounterUpdating = false
-            }
-        }
     }
     val startFastPlaybackHold: () -> Unit = {
         markPlayerInteraction()
@@ -1492,46 +979,9 @@ private fun RealPlayerRoute(
             SimilarVideosRecommendationSource.GraphQlFallback -> stashString(R.string.auto_kr_0033)
         },
     )
-    val playlistItems = if (playlistDrawerOpen || canShowPlayerPlaylistAction(playbackQueue)) {
-        buildPlayerPlaylistUiItems(playbackQueue.withCurrent(sceneId))
-    } else {
-        emptyList()
-    }
     val playlistDrawerPresentationPolicy = resolvePlayerPlaylistDrawerPresentationPolicy(playlistDrawerOpen)
-    val playerGesturesSuspended = playerGesturesSuspendedByModalSurface ||
+    val playerGesturesSuspended = files.blocked || playerGesturesSuspendedByModalSurface || externalSheetVisible ||
         playlistDrawerPresentationPolicy.suspendsPlayerGestures
-    BackHandler(enabled = playlistDrawerOpen) {
-        playlistDrawerOpen = false
-    }
-    val selectPlaylistScene: (String) -> Unit = { selectedSceneId ->
-        val updatedQueue = PlayerTransportController.updateCurrentScene(playbackQueue.withCurrent(sceneId), selectedSceneId)
-        markPlayerInteraction()
-        controlsVisible = true
-        onPlaybackQueueChange(updatedQueue)
-        onOpenScene(updatedQueue.currentSceneId ?: selectedSceneId)
-    }
-    val reorderPlaylistScene: (String, Int) -> Unit = { reorderedSceneId, toIndex ->
-        val currentQueue = playbackQueue.withCurrent(sceneId)
-        val updatedQueue = reorderPlayerPlaylistItem(currentQueue, sceneId = reorderedSceneId, toIndex = toIndex)
-        if (updatedQueue != currentQueue) {
-            markPlayerInteraction()
-            controlsVisible = true
-            onPlaybackQueueChange(updatedQueue)
-            hudText = stashString(R.string.auto_kr_0476)
-        }
-    }
-    val removePlaylistScene: (String) -> Unit = { removedSceneId ->
-        val currentQueue = playbackQueue.withCurrent(sceneId)
-        val updatedQueue = removePlayerPlaylistItem(currentQueue, removedSceneId)
-        markPlayerInteraction()
-        controlsVisible = true
-        if (updatedQueue != currentQueue) {
-            onPlaybackQueueChange(updatedQueue)
-            hudText = stashString(R.string.auto_kr_0477)
-        } else {
-            hudText = stashString(R.string.auto_kr_0478)
-        }
-    }
     val selectStreamSource: (Int) -> Unit = { selectedIndex ->
         val decision = PlayerStreamSelectionController.selectSource(
             selectedIndex = selectedIndex,
@@ -1556,7 +1006,7 @@ private fun RealPlayerRoute(
             playbackStatus = PlayerPlaybackUiStatus.Loading
             playbackErrorText = null
         }
-        hudText = decision.hudText
+        notices.show(decision.hudText)
     }
     val selectStreamPreference: (String) -> Unit = { preferenceId ->
         val nextPreference = StashStreamPreference.entries.firstOrNull { it.id == preferenceId }
@@ -1585,93 +1035,51 @@ private fun RealPlayerRoute(
             playbackStatus = PlayerPlaybackUiStatus.Loading
             playbackErrorText = null
         }
-        hudText = decision.hudText
+        notices.show(decision.hudText)
     }
     val transportQueue = playbackQueue.withCurrent(sceneId)
-    val infoDrawerDurationMs = durationMs.takeIf { it > 0L }
-        ?: ((stream.durationSeconds ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
-    val infoDrawerContentState = buildPlayerInfoDrawerContentState(
-        title = stream.title,
-        fileName = stream.fileName,
-        path = stream.path,
-        tagChips = stream.tags,
-        studioName = stream.studioName,
-        playCount = stream.playCount,
-        width = stream.width,
-        height = stream.height,
-        durationMs = infoDrawerDurationMs,
-        rating100 = ratingState.rating100,
-        hasSimilarVideosSurface = true,
-    )
-    fun similarScenePayload(selectedSceneId: String): SimilarSceneRecommendation? {
-        return similarRecommendations.firstOrNull { recommendation ->
-            recommendation.sceneId == selectedSceneId || recommendation.scene.id == selectedSceneId
+    if (backgroundPlaybackEnabled && !miniSuspended) {
+        val sessions = (context.applicationContext as StashPlayerApp).playbackSessions
+        val defaults = QueuePlaybackDefaults(defaultStreamPreference, resumeEnabled, introSkipSeconds, playbackSpeed)
+        val selected by rememberUpdatedState<(PlayerPlaybackQueue) -> Unit> { queue ->
+            onPlaybackQueueChange(queue)
+            queue.currentSceneId?.let(onOpenScene)
+        }
+        DisposableEffect(session, transportQueue, defaults) {
+            sessions.bindSystemQueue(session, transportQueue, defaults) { selected(it) }
+            onDispose { session.controller.systemPlayer.setQueueActions(null, null) }
         }
     }
-    val addSimilarSceneToQueue: (String) -> Unit = { selectedSceneId ->
-        val recommendation = similarScenePayload(selectedSceneId)
-        val sceneTitle = recommendation?.scene?.title?.takeIf { it.isNotBlank() }
-            ?: recommendation?.scene?.fileName
-            ?: selectedSceneId
-        val thumbnailUrl = recommendation?.scene?.thumbnailUrl ?: recommendation?.scene?.spriteImageUrl
-        val queueSizeBefore = playbackQueue.items.size
-        val updatedQueue = appendSimilarSceneToPlaybackQueue(
-            queue = playbackQueue,
-            currentSceneId = sceneId,
-            sceneId = selectedSceneId,
-            title = sceneTitle,
-            thumbnailUrl = thumbnailUrl,
-        )
-        StashDebugLogBuffer.record(
-            "Player",
-            playerSimilarRecommendationQueueLogMessage(
-                currentSceneId = sceneId,
-                selectedSceneId = selectedSceneId,
-                source = similarRecommendationsSource,
-                recommendationFound = recommendation != null,
-                thumbnailAvailable = !thumbnailUrl.isNullOrBlank(),
-                queueSizeBefore = queueSizeBefore,
-                queueSizeAfter = updatedQueue.items.size,
-            ),
-        )
-        markPlayerInteraction()
-        controlsVisible = true
-        onPlaybackQueueChange(updatedQueue)
-        hudText = if (updatedQueue.items.any { it.sceneId == selectedSceneId }) stashString(R.string.auto_kr_0227) else stashString(R.string.auto_kr_0479)
-    }
-    val playSimilarScene: (String) -> Unit = { selectedSceneId ->
-        val recommendation = similarScenePayload(selectedSceneId)
-        val sceneTitle = recommendation?.scene?.title?.takeIf { it.isNotBlank() }
-            ?: recommendation?.scene?.fileName
-            ?: selectedSceneId
-        val thumbnailUrl = recommendation?.scene?.thumbnailUrl ?: recommendation?.scene?.spriteImageUrl
-        val queueSizeBefore = playbackQueue.items.size
-        val updatedQueue = selectSimilarSceneForPlayback(
-            queue = playbackQueue,
-            currentSceneId = sceneId,
-            sceneId = selectedSceneId,
-            title = sceneTitle,
-            thumbnailUrl = thumbnailUrl,
-        )
-        val targetSceneId = updatedQueue.currentSceneId ?: selectedSceneId
-        StashDebugLogBuffer.record(
-            "Player",
+    val infoDrawerDurationMs = durationMs.takeIf { it > 0L }
+        ?: ((stream.durationSeconds ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+    fun selectSuggestion(id: String, playNow: Boolean) {
+        val latest = session.recommendations.state.value
+        val item = latest.queueItem(id) ?: return
+        val selected = if (playNow) {
+            selectSimilarSceneForPlayback(playbackQueue, sceneId, item.sceneId, item.title, item.thumbnailUrl, item.durationText)
+        } else {
+            appendSimilarSceneToPlaybackQueue(playbackQueue, sceneId, item.sceneId, item.title, item.thumbnailUrl, item.durationText)
+        }
+        val target = selected.currentSceneId ?: item.sceneId
+        val message = if (playNow) {
             playerSimilarRecommendationClickLogMessage(
-                currentSceneId = sceneId,
-                selectedSceneId = selectedSceneId,
-                source = similarRecommendationsSource,
-                recommendationFound = recommendation != null,
-                thumbnailAvailable = !thumbnailUrl.isNullOrBlank(),
-                queueSizeBefore = queueSizeBefore,
-                queueSizeAfter = updatedQueue.items.size,
-                targetSceneId = targetSceneId,
-            ),
-        )
+                sceneId, item.sceneId, latest.source, true, !item.thumbnailUrl.isNullOrBlank(),
+                playbackQueue.items.size, selected.items.size, target,
+            )
+        } else {
+            playerSimilarRecommendationQueueLogMessage(
+                sceneId, item.sceneId, latest.source, true, !item.thumbnailUrl.isNullOrBlank(),
+                playbackQueue.items.size, selected.items.size,
+            )
+        }
+        StashDebugLogBuffer.record("Player", message)
         markPlayerInteraction()
         controlsVisible = true
-        onPlaybackQueueChange(updatedQueue)
-        onOpenScene(targetSceneId)
+        onPlaybackQueueChange(selected)
+        if (playNow) onOpenScene(target)
+        else notices.show(stashString(if (selected.items.any { it.sceneId == item.sceneId }) R.string.auto_kr_0227 else R.string.auto_kr_0479))
     }
+
     val previousTransportAction = PlayerTransportController.resolvePreviousAction(
         currentPositionMs = positionMs,
         previousSceneId = transportQueue.previousSceneId(),
@@ -1691,8 +1099,8 @@ private fun RealPlayerRoute(
             PlayerPreviousAction.RestartCurrent -> {
                 markPlayerInteraction()
                 controlsVisible = true
-                seekTo(0L)
-                hudText = stashString(R.string.auto_kr_0481)
+                performSeek(0L)
+                notices.show(stashString(R.string.auto_kr_0481))
             }
         }
     }
@@ -1702,7 +1110,7 @@ private fun RealPlayerRoute(
             PlayerNextAction.Unavailable -> {
                 markPlayerInteraction()
                 controlsVisible = true
-                hudText = stashString(R.string.auto_kr_0226)
+                notices.show(stashString(R.string.auto_kr_0226))
             }
         }
     }
@@ -1725,132 +1133,114 @@ private fun RealPlayerRoute(
             errorMessage = similarRecommendationsError,
         ),
     )
-    val stashTagPredictionRunning = stashTagDialogState is StashTagDialogState.Loading
-    val stashTagResourceGenerationRunning = stashTagResourceGenerationInFlight ||
-        (stashTagDialogState as? StashTagDialogState.Error)
-            ?.resourceGenerationState == StashTagResourceGenerationState.Running
-    val watchPageActionItems = PlayerWatchPageController.buildSceneWatchPageActionRowItems(
-        ratingStep = ratingState.ratingStep,
-        ratingUpdating = ratingState.isUpdating,
-        isQueued = sceneId in queueSceneIds,
-        isFavorite = sceneId in favoriteSceneIds,
-        isInWatchLater = sceneId in watchLaterSceneIds,
-        oCounter = oCounter,
-        oCounterUpdating = oCounterUpdating,
-        ratingMessage = ratingState.message,
-    ).map { item ->
-        if (item.action == gomeng.dev.stashplayer.core.player.PlayerExpandedStashAction.StashTag) {
-            PlayerWatchPageController.buildPlayerStashTagActionRowItem(
-                enabled = PlayerWatchPageController.isStashTagActionEnabled(
-                    predictionRunning = stashTagPredictionRunning,
-                    resourceGenerationRunning = stashTagResourceGenerationRunning,
-                ),
-                loading = stashTagPredictionRunning || stashTagResourceGenerationRunning,
-            )
+    val togglePlayback: () -> Unit = {
+        markPlayerInteraction()
+        controlsVisible = true
+        if (resumePromptVisible) {
+            startFromPrompt(resolvedResumeStartPositionMs)
+        } else if (controller.player.playbackState == Player.STATE_ENDED) {
+            upNext?.cancel?.invoke()
+            performSeek(0L, resume = true)
         } else {
-            item
+            controller.playPause()
         }
     }
-    val watchPageDebugEntry = PlayerWatchPageController.buildSceneWatchPageDebugEntry(enabled = true)
-    val pictureInPictureSupported = StashPictureInPictureController.isSupported(activity)
-    val canEnterPictureInPicture = shouldExposePictureInPictureButton(
-        pictureInPictureEnabled = pictureInPictureEnabled,
-        pictureInPictureSupported = pictureInPictureSupported,
-    )
-    val pictureInPictureRequest = remember(
-        pictureInPictureEnabled,
-        playbackStatus,
-        isPlaying,
-        locked,
-        playerGesturesSuspended,
-        previousPictureInPictureSceneId,
-        nextTransportAction,
-        stream.width,
-        stream.height,
+    val enterPictureInPicture = rememberPlayerPictureInPicture(
+        session = session,
+        activity = activity,
+        stream = stream,
+        enabled = pictureInPictureEnabled,
+        active = pictureInPictureActive,
+        suspended = miniSuspended,
+        status = playbackStatus,
+        playing = isPlaying,
+        locked = locked,
+        modal = playerGesturesSuspended || tags.visible || detailsVisible || playlist.confirming,
+        toggle = togglePlayback,
+        previous = handlePreviousPictureInPicture.takeIf { previousPictureInPictureSceneId != null },
+        next = handleNextTransport.takeIf { nextTransportAction is PlayerNextAction.OpenNext },
     ) {
-        StashPictureInPictureRequest(
-            enabled = pictureInPictureEnabled,
-            playbackReady = playbackStatus == PlayerPlaybackUiStatus.Ready || playbackStatus == PlayerPlaybackUiStatus.Buffering,
-            isPlaying = isPlaying,
-            locked = locked,
-            modalSurfaceOpen = playerGesturesSuspended,
-            canPlayPrevious = previousPictureInPictureSceneId != null,
-            canPlayNext = nextTransportAction is PlayerNextAction.OpenNext,
-            aspectRatio = resolvePlayerPictureInPictureAspectRatio(stream.width, stream.height).toAndroidRational(),
-        )
+        controlsVisible = true
+        notices.show(stashString(R.string.playback_pip_unavailable))
     }
 
-    DisposableEffect(pictureInPictureRequest, activity) {
-        StashPictureInPictureController.register(pictureInPictureRequest, activity)
-        onDispose {
-            StashPictureInPictureController.unregister(pictureInPictureRequest)
+    if (minimized && !pictureInPictureActive) {
+        if (!miniSuspended) {
+            PlaybackMiniPlayer(
+                stream = stream,
+                profile = profile,
+                controller = controller,
+                aspectRatioMode = aspectRatioMode,
+                status = playbackStatus,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                playbackRequested = controller.playbackRequested,
+                upNext = upNext,
+                hasNext = nextTransportAction is PlayerNextAction.OpenNext,
+                onExpand = onExpand,
+                onClose = onExitPlayer,
+                onPlayPause = togglePlayback,
+                onNext = handleNextTransport,
+                onRetry = { retryPlaybackAt(positionMs) },
+            )
         }
+        return
     }
 
-    DisposableEffect(controller, previousPictureInPictureSceneId, nextTransportAction) {
-        val handler = object : StashPictureInPictureActionHandler {
-            override fun onPlayPause() {
-                controller.playPause()
-            }
-
-            override fun onPrevious() {
-                handlePreviousPictureInPicture()
-            }
-
-            override fun onNext() {
-                handleNextTransport()
-            }
-        }
-        StashPictureInPictureController.registerActionHandler(handler)
-        onDispose {
-            StashPictureInPictureController.unregisterActionHandler(handler)
+    val minimize = onMinimize?.let { collapse ->
+        {
+            if (resumePromptVisible) startFromPrompt(resolvedResumeStartPositionMs)
+            zoom = VideoZoom()
+            playlist.dismiss()
+            presentationRouteState = PlayerPresentationRouteState.initial(PlayerPresentationMode.WatchPage)
+            playerGesturesSuspendedByModalSurface = false
+            controlsVisible = true
+            collapse()
         }
     }
-
+    val sourceBadge = when (activeCandidate.sourceCategory) {
+        StashStreamSourceCategory.Unknown -> activeCandidate.sourceType.displayName
+        else -> activeCandidate.sourceCategory.displayName
+    }
     val overlayState = PlayerOverlayState(
-        title = buildPlayerOverlayTitle(
-            streamTitle = stream.title,
-            sourceLabel = streamSourceOptions.getOrNull(
-                PlayerStreamSelectionController.coerceCandidateIndex(activeCandidateIndex, streamSourceOptions.size),
-            )?.title ?: PlayerStreamSelectionController.activeSourceHudText(
-                sourceLabel = activeCandidate.sourceLabel,
-                sourceTypeLabel = activeCandidate.sourceType.displayName,
-            ),
-            isFoldLikeLayout = isFoldLikeLayout,
-        ),
+        title = stream.title,
+        resolution = formatPlayerInfoDrawerResolution(stream.width, stream.height),
+        sourceLabel = if (isFoldLikeLayout) stashString(R.string.playback_fold_source, sourceBadge) else sourceBadge,
+        thumbnailUrl = stream.thumbnailUrl,
         controlsVisible = controlsVisible,
         locked = locked,
         isPlaying = isPlaying,
         positionMs = positionMs,
         durationMs = durationMs,
         playbackSpeed = playbackSpeed,
+        holdSpeed = fastPlaybackHoldSpeed,
+        sideLayout = playerSideGestureLayout,
+        subtitleLabel = stashString(
+            when {
+                externalCaptions != null -> R.string.scene_editor_file
+                subtitleLanguage == SubtitleLanguagePreference.Auto -> R.string.settings_stream_preference_auto_label
+                else -> SubtitleLanguageSettingCopy.labelFor(subtitleLanguage)
+            },
+        ),
         playbackOrientationMode = playbackOrientationMode,
         introSkipSeconds = introSkipSeconds,
         aspectRatioMode = aspectRatioMode,
         hudText = hudText,
         seekPreview = seekPreview,
-        playbackStatus = playbackStatus,
+        playbackStatus = if (resumePromptVisible) PlayerPlaybackUiStatus.Ready else playbackStatus,
         playbackErrorText = playbackErrorText,
         canTryAlternateSource = activeCandidateIndex < resolvedCandidates.lastIndex,
         canOpenSettings = true,
         canOpenNextScene = nextTransportAction is PlayerNextAction.OpenNext,
-        canEnterPictureInPicture = canEnterPictureInPicture,
+        canEnterPictureInPicture = enterPictureInPicture != null,
         canShuffleQueue = playbackQueue.hasQueue,
         shuffleEnabled = playbackQueue.shuffleEnabled,
         ratingStep = ratingState.ratingStep,
-        ratingMessage = ratingState.message,
-        ratingUpdating = ratingState.isUpdating,
         currentStreamInfoText = currentStreamInfoText,
-        quickActions = quickActions,
+        quickActions = actions.quick,
         fullscreenPlayerActive = fullscreenChromeActive,
-        showFullscreenToggle = canChangePlayerPresentation,
+        showFullscreenToggle = true,
         sceneId = sceneId,
-        infoDrawerContentState = infoDrawerContentState,
-        debugInfoUiState = debugInfoUiState,
-        similarRecommendations = similarRecommendations,
-        similarRecommendationsLoading = similarRecommendationsLoading,
-        similarRecommendationsError = similarRecommendationsError,
-        similarRecommendationsSource = similarRecommendationsSource,
         serverProfile = profile,
         streamPreferenceOptions = streamPreferenceOptions,
         streamSourceOptions = streamSourceOptions,
@@ -1861,20 +1251,8 @@ private fun RealPlayerRoute(
     )
     val overlayCallbacks = PlayerOverlayCallbacks(
         onSeekPreview = updateSeekPreview,
-        onExitPlayer = {
-            if (shouldExitPlayerFromFullscreenBack(fullscreenPlayerActive, isLandscape)) {
-                onExitPlayer()
-            } else if (fullscreenPlayerActive) {
-                exitFullscreenToWatchPage()
-            } else {
-                onExitPlayer()
-            }
-        },
-        onPlayPause = {
-            markPlayerInteraction()
-            controlsVisible = true
-            controller.playPause()
-        },
+        onExitPlayer = handleBack,
+        onPlayPause = togglePlayback,
         onSeekTo = seekTo,
         onPreviousTransport = handlePreviousTransport,
         onNextTransport = handleNextTransport,
@@ -1882,7 +1260,7 @@ private fun RealPlayerRoute(
             markPlayerInteraction()
             val toggleResult = togglePlayerLockState(locked)
             locked = toggleResult.locked
-            hudText = toggleResult.hudText
+            notices.show(toggleResult.hudText)
             controlsVisible = toggleResult.controlsVisible
         },
         onToggleFullscreenPlayer = {
@@ -1899,30 +1277,22 @@ private fun RealPlayerRoute(
         onEnterPictureInPicture = {
             markPlayerInteraction()
             controlsVisible = false
-            StashPictureInPictureController.enterIfEligible(activity)
-        },
-        onCycleSpeed = {
-            markPlayerInteraction()
-            controlsVisible = true
-            playbackSpeed = when (playbackSpeed) {
-                0.5f -> 1f
-                1f -> 1.25f
-                1.25f -> 1.5f
-                1.5f -> 2f
-                else -> 0.5f
-            }
-            controller.setPlaybackSpeed(playbackSpeed)
-            onPlaybackSpeedChange(playbackSpeed)
-            hudText = playerPlaybackSpeedHudText(playbackSpeed)
+            enterPictureInPicture?.invoke()
         },
         onTogglePlaybackOrientationMode = {
             markPlayerInteraction()
             controlsVisible = true
             val nextMode = nextPlaybackOrientationMode(playbackOrientationMode)
             scope.launch {
-                settingsRepository.setPlaybackOrientationMode(nextMode)
+                try {
+                    settingsRepository.setPlaybackOrientationMode(nextMode)
+                    notices.show(playerPlaybackOrientationHudText(nextMode))
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    notices.show(stashString(R.string.player_v5_save_error))
+                }
             }
-            hudText = playerPlaybackOrientationHudText(nextMode)
         },
         onSaveIntroSkipSeconds = { seconds ->
             settingsRepository.setIntroSkipSeconds(seconds)
@@ -1932,7 +1302,7 @@ private fun RealPlayerRoute(
             markPlayerInteraction()
             controlsVisible = true
             aspectRatioMode = aspectRatioMode.next()
-            hudText = playerAspectRatioHudText(aspectRatioMode)
+            notices.show(playerAspectRatioHudText(aspectRatioMode))
         },
         onSelectPlaybackSpeed = { speed ->
             markPlayerInteraction()
@@ -1940,48 +1310,21 @@ private fun RealPlayerRoute(
             playbackSpeed = speed
             controller.setPlaybackSpeed(speed)
             onPlaybackSpeedChange(speed)
-            hudText = playerPlaybackSpeedHudText(speed)
+            notices.show(playerPlaybackSpeedHudText(speed))
         },
         onSelectAspectRatioMode = { mode ->
             markPlayerInteraction()
             controlsVisible = true
             aspectRatioMode = mode
-            hudText = playerAspectRatioHudText(mode)
+            notices.show(playerAspectRatioHudText(mode))
         },
-        onSelectShuffleEnabled = { enabled ->
-            markPlayerInteraction()
-            controlsVisible = true
-            val updatedQueue = playbackQueue.withCurrent(sceneId).withShuffleEnabled(enabled)
-            onPlaybackQueueChange(updatedQueue)
-            hudText = if (enabled) stashString(R.string.auto_kr_0482) else stashString(R.string.auto_kr_0483)
-        },
-        onSelectRatingStep = selectRatingStep,
-        onAddCurrentSceneToQueue = addCurrentSceneToQueue,
-        onToggleFavorite = toggleFavorite,
-        onToggleWatchLater = toggleWatchLater,
-        onPlaySimilarScene = playSimilarScene,
-        onAddSimilarSceneToQueue = addSimilarSceneToQueue,
-        onRetrySimilarRecommendations = retrySimilarRecommendations,
+        onSelectShuffleEnabled = playlist.shuffle,
+        onAddCurrentSceneToQueue = actions.addToQueue,
+        onToggleFavorite = actions.toggleFavorite,
+        onToggleWatchLater = actions.toggleWatchLater,
         onSelectStreamPreference = selectStreamPreference,
         onSelectStreamSource = selectStreamSource,
-        onToggleInfoDrawer = {
-            markPlayerInteraction()
-            controlsVisible = true
-        },
-        onInfoDrawerDrag = { _ ->
-            markPlayerInteraction()
-            controlsVisible = true
-        },
-        onInfoDrawerDragEnd = {
-            markPlayerInteraction()
-            controlsVisible = true
-        },
-        onOpenPlaylistDrawer = {
-            playlistDrawerOpen = true
-            scope.launch {
-                onPlaylistDrawerOpen(sceneId, PLAYER_PLAYLIST_TRAILING_ITEM_COUNT)
-            }
-        },
+        onOpenPlaylistDrawer = playlist.open,
         onRetryPlayback = {
             markPlayerInteraction()
             controlsVisible = true
@@ -1999,666 +1342,260 @@ private fun RealPlayerRoute(
             controlsVisible = true
             onOpenSettings()
         },
+        onOpenPlayerPreferences = { files.panel = PlayerSettingsPanel.Playback },
+        onOpenSubtitles = { files.panel = PlayerSettingsPanel.Subtitles },
+        onOpenDeviceMovie = files.openMovie,
         onBottomControlsGestureBoundsChanged = { bounds ->
             playerGestureExclusionBounds = bounds
         },
-        onBottomControlsHeightChanged = { _ ->
-            // Fullscreen chrome no longer measures or reveals an in-player drawer.
-        },
+        onBottomControlsHeightChanged = { bottomControlsHeightPx = it },
+        onTopControlsHeightChanged = { topControlsHeightPx = it },
         onPlayerGestureSuspendedByModalSurfaceChanged = { suspended ->
             playerGesturesSuspendedByModalSurface = suspended
         },
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-        ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(Color.Black),
-        ) {
-        PlayerSurface(
-            controller = controller,
-            aspectRatioMode = aspectRatioMode,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = infoDrawerLayout.videoScale * presentationMotionState.videoScale
-                    scaleY = infoDrawerLayout.videoScale * presentationMotionState.videoScale
-                    translationY = infoDrawerLayout.videoTranslateYPx + presentationMotionState.videoTranslationYPx
-                    transformOrigin = TransformOrigin(0.5f, 0f)
-                },
-        )
-
-        PlayerGestureLayer(
-            locked = locked,
-            currentPositionMs = positionMs,
-            durationMs = durationMs,
-            onToggleOverlay = {
-                markPlayerInteraction()
-                val nextControlsVisible = !controlsVisible
-                controlsVisible = nextControlsVisible
-            },
-            onPlayPause = {
-                markPlayerInteraction()
-                controlsVisible = true
-                controller.playPause()
-            },
-            onSeekBy = seekBy,
-            onSeekTo = seekTo,
-            brightnessFraction = { brightnessController?.currentFraction() ?: 0.5f },
-            volumeFraction = { volumeController.currentFraction() },
-            onBrightnessFraction = ::updateBrightnessFraction,
-            onVolumeFraction = ::updateVolumeFraction,
-            onHudText = {
-                markPlayerInteraction()
-                hudText = it
-            },
-            onSeekPreview = updateSeekPreview,
-            sideGestureLayout = playerSideGestureLayout,
-            fastPlaybackHoldEnabled = fastPlaybackHoldSpeed.enabled,
-            onFastPlaybackHoldStart = startFastPlaybackHold,
-            onFastPlaybackHoldEnd = endFastPlaybackHold,
-            previewFrameFor = previewFrameFor,
-            modifier = Modifier.fillMaxSize(),
-            gestureExclusionBounds = playerGestureExclusionBounds,
-            gesturesSuspendedByModalSurface = playerGesturesSuspended,
-            presentationMode = playerSurfacePresentationMode,
-            onPresentationDragUpdate = { update ->
-                markPlayerInteraction()
-                controlsVisible = true
-                updatePresentationDrag(update)
-            },
-            onPresentationDragRelease = ::releasePresentationDrag,
-        )
-
-        if (!pictureInPictureActive) {
-            PlayerSubtitleOverlay(
-                cueText = subtitleCueText,
-                fontScale = subtitleFontScale,
-                position = subtitlePosition,
-                alignment = subtitleTextAlignment,
-            )
-        }
-
-        if (!pictureInPictureActive) {
-            PlayerOverlay(
-                state = overlayState,
-                callbacks = overlayCallbacks,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = resolvePlayerPresentationOverlayAlpha(
-                            motionState = presentationMotionState,
-                            fullscreenPlayerActive = fullscreenPlayerActive,
-                            presentationDragActive = presentationTransitionActive,
-                        )
-                        translationY = presentationMotionState.fullscreenChromeTranslationYPx
-                    },
-            )
-        }
-
-        if (!pictureInPictureActive) {
-            sideControlOverlayState?.let { state ->
-                PlayerSideControlSliderOverlay(
-                    state = state,
-                    visible = sideControlOverlayVisible,
-                    onFractionChange = { fraction ->
-                        markPlayerInteraction()
-                        sideControlOverlayVisible = true
-                        sideControlOverlayDragging = true
-                        hudText = when (state.kind) {
-                            PlayerSideControlKind.Brightness -> updateBrightnessFraction(fraction)
-                            PlayerSideControlKind.Volume -> updateVolumeFraction(fraction)
-                        }
-                    },
-                    onChangeFinished = {
-                        sideControlOverlayDragging = false
-                        sideControlOverlayState = sideControlOverlayState?.copy(
-                            updatedAtMs = System.currentTimeMillis(),
-                        )
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
-
-        SceneBulkDeleteConfirmationDialog(
-            state = playlistDeleteConfirmation,
-            onDeleteFileChange = { playlistDeleteConfirmation = playlistDeleteConfirmation.withDeleteFile(it) },
-            onDeleteGeneratedChange = { playlistDeleteConfirmation = playlistDeleteConfirmation.withDeleteGenerated(it) },
-            onCancel = {
-                playlistDeleteConfirmation = playlistDeleteConfirmation.dismiss()
-            },
-            onDelete = {
-                val selectedIds = playlistDeleteConfirmation.sceneIds
-                if (selectedIds.isEmpty()) {
-                    playlistDeleteConfirmation = playlistDeleteConfirmation.dismiss()
-                    return@SceneBulkDeleteConfirmationDialog
-                }
-                val deleteOptions = playlistDeleteConfirmation.deleteOptions
-                playlistDeleteConfirmation = playlistDeleteConfirmation.deleting()
-                scope.launch {
-                    val result = runCatching { client.deleteScenes(selectedIds, deleteOptions) }.getOrElse { throwable ->
-                        SceneBulkDeleteResult(
-                            requestedSceneIds = selectedIds,
-                            deletedSceneIds = emptySet(),
-                            failedSceneIds = selectedIds.associateWith {
-                                redactStashCredentialText(throwable.message ?: stashString(R.string.auto_kr_0411))
-                            },
-                        )
-                    }
-                    if (result.deletedSceneIds.isNotEmpty()) {
-                        localRepository.removeScenesFromLocalSnapshots(result.deletedSceneIds)
-                    }
-                    val cleanup = applyPlayerPlaylistDeleteResult(
-                        queue = playbackQueue,
-                        currentSceneId = sceneId,
-                        result = result,
-                    )
-                    onPlaybackQueueChange(cleanup.queue)
-                    playlistDeleteConfirmation = playlistDeleteConfirmation.dismiss()
-                    hudText = result.koreanSummary
-                    markPlayerInteraction()
-                    controlsVisible = true
-                    when {
-                        cleanup.shouldExitPlayer -> onExitPlayer()
-                        cleanup.sceneToOpen != null -> onOpenScene(cleanup.sceneToOpen)
-                    }
-                }
-            },
-        )
-
-        if (resumePromptVisible) {
-            ResumePlaybackPrompt(
-                resumePositionMs = resolvedResumeStartPositionMs,
-                onResume = {
-                    markPlayerInteraction()
-                    resumeStartPositionMs = resolvedResumeStartPositionMs
-                    resumePromptVisible = false
-                },
-                onRestart = {
-                    markPlayerInteraction()
-                    resumeStartPositionMs = 0L
-                    positionMs = 0L
-                    resumePromptVisible = false
-                },
-                modifier = Modifier.align(Alignment.BottomStart),
-            )
-        }
-        }
-        if (presentationMotionState.renderWatchPageContent) {
-        if (!pictureInPictureActive) {
-            PlayerWatchPageContent(
-            state = watchPageContentState,
-            actionItems = watchPageActionItems,
-            debugEntry = watchPageDebugEntry,
-            debugInfoUiState = debugInfoUiState,
-            ratingStep = ratingState.ratingStep,
-            ratingMessage = ratingState.message,
-            ratingUpdating = ratingState.isUpdating,
-            sceneId = sceneId,
-            similarRecommendations = similarRecommendations,
-            similarRecommendationsLoading = similarRecommendationsLoading,
-            similarRecommendationsError = similarRecommendationsError,
-            similarRecommendationsSource = similarRecommendationsSource,
-            queuedSceneIds = queueSceneIds,
-            serverProfile = profile,
-            onSelectRatingStep = selectRatingStep,
-            onAddCurrentSceneToQueue = addCurrentSceneToQueue,
-            onIncrementOCounter = incrementOCounter,
-            onOpenStashTag = openStashTag,
-            onToggleFavorite = toggleFavorite,
-            onToggleWatchLater = toggleWatchLater,
-            onPlaySimilarScene = playSimilarScene,
-            onAddSimilarSceneToQueue = addSimilarSceneToQueue,
-            onRetrySimilarRecommendations = retrySimilarRecommendations,
-            onPresentationDragUpdate = { update ->
-                markPlayerInteraction()
-                controlsVisible = true
-                updatePresentationDrag(update)
-            },
-            onPresentationDragRelease = ::releasePresentationDrag,
-            onGestureHudText = {
-                markPlayerInteraction()
-                hudText = it
-            },
-            presentationGestureLocked = locked,
-            modifier = Modifier
-                .heightIn(max = 360.dp * presentationMotionState.watchPageContentHeightFraction)
-                .graphicsLayer {
-                    alpha = presentationMotionState.watchPageContentAlpha
-                    translationY = presentationMotionState.watchPageContentTranslationYPx
-                },
-            )
-        }
-        }
-        }
-        if (
-            !pictureInPictureActive &&
-            playlistDrawerOpen &&
-            playlistDrawerPresentationPolicy.hostScope == PlayerPlaylistDrawerHostScope.FullPlayerPage
-        ) {
-            PlayerPlaylistDrawer(
-                items = playlistItems,
-                shuffleEnabled = playbackQueue.shuffleEnabled,
-                serverProfile = profile,
-                onDismiss = { playlistDrawerOpen = false },
-                onSave = onSavePlaylist?.let { save ->
-                    {
-                        if (!playlistSaving) {
-                            val position = if (playbackPrepared) controller.player.currentPosition else positionMs
-                            playlistSaving = true
-                            scope.launch {
-                                try {
-                                    hudText = if (save(playbackQueue, position)) {
-                                        stashString(R.string.saved_queues_saved)
-                                    } else {
-                                        stashString(R.string.saved_queues_limit_reached, SAVED_PLAYBACK_QUEUE_LIMIT)
-                                    }
-                                } catch (_: IOException) {
-                                    hudText = stashString(R.string.saved_queues_save_failed)
-                                } finally {
-                                    playlistSaving = false
-                                }
-                            }
-                            playlistDrawerOpen = false
-                        }
-                    }
-                },
-                saving = playlistSaving,
-                onSelectScene = { selectedSceneId ->
-                    playlistDrawerOpen = false
-                    selectPlaylistScene(selectedSceneId)
-                },
-                onReorderScene = reorderPlaylistScene,
-                onRemoveScene = { item -> removePlaylistScene(item.sceneId) },
-                onRequestDeleteScene = { item ->
-                    markPlayerInteraction()
-                    controlsVisible = true
-                    playlistDeleteConfirmation = playlistDeleteConfirmation.request(listOf(item.sceneId))
-                },
-            )
-        }
-        StashTagDialog(
-            state = stashTagDialogState,
-            onDismiss = dismissStashTagDialog,
-            onGenerateResourcesAndRetry = generateStashTagResourcesAndRetry,
-            onThresholdChange = { threshold ->
-                val current = stashTagDialogState
-                if (current is StashTagDialogState.Review) {
-                    stashTagDialogState = current.copy(threshold = threshold, errorMessage = null)
-                }
-            },
-            onRemovePrediction = { tagName ->
-                val current = stashTagDialogState
-                if (current is StashTagDialogState.Review && !current.applying) {
-                    stashTagDialogState = current.copy(
-                        excludedTagNames = excludeStashTagPrediction(current.excludedTagNames, tagName),
-                        errorMessage = null,
-                    )
-                }
-            },
-            onApply = { predictions ->
-                val current = stashTagDialogState
-                if (current is StashTagDialogState.Review && !current.applying) {
-                    stashTagDialogState = current.copy(applying = true, errorMessage = null)
-                    scope.launch {
-                        runCatching { client.applyStashTagPredictions(sceneId, predictions) }
-                            .onSuccess { result ->
-                                hudText = if (result.addedTagNames.isEmpty()) {
-                                    stashString(R.string.player_stash_tag_already_applied)
-                                } else {
-                                    stashString(R.string.player_stash_tag_applied_count, result.addedTagNames.size)
-                                }
-                                stashTagDialogState = StashTagDialogState.Hidden
-                                onRefreshStream()
-                            }
-                            .onFailure { throwable ->
-                                stashTagDialogState = current.copy(
-                                    applying = false,
-                                    errorMessage = redactStashCredentialText(throwable.message ?: throwable::class.simpleName.orEmpty()),
-                                )
-                            }
-                    }
-                }
-            },
-        )
-    }
-}
-
-private suspend fun waitForStashTagResourceGeneration(
-    client: StashGraphQlClient,
-    jobId: String,
-): StashJobStatus {
-    repeat(STASH_TAG_RESOURCE_GENERATION_MAX_POLLS) { attempt ->
-        val status = client.findJobStatus(jobId)
-        val action = PlayerWatchPageController.resolveStashTagResourceGenerationTerminalAction(status)
-        if (action != StashTagResourceGenerationTerminalAction.KeepPolling) return status
-        if (attempt < STASH_TAG_RESOURCE_GENERATION_MAX_POLLS - 1) {
-            delay(STASH_TAG_RESOURCE_GENERATION_POLL_INTERVAL_MS)
-        }
-    }
-    error("Stash metadata generation job timed out")
-}
-
-@Composable
-private fun StashTagDialog(
-    state: StashTagDialogState,
-    onDismiss: () -> Unit,
-    onThresholdChange: (Float) -> Unit,
-    onRemovePrediction: (String) -> Unit,
-    onGenerateResourcesAndRetry: () -> Unit,
-    onApply: (List<StashTagPrediction>) -> Unit,
-) {
-    when (state) {
-        StashTagDialogState.Hidden -> Unit
-        StashTagDialogState.Loading -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stashString(R.string.player_stash_tag_action_label)) },
-            text = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator()
-                    Text(stashString(R.string.player_stash_tag_loading_message))
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = onDismiss) { Text(stashString(R.string.player_stash_tag_dismiss_button)) }
-            },
-        )
-        is StashTagDialogState.Error -> {
-            val isMissingResources = state.guidance == StashTagFailureGuidance.MissingGeneratedResources
-            val generationRunning = state.resourceGenerationState == StashTagResourceGenerationState.Running
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        stashString(
-                            if (isMissingResources) {
-                                R.string.player_stash_tag_missing_resources_title
-                            } else {
-                                R.string.player_stash_tag_error_title
-                            },
-                        ),
-                    )
-                },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            if (isMissingResources) {
-                                stashString(R.string.player_stash_tag_missing_resources_message)
-                            } else {
-                                state.message.ifBlank { stashString(R.string.player_stash_tag_generic_error) }
-                            },
-                        )
-                        if (generationRunning) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                CircularProgressIndicator()
-                                Text(stashString(R.string.player_stash_tag_generating_resources_message))
-                            }
-                        } else if (state.resourceGenerationState == StashTagResourceGenerationState.Failed) {
-                            Text(
-                                stashString(
-                                    R.string.player_stash_tag_generate_resources_failed_message,
-                                    state.message.ifBlank { stashString(R.string.player_stash_tag_generic_error) },
-                                ),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    if (isMissingResources) {
-                        TextButton(
-                            enabled = !generationRunning,
-                            onClick = onGenerateResourcesAndRetry,
-                        ) { Text(stashString(R.string.player_stash_tag_generate_resources_button)) }
-                    } else {
-                        TextButton(onClick = onDismiss) { Text(stashString(R.string.player_stash_tag_ok_button)) }
-                    }
-                },
-                dismissButton = {
-                    if (isMissingResources) {
-                        TextButton(
-                            enabled = !generationRunning,
-                            onClick = onDismiss,
-                        ) { Text(stashString(R.string.player_stash_tag_dismiss_button)) }
-                    }
-                },
-            )
-        }
-        is StashTagDialogState.Review -> {
-            val selectedPredictions = selectStashTagPredictionsForReview(
-                predictions = state.result.predictions,
-                threshold = state.threshold,
-                excludedTagNames = state.excludedTagNames,
-            )
-            AlertDialog(
-                onDismissRequest = { if (!state.applying) onDismiss() },
-                title = { Text(stashString(R.string.player_stash_tag_action_label)) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stashString(R.string.player_stash_tag_review_message))
-                        Text(stashString(R.string.player_stash_tag_threshold_label, (state.threshold * 100).roundToInt()))
-                        Slider(
-                            value = state.threshold,
-                            onValueChange = { value ->
-                                onThresholdChange(normalizeStashTagReviewThreshold(value))
-                            },
-                            valueRange = STASH_TAG_MIN_REVIEW_THRESHOLD..STASH_TAG_MAX_REVIEW_THRESHOLD,
-                            steps = 8,
-                            enabled = !state.applying,
-                        )
-                        if (state.result.predictions.isEmpty()) {
-                            Text(stashString(R.string.player_stash_tag_no_predictions))
-                        } else if (selectedPredictions.isEmpty()) {
-                            Text(stashString(R.string.player_stash_tag_none_at_threshold))
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                selectedPredictions.forEach { prediction ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = stashString(
-                                                R.string.player_stash_tag_candidate_label,
-                                                prediction.name,
-                                                (prediction.probability * 100).roundToInt(),
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TextButton(
-                                            enabled = !state.applying,
-                                            onClick = { onRemovePrediction(prediction.name) },
-                                        ) {
-                                            Text(stashString(R.string.player_stash_tag_remove_candidate_button))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        state.errorMessage?.takeIf { it.isNotBlank() }?.let { message ->
-                            Text(
-                                text = message,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = !state.applying && selectedPredictions.isNotEmpty(),
-                        onClick = { onApply(selectedPredictions) },
-                    ) {
-                        Text(
-                            if (state.applying) {
-                                stashString(R.string.player_stash_tag_applying_button)
-                            } else {
-                                stashString(R.string.player_stash_tag_apply_button)
-                            },
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(enabled = !state.applying, onClick = onDismiss) {
-                        Text(stashString(R.string.settings_server_metadata_scan_cancel_button))
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ResumePlaybackPrompt(
-    resumePositionMs: Long,
-    onResume: () -> Unit,
-    onRestart: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val state = buildResumePlaybackPromptState(
-        resumePositionMs = resumePositionMs,
-        restartLabel = stashString(R.string.auto_kr_0489),
-    )
-    Column(
-        modifier = modifier
-            .padding(24.dp)
-            .widthIn(max = 360.dp)
-            .background(Color.Black.copy(alpha = 0.78f), MaterialTheme.shapes.medium)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = stashString(R.string.auto_kr_0488),
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = formatPlayerPosition(resumePositionMs),
-            color = Color.White.copy(alpha = 0.78f),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(onClick = onRestart) {
-                Text(state.restartLabel)
-            }
-            if (state.showResumeButton) {
-                Button(onClick = onResume) {
-                    Text(stashString(R.string.auto_kr_0059))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayerLoadingMessage(message: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            CircularProgressIndicator()
-            Text(message, color = Color.White)
-        }
-    }
-}
-
-@Composable
-private fun PlayerActionMessage(
-    message: String,
-    primaryActionLabel: String,
-    onPrimaryAction: () -> Unit,
-    secondaryActionLabel: String? = null,
-    onSecondaryAction: (() -> Unit)? = null,
-) {
+    val noticeInsetPx = if (fullscreenChromeActive && !pictureInPictureActive && !playlistDrawerOpen) noticeHeightPx else 0
+    val keyboardFocus = remember { FocusRequester() }
+    var surfaceFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(keyboardFocus) { keyboardFocus.requestFocus() }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(message, color = Color.White, style = MaterialTheme.typography.bodyLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPrimaryAction) {
-                    Text(primaryActionLabel)
+            .focusRequester(keyboardFocus)
+            .onFocusChanged { surfaceFocused = it.isFocused }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isCtrlPressed ||
+                    event.isMetaPressed || locked || playerGesturesSuspended || pictureInPictureActive ||
+                    tags.visible || detailsVisible || playlist.confirming
+                ) return@onKeyEvent false
+                when (event.key) {
+                    Key.DirectionLeft -> if (surfaceFocused) seekBy(-10_000L) else return@onKeyEvent false
+                    Key.DirectionRight -> if (surfaceFocused) seekBy(10_000L) else return@onKeyEvent false
+                    Key.Spacebar -> if (surfaceFocused) togglePlayback() else return@onKeyEvent false
+                    Key.M -> minimize?.invoke() ?: return@onKeyEvent false
+                    Key.F -> overlayCallbacks.onToggleFullscreenPlayer()
+                    Key.R -> overlayCallbacks.onTogglePlaybackOrientationMode()
+                    else -> return@onKeyEvent false
                 }
-                if (secondaryActionLabel != null && onSecondaryAction != null) {
-                    OutlinedButton(onClick = onSecondaryAction) {
-                        Text(secondaryActionLabel)
+                true
+            }
+            .focusable(),
+    ) {
+        val reservePlaylist = fullscreenPlayerActive && playlistDrawerOpen && !pictureInPictureActive
+        val playlistRail = playlistPanelWidth(windowSize.width.value.toInt())
+        Column(
+            modifier = Modifier.fillMaxSize().padding(
+                end = if (reservePlaylist && isLandscape) playlistRail else 0.dp,
+                bottom = if (reservePlaylist && !isLandscape) windowSize.height * .56f else 0.dp,
+            ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .background(Color.Black),
+            ) {
+                PlayerSurface(
+                    transformable = true,
+                    showBackdrop = !pictureInPictureActive,
+                    thumbnailUrl = stream.thumbnailUrl,
+                    profile = profile,
+                    zoom = if (pictureInPictureActive) 1f else zoom.scale,
+                    panX = if (pictureInPictureActive) 0f else zoom.x,
+                    panY = if (pictureInPictureActive) 0f else zoom.y,
+                    controller = controller,
+                    aspectRatioMode = aspectRatioMode,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = infoDrawerLayout.videoScale * presentationMotionState.videoScale
+                            scaleY = infoDrawerLayout.videoScale * presentationMotionState.videoScale
+                            translationY = infoDrawerLayout.videoTranslateYPx + presentationMotionState.videoTranslationYPx
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                        },
+                )
+
+                if (!pictureInPictureActive) {
+                    PlayerGestureLayer(
+                        zoomed = zoom.scale > 1f,
+                        allowPresentationDrag = canChangePlayerPresentation,
+                        onTransform = ::transformVideo,
+                        locked = locked,
+                        currentPositionMs = positionMs,
+                        durationMs = durationMs,
+                        onToggleOverlay = {
+                            markPlayerInteraction()
+                            val nextControlsVisible = !controlsVisible
+                            controlsVisible = nextControlsVisible
+                        },
+                        onPlayPause = togglePlayback,
+                        onSeekBy = seekBy,
+                        onSeekTo = seekTo,
+                        brightnessFraction = { brightnessController?.currentFraction() ?: 0.5f },
+                        volumeFraction = { volumeController.currentFraction() },
+                        onBrightnessFraction = ::updateBrightnessFraction,
+                        onVolumeFraction = ::updateVolumeFraction,
+                        onHudText = {
+                            markPlayerInteraction()
+                            hudText = it
+                        },
+                        onSeekPreview = updateSeekPreview,
+                        sideGestureLayout = playerSideGestureLayout,
+                        fastPlaybackHoldEnabled = fastPlaybackHoldSpeed.enabled,
+                        onFastPlaybackHoldStart = startFastPlaybackHold,
+                        onFastPlaybackHoldEnd = endFastPlaybackHold,
+                        previewFrameFor = previewFrameFor,
+                        modifier = Modifier.fillMaxSize().onSizeChanged { viewport = it },
+                        gestureExclusionBounds = playerGestureExclusionBounds,
+                        gesturesSuspendedByModalSurface = playerGesturesSuspended || (upNext != null && !locked),
+                        presentationMode = playerSurfacePresentationMode,
+                        onPresentationDragUpdate = { update ->
+                            markPlayerInteraction()
+                            controlsVisible = true
+                            updatePresentationDrag(update)
+                        },
+                        onPresentationDragRelease = ::releasePresentationDrag,
+                    )
+
+                    if (!resumePromptVisible && seekPreview == null && hudText == null && upNext == null &&
+                        !(zoom.scale > 1f && controlsVisible)
+                    ) {
+                        val chromeVisible = controlsVisible && !locked && !playlistDrawerOpen
+                        PlayerSubtitleOverlay(
+                            cueText = if (externalCaptions == null) subtitleCueText else importedCue,
+                            fontScale = subtitleFontScale,
+                            position = subtitlePosition,
+                            alignment = subtitleTextAlignment,
+                            topControlsPx = if (chromeVisible) topControlsHeightPx else 0f,
+                            bottomControlsPx = if (chromeVisible) bottomControlsHeightPx else noticeInsetPx.toFloat(),
+                        )
+                    }
+
+                    if (!playlistDrawerOpen &&
+                        (upNext == null || locked || playerGesturesSuspendedByModalSurface)
+                    ) {
+                        PlayerOverlay(
+                            state = overlayState,
+                            bottomInset = with(LocalDensity.current) { noticeInsetPx.toDp() },
+                            tools = PlayerTools(fullscreenPlayerActive, minimize, zoom.scale, changeZoom, { onManageScene(sceneId) }) { pressed ->
+                                quickActionPressed = pressed
+                                if (pressed) markPlayerInteraction()
+                            },
+                            callbacks = overlayCallbacks,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = resolvePlayerPresentationOverlayAlpha(
+                                        motionState = presentationMotionState,
+                                        fullscreenPlayerActive = fullscreenPlayerActive,
+                                        presentationDragActive = presentationTransitionActive,
+                                    )
+                                    translationY = if (fullscreenPlayerActive || presentationTransitionActive) {
+                                        presentationMotionState.fullscreenChromeTranslationYPx
+                                    } else 0f
+                                },
+                        )
+                    }
+
+                    sideControlOverlayState?.let { state ->
+                        PlayerSideControlSliderOverlay(
+                            state = state,
+                            visible = sideControlOverlayVisible,
+                            onFractionChange = { fraction ->
+                                markPlayerInteraction()
+                                sideControlOverlayVisible = true
+                                sideControlOverlayDragging = true
+                                hudText = when (state.kind) {
+                                    PlayerSideControlKind.Brightness -> updateBrightnessFraction(fraction)
+                                    PlayerSideControlKind.Volume -> updateVolumeFraction(fraction)
+                                }
+                            },
+                            onChangeFinished = {
+                                sideControlOverlayDragging = false
+                                sideControlOverlayState = sideControlOverlayState?.copy(
+                                    updatedAtMs = System.currentTimeMillis(),
+                                )
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
+                    if (!locked && !playerGesturesSuspended && upNext != null) {
+                        PlayerUpNextCard(upNext, profile, Modifier.align(Alignment.Center).padding(horizontal = 18.dp))
+                    }
+
+                    if (resumePromptVisible && !resumeBlocked && !locked) {
+                        ResumePlaybackPrompt(
+                            resumePositionMs = resolvedResumeStartPositionMs,
+                            remainingSeconds = resumeSeconds,
+                            onResume = { startFromPrompt(resolvedResumeStartPositionMs) },
+                            onRestart = { startFromPrompt(0L) },
+                            modifier = Modifier.align(Alignment.Center),
+                        )
                     }
                 }
             }
+            if (presentationMotionState.renderWatchPageContent && !pictureInPictureActive) {
+                PlayerWatchPageContent(
+                    state = watchPageContentState,
+                    actionItems = actions.controls,
+                    onManage = { onManageScene(sceneId) },
+                    currentIndex = playlistItems.firstOrNull { it.isCurrent }?.index,
+                    nextTitle = playlistItems.firstOrNull { it.sceneId == playbackQueue.nextSceneId() }?.title,
+                    shuffled = playbackQueue.shuffleEnabled,
+                    debugInfoUiState = debugInfoUiState,
+                    ratingStep = ratingState.ratingStep,
+                    ratingMessage = ratingState.message,
+                    ratingUpdating = ratingState.isUpdating,
+                    sceneId = sceneId,
+                    similarRecommendations = similarRecommendations,
+                    similarRecommendationsLoading = similarRecommendationsLoading,
+                    similarRecommendationsError = similarRecommendationsError,
+                    similarRecommendationsSource = similarRecommendationsSource,
+                    queuedSceneIds = playbackQueue.items.mapTo(mutableSetOf()) { it.sceneId },
+                    serverProfile = profile,
+                    onSelectRatingStep = actions.setRating,
+                    onAddCurrentSceneToQueue = actions.addToQueue,
+                    onIncrementOCounter = actions.incrementCounter,
+                    onOpenStashTag = tags.open,
+                    onToggleFavorite = actions.toggleFavorite,
+                    onToggleWatchLater = actions.toggleWatchLater,
+                    onPlaySimilarScene = { selectSuggestion(it, playNow = true) },
+                    onAddSimilarSceneToQueue = { selectSuggestion(it, playNow = false) },
+                    onPlayNext = { id -> session.recommendations.state.value.queueItem(id)?.let(playlist.playNext) },
+                    nextSceneId = playbackQueue.nextSceneId(),
+                    onOpenPlaylist = overlayCallbacks.onOpenPlaylistDrawer,
+                    onDetailsVisible = { detailsVisible = it },
+                    playlistSize = playlistItems.size,
+                    onRetrySimilarRecommendations = retrySimilarRecommendations,
+                    onPresentationDragUpdate = { update ->
+                        markPlayerInteraction()
+                        controlsVisible = true
+                        updatePresentationDrag(update)
+                    },
+                    onPresentationDragRelease = ::releasePresentationDrag,
+                    onGestureHudText = {
+                        markPlayerInteraction()
+                        hudText = it
+                    },
+                    presentationGestureLocked = locked,
+                    modifier = Modifier
+                        .height(panelHeight * presentationMotionState.watchPageContentHeightFraction)
+                        .graphicsLayer {
+                            alpha = presentationMotionState.watchPageContentAlpha
+                            translationY = presentationMotionState.watchPageContentTranslationYPx
+                        },
+                )
+            }
         }
+        if (!pictureInPictureActive && !playlistDrawerOpen) {
+            PlayerBottomNotices { noticeHeightPx = it }
+        }
+        if (!pictureInPictureActive && playlistDrawerPresentationPolicy.hostScope == PlayerPlaylistDrawerHostScope.FullPlayerPage) {
+            playlist.Panel()
+        }
+        tags.Dialog()
     }
 }
-
-@Composable
-private fun PlayerSystemBarsEffect(
-    activity: Activity?,
-    hideSystemBars: Boolean,
-) {
-    DisposableEffect(activity, hideSystemBars) {
-        val window = activity?.window
-        val decorView = window?.decorView
-        val controller = if (window != null && decorView != null) {
-            WindowInsetsControllerCompat(window, decorView)
-        } else {
-            null
-        }
-        controller?.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (hideSystemBars) {
-            controller?.hide(WindowInsetsCompat.Type.statusBars())
-        } else {
-            controller?.show(WindowInsetsCompat.Type.statusBars())
-        }
-        onDispose {
-            controller?.show(WindowInsetsCompat.Type.statusBars())
-        }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
-private fun PlayerPictureInPictureAspectRatio.toAndroidRational(): Rational =
-    Rational(width, height)

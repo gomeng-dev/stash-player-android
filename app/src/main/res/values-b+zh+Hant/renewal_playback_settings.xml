@@ -1,0 +1,10 @@
+<resources>
+    <string name="settings_shorts_background_playback_title">@string/settings_background_playback_title</string>
+    <string name="phone_playback_controls">操作與多工</string>
+    <string name="phone_playback_reverse">對調左右手勢</string>
+    <string name="phone_playback_stream">顯示串流詳情</string>
+    <string name="phone_playback_shorts_limit">短於 %1$d 秒</string>
+    <string name="phone_playback_shorts_history">推薦</string>
+    <string name="phone_playback_reset_failed">無法重設學習記錄。</string>
+    <string name="phone_playback_sample">晚霞倒映在河面上。</string>
+</resources>

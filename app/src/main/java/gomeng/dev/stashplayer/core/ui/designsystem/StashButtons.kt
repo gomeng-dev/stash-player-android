@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import gomeng.dev.stashplayer.design.StashAction
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import gomeng.dev.stashplayer.design.StashOutlineAction
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import gomeng.dev.stashplayer.design.StashTextAction
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -194,32 +194,31 @@ fun StashPrimaryButton(
     icon: (@Composable () -> Unit)? = null,
 ) {
     val policy = stashButtonPolicy()
-    val shape = RoundedCornerShape(policy.cornerRadiusDp.dp)
     val containerColor = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer
+        MiuixTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.primary
+        MiuixTheme.colorScheme.primary
     }
     val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MiuixTheme.colorScheme.onPrimaryContainer
     } else {
-        MaterialTheme.colorScheme.onPrimary
+        MiuixTheme.colorScheme.onPrimary
     }
 
-    Button(
+    StashAction(
         onClick = onClick,
         modifier = modifier
             .defaultMinSize(minHeight = policy.primaryMinHeightDp.dp)
             .stashButtonSemantics(text, contentDescription, selected, enabled),
         enabled = enabled,
-        shape = shape,
+        cornerRadius = policy.cornerRadiusDp.dp,
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
+            color = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.GlassStrong),
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
+            disabledColor = MiuixTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.GlassStrong),
+            disabledContentColor = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.48f),
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        insideMargin = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     ) {
         StashButtonContent(text = text, icon = icon, bold = true)
     }
@@ -238,37 +237,37 @@ fun StashSecondaryButton(
 ) {
     val policy = stashButtonPolicy()
     val borderColor = when {
-        !enabled -> MaterialTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderSubtle)
-        destructive -> MaterialTheme.colorScheme.error.copy(alpha = StashAlpha.BorderRaised)
-        selected -> MaterialTheme.colorScheme.primary.copy(alpha = StashAlpha.BorderRaised)
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderStrong)
+        !enabled -> MiuixTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderSubtle)
+        destructive -> MiuixTheme.colorScheme.error.copy(alpha = StashAlpha.BorderRaised)
+        selected -> MiuixTheme.colorScheme.primary.copy(alpha = StashAlpha.BorderRaised)
+        else -> MiuixTheme.colorScheme.outline.copy(alpha = StashAlpha.BorderStrong)
     }
     val containerColor = when {
-        selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = StashAlpha.SelectedContainer)
-        destructive -> MaterialTheme.colorScheme.errorContainer.copy(alpha = StashAlpha.GlassStrong)
-        else -> MaterialTheme.colorScheme.surface.copy(alpha = StashAlpha.GlassStrong)
+        selected -> MiuixTheme.colorScheme.primaryContainer.copy(alpha = StashAlpha.SelectedContainer)
+        destructive -> MiuixTheme.colorScheme.errorContainer.copy(alpha = StashAlpha.GlassStrong)
+        else -> MiuixTheme.colorScheme.surface.copy(alpha = StashAlpha.GlassStrong)
     }
     val contentColor = when {
-        destructive -> MaterialTheme.colorScheme.error
-        selected -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
+        destructive -> MiuixTheme.colorScheme.error
+        selected -> MiuixTheme.colorScheme.onPrimaryContainer
+        else -> MiuixTheme.colorScheme.onSurface
     }
 
-    OutlinedButton(
+    StashOutlineAction(
         onClick = onClick,
         modifier = modifier
             .defaultMinSize(minHeight = policy.secondaryMinHeightDp.dp)
             .stashButtonSemantics(text, contentDescription, selected, enabled),
         enabled = enabled,
-        shape = RoundedCornerShape(policy.cornerRadiusDp.dp),
+        cornerRadius = policy.cornerRadiusDp.dp,
         border = BorderStroke(1.dp, borderColor),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = containerColor,
+        colors = ButtonDefaults.buttonColors(
+            color = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.Glass),
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
+            disabledColor = MiuixTheme.colorScheme.surfaceVariant.copy(alpha = StashAlpha.Glass),
+            disabledContentColor = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.48f),
         ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
     ) {
         StashButtonContent(text = text, icon = icon, bold = selected)
     }
@@ -287,23 +286,25 @@ fun StashGhostButton(
 ) {
     val policy = stashButtonPolicy()
     val contentColor = when {
-        destructive -> MaterialTheme.colorScheme.error
-        selected -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        destructive -> MiuixTheme.colorScheme.error
+        selected -> MiuixTheme.colorScheme.primary
+        else -> MiuixTheme.colorScheme.onSurfaceSecondary
     }
 
-    TextButton(
+    StashTextAction(
         onClick = onClick,
         modifier = modifier
             .defaultMinSize(minHeight = policy.secondaryMinHeightDp.dp)
             .stashButtonSemantics(text, contentDescription, selected, enabled),
         enabled = enabled,
-        shape = RoundedCornerShape(policy.cornerRadiusDp.dp),
-        colors = ButtonDefaults.textButtonColors(
+        cornerRadius = policy.cornerRadiusDp.dp,
+        colors = ButtonDefaults.buttonColors(
+                color = Color.Transparent,
+                disabledColor = Color.Transparent,
             contentColor = contentColor,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
+            disabledContentColor = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.48f),
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     ) {
         StashButtonContent(text = text, icon = icon, bold = selected)
     }
@@ -377,7 +378,7 @@ fun StashActionPill(
             }
             Text(
                 text = model.label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MiuixTheme.textStyles.footnote1,
                 fontWeight = if (model.selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -405,16 +406,16 @@ private fun StashActionPillVisualPolicy.toActionPillColors(): StashActionPillCol
 
 @Composable
 private fun StashActionPillColorRole.toThemeColor(): Color = when (this) {
-    StashActionPillColorRole.SurfaceContainer -> MaterialTheme.colorScheme.surfaceContainer
-    StashActionPillColorRole.SurfaceVariant -> MaterialTheme.colorScheme.surfaceVariant
-    StashActionPillColorRole.OnSurface -> MaterialTheme.colorScheme.onSurface
-    StashActionPillColorRole.OnSurfaceVariant -> MaterialTheme.colorScheme.onSurfaceVariant
-    StashActionPillColorRole.Primary -> MaterialTheme.colorScheme.primary
-    StashActionPillColorRole.PrimaryContainer -> MaterialTheme.colorScheme.primaryContainer
-    StashActionPillColorRole.OnPrimaryContainer -> MaterialTheme.colorScheme.onPrimaryContainer
-    StashActionPillColorRole.Error -> MaterialTheme.colorScheme.error
-    StashActionPillColorRole.ErrorContainer -> MaterialTheme.colorScheme.errorContainer
-    StashActionPillColorRole.Outline -> MaterialTheme.colorScheme.outline
+    StashActionPillColorRole.SurfaceContainer -> MiuixTheme.colorScheme.surfaceContainer
+    StashActionPillColorRole.SurfaceVariant -> MiuixTheme.colorScheme.surfaceVariant
+    StashActionPillColorRole.OnSurface -> MiuixTheme.colorScheme.onSurface
+    StashActionPillColorRole.OnSurfaceVariant -> MiuixTheme.colorScheme.onSurfaceSecondary
+    StashActionPillColorRole.Primary -> MiuixTheme.colorScheme.primary
+    StashActionPillColorRole.PrimaryContainer -> MiuixTheme.colorScheme.primaryContainer
+    StashActionPillColorRole.OnPrimaryContainer -> MiuixTheme.colorScheme.onPrimaryContainer
+    StashActionPillColorRole.Error -> MiuixTheme.colorScheme.error
+    StashActionPillColorRole.ErrorContainer -> MiuixTheme.colorScheme.errorContainer
+    StashActionPillColorRole.Outline -> MiuixTheme.colorScheme.outline
 }
 
 @Composable
@@ -433,7 +434,7 @@ private fun StashButtonContent(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MiuixTheme.textStyles.subtitle,
             fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

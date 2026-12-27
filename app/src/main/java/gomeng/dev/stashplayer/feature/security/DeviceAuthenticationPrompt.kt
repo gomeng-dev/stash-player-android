@@ -1,6 +1,6 @@
 package gomeng.dev.stashplayer.feature.security
 
-import android.os.Build
+import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.StringRes
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -29,6 +29,7 @@ fun rememberDeviceAuthenticationLauncher(
     onAuthenticationError: (CharSequence) -> Unit,
 ): (() -> Unit)? {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val viewContext = LocalView.current.context
     val contextActivity = remember(context) { context.findFragmentActivity() }
     val viewActivity = remember(viewContext) { viewContext.findFragmentActivity() }
@@ -46,8 +47,9 @@ fun rememberDeviceAuthenticationLauncher(
     val executor = remember(context) { ContextCompat.getMainExecutor(context) }
     val onAuthenticatedState by rememberUpdatedState(onAuthenticated)
     val onAuthenticationErrorState by rememberUpdatedState(onAuthenticationError)
-    val promptInfo = remember(context) { buildDeviceAuthenticationPromptInfo(context.getString(R.string.biometric_prompt_title)) }
-    val prompt = remember(activity, executor) {
+    val title = resources.getString(R.string.biometric_prompt_title)
+    val promptInfo = remember(title) { buildDeviceAuthenticationPromptInfo(title) }
+    val prompt = remember(activity, executor, resources) {
         activity?.let {
             BiometricPrompt(
                 it,
@@ -62,7 +64,7 @@ fun rememberDeviceAuthenticationLauncher(
                     }
 
                     override fun onAuthenticationFailed() {
-                        onAuthenticationErrorState(context.getString(R.string.biometric_prompt_failed))
+                        onAuthenticationErrorState(resources.getString(R.string.biometric_prompt_failed))
                     }
                 },
             )
@@ -89,17 +91,11 @@ fun deviceAuthenticationAvailabilityDescriptionRes(
     DeviceAuthenticationAvailability.Unknown -> R.string.biometric_availability_unknown
 }
 
-@Suppress("DEPRECATION")
-private fun buildDeviceAuthenticationPromptInfo(title: String): BiometricPrompt.PromptInfo {
-    val builder = BiometricPrompt.PromptInfo.Builder()
+private fun buildDeviceAuthenticationPromptInfo(title: String): BiometricPrompt.PromptInfo =
+    BiometricPrompt.PromptInfo.Builder()
         .setTitle(title)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        builder.setAllowedAuthenticators(deviceAuthenticationPromptAuthenticators())
-    } else {
-        builder.setDeviceCredentialAllowed(true)
-    }
-    return builder.build()
-}
+        .setAllowedAuthenticators(deviceAuthenticationPromptAuthenticators())
+        .build()
 
 fun deviceAuthenticationPromptAuthenticators(): Int = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 

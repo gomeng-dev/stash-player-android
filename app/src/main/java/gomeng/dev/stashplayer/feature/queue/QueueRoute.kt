@@ -1,66 +1,82 @@
 package gomeng.dev.stashplayer.feature.queue
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.app.LocalEditedScenes
+import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.local.SAVED_PLAYBACK_QUEUE_LIMIT
 import gomeng.dev.stashplayer.core.local.SavedPlaybackQueue
-import gomeng.dev.stashplayer.app.LocalStashSession
-import gomeng.dev.stashplayer.core.local.localPlaybackHistoryDisplayLimit
-import gomeng.dev.stashplayer.core.local.queueClearUndoFeedback
-import gomeng.dev.stashplayer.core.local.watchLaterAddedToQueueFeedback
-import gomeng.dev.stashplayer.core.local.watchLaterRemoveUndoFeedback
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashServerProfile
-import gomeng.dev.stashplayer.core.ui.designsystem.StashActionPill
-import gomeng.dev.stashplayer.core.ui.designsystem.StashCompactActionRow
-import gomeng.dev.stashplayer.core.ui.designsystem.StashEmptyState
-import gomeng.dev.stashplayer.core.ui.designsystem.StashEmptyStateModel
-import gomeng.dev.stashplayer.core.ui.designsystem.StashGhostButton
-import gomeng.dev.stashplayer.core.ui.designsystem.StashListMediaRow
-import gomeng.dev.stashplayer.core.ui.designsystem.StashScreenHeader
-import gomeng.dev.stashplayer.core.ui.designsystem.StashSectionHeader
-import gomeng.dev.stashplayer.core.ui.designsystem.StashSectionHeaderModel
-import gomeng.dev.stashplayer.core.ui.designsystem.StashSectionHeaderV2
-import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
+import gomeng.dev.stashplayer.core.player.formatPlayerPosition
+import gomeng.dev.stashplayer.core.ui.components.LibraryChip
+import gomeng.dev.stashplayer.core.ui.components.LibraryPill
+import gomeng.dev.stashplayer.core.ui.components.StashFastScrollRail
+import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import gomeng.dev.stashplayer.design.LocalSnackbarHostState
+import gomeng.dev.stashplayer.design.ModalBottomSheet
+import gomeng.dev.stashplayer.feature.library.LibraryHeader
+import gomeng.dev.stashplayer.feature.library.LibraryHeading
+import gomeng.dev.stashplayer.feature.library.libraryGutter
+import gomeng.dev.stashplayer.feature.library.withLibraryUpdates
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import gomeng.dev.stashplayer.R
-import gomeng.dev.stashplayer.core.ui.i18n.stashString
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private class SavedQueueLoad(val entries: List<SavedPlaybackQueue>?)
 
 @Composable
 fun QueueRoute(
@@ -71,509 +87,302 @@ fun QueueRoute(
     onOpenScene: (String, List<SceneCardModel>, Boolean) -> Unit,
     onOpenBrowse: () -> Unit,
     onOpenExplore: () -> Unit,
+    initialSection: String? = null,
+    onSectionHandled: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenSearch: () -> Unit = onOpenExplore,
+    deletedSceneIds: Set<String> = emptySet(),
 ) {
     val repository = LocalStashSession.current.library
-    val queueScenes by repository.queueScenes.collectAsState(initial = emptyList())
-    val watchLaterScenes by repository.watchLaterScenes.collectAsState(initial = emptyList())
-    val favoriteScenes by repository.favoriteScenes.collectAsState(initial = emptyList())
-    val playbackHistoryScenes by repository.playbackHistoryScenes.collectAsState(initial = emptyList())
-    val serverProfile = LocalStashSession.current.active
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val queueListState = rememberLazyListState()
-    var savedQueueToDelete by remember(savedProfile) { mutableStateOf<SavedPlaybackQueue?>(null) }
-    val savedQueues = key(savedProfile) {
-        savedProfile?.let { profile ->
-            val flow = remember(repository, profile) {
-                repository.savedPlaybackQueues(profile)
-                    .map<List<SavedPlaybackQueue>, List<SavedPlaybackQueue>?> { it }
-                    .catch { if (it is IOException) emit(null) else throw it }
-            }
-            flow.collectAsState(initial = emptyList()).value
-        } ?: if (savedProfile == null) emptyList() else null
+    val server = LocalStashSession.current.active
+    val queue by repository.queueScenes.collectAsStateWithLifecycle(initialValue = null)
+    val later by repository.watchLaterScenes.collectAsStateWithLifecycle(initialValue = null)
+    val favorites by repository.favoriteScenes.collectAsStateWithLifecycle(initialValue = null)
+    val history by repository.playbackHistoryScenes.collectAsStateWithLifecycle(initialValue = null)
+    val completed by repository.completedSceneIds.collectAsStateWithLifecycle(initialValue = emptySet())
+    val edits = LocalEditedScenes.current
+    val queueScenes = remember(queue, edits, deletedSceneIds) { queue.orEmpty().withLibraryUpdates(edits, deletedSceneIds) }
+    val laterScenes = remember(later, edits, deletedSceneIds) { later.orEmpty().withLibraryUpdates(edits, deletedSceneIds) }
+    val favoriteScenes = remember(favorites, edits, deletedSceneIds) { favorites.orEmpty().withLibraryUpdates(edits, deletedSceneIds) }
+    val historyScenes = remember(history, edits, deletedSceneIds) {
+        history.orEmpty().withLibraryUpdates(edits, deletedSceneIds).distinctBy { it.id }
     }
-    savedQueueToDelete?.let { saved ->
-        AlertDialog(
-            onDismissRequest = { savedQueueToDelete = null },
-            title = { Text(stashString(R.string.saved_queues_remove)) },
-            text = { Text(stashString(R.string.saved_queues_remove_prompt)) },
-            dismissButton = {
-                TextButton(onClick = { savedQueueToDelete = null }) { Text(stashString(android.R.string.cancel)) }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    savedQueueToDelete = null
-                    scope.launch {
-                        try {
-                            repository.deleteSavedPlaybackQueue(saved.id)
-                        } catch (_: IOException) {
-                            snackbarHostState.showSnackbar(stashString(R.string.saved_queues_remove_failed))
-                        }
-                    }
-                }) { Text(stashString(R.string.saved_queues_remove)) }
-            },
+    val queueIds = remember(queueScenes) { queueScenes.mapTo(mutableSetOf()) { it.id } }
+    val moreLater = remember(laterScenes, queueIds) { laterScenes.any { it.id !in queueIds } }
+    val scope = rememberCoroutineScope()
+    val snackbar = LocalSnackbarHostState.current
+    val currentDeleted by rememberUpdatedState(deletedSceneIds)
+    val actions = remember(repository, scope, snackbar) { LibraryQueueActions(repository, scope, snackbar) { currentDeleted } }
+    val queueListState = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { queueListState.firstVisibleItemIndex > 0 || queueListState.firstVisibleItemScrollOffset > 32 } }
+    var deleteCopy by remember(savedProfile) { mutableStateOf<SavedPlaybackQueue?>(null) }
+    var retrySaved by remember { mutableIntStateOf(0) }
+    val savedLoad = key(savedProfile, retrySaved) {
+        if (savedProfile == null) null else {
+            val flow = remember(repository, savedProfile, retrySaved) {
+                repository.savedPlaybackQueues(savedProfile)
+                    .map { entries -> SavedQueueLoad(entries.filter { it.queue.items.isNotEmpty() }) }
+                    .catch { if (it is IOException) emit(SavedQueueLoad(null)) else throw it }
+            }
+            flow.collectAsStateWithLifecycle(initialValue = null).value
+        }
+    }
+    val savedQueues = savedLoad?.entries
+    val ready = queue != null && later != null && history != null && favorites != null &&
+        (savedProfile == null || savedLoad != null)
+    deleteCopy?.let { saved ->
+        val first = saved.queue.items.first()
+        ConfirmDeleteCopy(
+            edits[first.sceneId]?.title ?: first.title, onCancel = { deleteCopy = null },
+            onDelete = { deleteCopy = null; actions.deleteCopy(saved.id) },
         )
     }
-    var playbackHistoryExpanded by remember { mutableStateOf(false) }
-    val playbackHistoryOverview = buildPlaybackHistoryOverviewModel(
-        historyCount = playbackHistoryScenes.size,
-        displayLimit = localPlaybackHistoryDisplayLimit(),
-        expanded = playbackHistoryExpanded,
+    var expanded by rememberSaveable { mutableStateOf(initialSection == "history") }
+    val sections = librarySectionPositions(
+        saved = if (savedProfile == null) null else savedQueues.orEmpty().size,
+        history = historyScenes.size, historyExpanded = expanded,
+        queue = queueScenes.size, watchLater = laterScenes.size, favorites = favoriteScenes.size,
     )
+    // A key-based anchor follows the old first row down when its neighbor moves up. Keep the
+    // viewport at the same slot for a reorder so the newly moved row stays on screen.
+    SideEffect {
+        val layout = queueListState.layoutInfo
+        if (!queueListState.isScrollInProgress && layout.totalItemsCount == sections.getValue("end")) {
+            val top = queueListState.firstVisibleItemIndex
+            val firstQueueRow = sections.getValue("queue") + 2
+            val next = queueScenes.getOrNull(top - firstQueueRow)
+            val priorKey = layout.visibleItemsInfo.firstOrNull { it.index == top }?.key as? String
+            if (next != null && priorKey != null && priorKey != "queue-${next.id}" &&
+                priorKey.removePrefix("queue-") in queueIds
+            ) {
+                queueListState.requestScrollToItem(top, queueListState.firstVisibleItemScrollOffset)
+            }
+        }
+    }
+    val shortcuts = buildMap {
+        put("queue", R.string.library_queue to queueScenes.size)
+        put("later", R.string.library_later to laterScenes.size)
+        put("fav", R.string.library_favorites to favoriteScenes.size)
+        if (savedProfile != null) put("saved", R.string.library_saved to savedQueues.orEmpty().size)
+        put("history", R.string.library_history to historyScenes.size)
+    }
+    LaunchedEffect(ready, initialSection) {
+        if (!ready || initialSection == null) return@LaunchedEffect
+        if (initialSection == "history") expanded = true
+        sections[initialSection]?.let { queueListState.requestScrollToItem(it) }
+        onSectionHandled()
+    }
 
-    fun openQueue(shuffle: Boolean, selectedSceneId: String? = null) {
-        val request = buildQueuePlaybackRequest(
-            scenes = queueScenes,
-            shuffle = shuffle,
-            selectedSceneId = selectedSceneId,
-        ) ?: return
+    fun openQueue(shuffle: Boolean, selected: String? = null) {
+        val request = buildQueuePlaybackRequest(queueScenes, shuffle, selectedSceneId = selected) ?: return
         onOpenScene(request.selectedSceneId, request.scenes, request.randomShuffle)
     }
 
-    fun moveQueuedScene(sceneId: String, direction: QueueMoveDirection) {
-        val movedScenes = moveQueueScene(queueScenes, sceneId, direction)
-        if (movedScenes == queueScenes) return
-        scope.launch { repository.restoreQueue(movedScenes) }
-    }
-
-    fun addWatchLaterToQueue(scene: SceneCardModel) {
-        if (!buildWatchLaterItemQueueActionState(scene.id, queueScenes).enabled) return
-        scope.launch {
-            repository.addToQueue(scene)
-            val feedback = watchLaterAddedToQueueFeedback(count = 1)
-            snackbarHostState.showSnackbar(
-                message = feedback.message,
-                withDismissAction = feedback.withDismissAction,
-            )
+    val gutter = libraryGutter(isFoldLikeLayout)
+    val colors = MiuixTheme.colorScheme
+    val inset = Modifier.padding(horizontal = gutter)
+    val heading = inset.padding(top = 17.dp, bottom = 4.dp)
+    Column(Modifier.fillMaxSize().background(colors.background)) {
+        LibraryHeader(gutter, onOpenSettings, onOpenSearch, stashString(R.string.library_section), scrolled)
+        if (!ready) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { InfiniteProgressIndicator(color = colors.primary) }
+            return@Column
         }
-    }
-
-    fun addHistoryToQueue(scene: SceneCardModel) {
-        if (!buildWatchLaterItemQueueActionState(scene.id, queueScenes).enabled) return
-        scope.launch {
-            repository.addToQueue(scene)
-            val feedback = watchLaterAddedToQueueFeedback(count = 1)
-            snackbarHostState.showSnackbar(
-                message = feedback.message,
-                withDismissAction = feedback.withDismissAction,
-            )
-        }
-    }
-
-    fun addAllWatchLaterToQueue() {
-        val candidates = buildWatchLaterQueueAddCandidates(
-            watchLaterScenes = watchLaterScenes,
-            queueScenes = queueScenes,
-        )
-        if (candidates.isEmpty()) return
-        scope.launch {
-            repository.addAllToQueue(candidates)
-            val feedback = watchLaterAddedToQueueFeedback(count = candidates.size)
-            snackbarHostState.showSnackbar(
-                message = feedback.message,
-                withDismissAction = feedback.withDismissAction,
-            )
-        }
-    }
-
-    fun clearQueueWithUndo() {
-        val snapshot = queueScenes
-        if (snapshot.isEmpty()) return
-        scope.launch {
-            repository.clearQueue()
-            val feedback = queueClearUndoFeedback()
-            val result = snackbarHostState.showSnackbar(
-                message = feedback.message,
-                actionLabel = feedback.actionLabel,
-                withDismissAction = feedback.withDismissAction,
-            )
-            if (
-                result == SnackbarResult.ActionPerformed &&
-                shouldRestoreClearedQueue(repository.queueSceneCount())
+        Box(Modifier.fillMaxSize()) {
+            val density = LocalDensity.current
+            var shortcutsHeight by remember(density) { mutableStateOf(48.dp) }
+            LazyColumn(
+                state = queueListState, modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 28.dp),
             ) {
-                repository.restoreQueue(snapshot)
-            }
-        }
-    }
-
-    fun removeWatchLaterWithUndo(scene: SceneCardModel) {
-        scope.launch {
-            repository.removeFromWatchLater(scene.id)
-            val feedback = watchLaterRemoveUndoFeedback()
-            val result = snackbarHostState.showSnackbar(
-                message = feedback.message,
-                actionLabel = feedback.actionLabel,
-                withDismissAction = feedback.withDismissAction,
-            )
-            if (
-                result == SnackbarResult.ActionPerformed &&
-                shouldRestoreRemovedWatchLater(repository.watchLaterSceneIds.first(), scene.id)
-            ) {
-                repository.setWatchLater(scene, true)
-            }
-        }
-    }
-
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { contentPadding ->
-        LazyColumn(
-            state = queueListState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-                .padding(if (isFoldLikeLayout) 24.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-        item {
-            StashScreenHeader(
-                title = stashString(R.string.auto_kr_0004),
-            )
-        }
-
-        if (savedProfile != null) {
-            item {
-                StashSectionHeaderV2(
-                    title = stashString(R.string.saved_queues_title),
-                    countLabel = savedQueues?.let {
-                        stashString(R.string.saved_queues_capacity, it.size, SAVED_PLAYBACK_QUEUE_LIMIT)
-                    },
-                )
-            }
-            if (savedQueues.isNullOrEmpty()) {
-                item {
-                    Text(
-                        stashString(if (savedQueues == null) R.string.saved_queues_load_failed else R.string.saved_queues_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                item(key = "shortcuts") {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .onSizeChanged { shortcutsHeight = with(density) { it.height.toDp() } }
+                            .horizontalScroll(rememberScrollState()).padding(horizontal = gutter),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        shortcuts.forEach { (section, entry) ->
+                            LibraryChip(
+                                stashString(entry.first),
+                                onClick = {
+                                    if (section == "history") expanded = true
+                                    scope.launch { queueListState.animateScrollToItem(sections.getValue(section)) }
+                                },
+                                count = entry.second,
+                            )
+                        }
+                    }
+                }
+                if (savedProfile != null) {
+                    item(key = "saved") {
+                        LibraryHeading(
+                            stashString(R.string.renewal_library_saved),
+                            savedQueues?.let { stashString(R.string.saved_queues_capacity, it.size, SAVED_PLAYBACK_QUEUE_LIMIT) },
+                            heading, action = stashString(R.string.renewal_library_save_queue), actionIcon = Icons.Outlined.CreateNewFolder,
+                            actionEnabled = savedQueues != null && savedQueues.size < SAVED_PLAYBACK_QUEUE_LIMIT &&
+                                queueScenes.isNotEmpty() && !actions.saving,
+                            onAction = { actions.saveCopy(savedProfile, queueScenes) },
+                        )
+                    }
+                    if (savedQueues.isNullOrEmpty()) {
+                        item(key = "saved-state") {
+                            if (savedQueues == null) {
+                                LibraryPill(stashString(R.string.renewal_library_more_retry), { retrySaved++ }, inset)
+                            } else {
+                                Text(
+                                    stashString(R.string.renewal_library_empty_saved), inset.padding(vertical = 6.dp),
+                                    color = colors.onSurfaceVariantSummary, fontSize = 14.sp,
+                                )
+                            }
+                        }
+                    }
+                    itemsIndexed(savedQueues.orEmpty(), key = { _, row -> "saved-${row.id}" }) { index, saved ->
+                        val first = saved.queue.items.first()
+                        val title = edits[first.sceneId]?.title ?: first.title
+                        val stamp = remember(saved.savedAt) {
+                            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(saved.savedAt))
+                        }
+                        QueueSceneRow(
+                            title, first.thumbnailUrl, server,
+                            stashString(R.string.renewal_library_from, saved.queue.items.size, formatPlayerPosition(saved.positionMs)),
+                            index, savedQueues.orEmpty().size, onOpen = { onResumeSavedQueue(saved) }, detail = stamp, modifier = inset,
+                        ) {
+                            QueueButton(
+                                Icons.Outlined.DeleteOutline, stashString(R.string.renewal_library_remove_copy, title),
+                                { deleteCopy = saved },
+                            )
+                        }
+                    }
+                }
+                item(key = "history") {
+                    LibraryHeading(
+                        stashString(R.string.library_history), historyScenes.size.toString(), heading,
+                        action = if (historyScenes.isEmpty()) null else stashString(
+                            if (expanded) R.string.renewal_library_collapse else R.string.renewal_library_expand,
+                        ),
+                        actionIcon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        trailingIcon = true, onAction = { expanded = !expanded },
                     )
                 }
-            }
-            items(savedQueues.orEmpty(), key = { it.id }) { saved ->
-                val first = saved.queue.items.first()
-                val thumbnail = rememberStashThumbnailModel(first.thumbnailUrl, serverProfile)
-                val dateLabel = remember(saved.savedAt) { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(saved.savedAt)) }
-                StashListMediaRow(
-                    title = first.title,
-                    subtitle = stashString(R.string.saved_queues_row_detail, saved.queue.items.size, dateLabel),
-                    thumbnailModel = thumbnail,
-                    onClick = { onResumeSavedQueue(saved) },
-                ) {
-                    IconButton(onClick = { savedQueueToDelete = saved }) {
-                        Icon(Icons.Outlined.Delete, contentDescription = stashString(R.string.saved_queues_remove))
+                if (historyScenes.isEmpty()) {
+                    item(key = "empty-history") { QueueEmptyRow(onOpenBrowse, inset) }
+                } else if (expanded) {
+                    itemsIndexed(historyScenes, key = { _, scene -> "history-${scene.id}" }) { index, scene ->
+                        QueueSceneRow(
+                            scene.title, scene.thumbnailUrl, server, scene.historyLabel(scene.id in completed),
+                            index, historyScenes.size, { onOpenScene(scene.id, historyScenes, false) }, modifier = inset, progress = scene.progress,
+                        ) {
+                            AddToQueueButton(scene, scene.id in queueIds) { actions.add(listOf(scene), fromHistory = true) }
+                        }
+                    }
+                }
+                item(key = "queue") {
+                    LibraryHeading(stashString(R.string.auto_kr_0004), queueScenes.size.toString(), heading)
+                }
+                if (queueScenes.isEmpty()) {
+                    item(key = "empty-queue") { QueueEmptyRow(onOpenExplore, inset) }
+                } else {
+                    item(key = "queue-actions") {
+                        QueueButtons({ openQueue(false) }, { openQueue(true) }, actions::clear, inset)
+                    }
+                    itemsIndexed(queueScenes, key = { _, scene -> "queue-${scene.id}" }) { index, scene ->
+                        val current = currentSceneId == scene.id
+                        val status = if (current) stashString(R.string.renewal_library_current) else scene.durationText
+                        QueueSceneRow(
+                            scene.title, scene.thumbnailUrl, server, "${index + 1}/${queueScenes.size} · $status",
+                            index, queueScenes.size, { openQueue(false, scene.id) }, modifier = inset, progress = scene.progress, current = current,
+                        ) {
+                            QueueButton(
+                                Icons.Outlined.ArrowUpward, stashString(R.string.auto_kr_0495, scene.title),
+                                { actions.move(scene.id, QueueMoveDirection.Up) }, enabled = index > 0,
+                            )
+                            QueueButton(
+                                Icons.Outlined.ArrowDownward, stashString(R.string.auto_kr_0496, scene.title),
+                                { actions.move(scene.id, QueueMoveDirection.Down) }, enabled = index < queueScenes.lastIndex,
+                            )
+                            QueueButton(
+                                Icons.Outlined.Close,
+                                stashString(R.string.renewal_library_remove, stashString(R.string.library_queue), scene.title),
+                                { actions.remove(scene.id) },
+                            )
+                        }
+                    }
+                }
+                item(key = "later") {
+                    LibraryHeading(
+                        stashString(R.string.library_later), laterScenes.size.toString(), inset.padding(top = 17.dp),
+                        action = if (laterScenes.isEmpty()) null else stashString(R.string.renewal_library_add_all),
+                        actionIcon = Icons.AutoMirrored.Outlined.PlaylistAdd, actionEnabled = moreLater,
+                        onAction = { actions.add(laterScenes) },
+                    )
+                }
+                if (laterScenes.isEmpty()) {
+                    item(key = "empty-later") { QueueEmptyRow(onOpenExplore, inset) }
+                } else {
+                    item(key = "later-gutter") { Spacer(Modifier.height(4.dp)) }
+                    itemsIndexed(laterScenes, key = { _, scene -> "later-${scene.id}" }) { index, scene ->
+                        QueueSceneRow(
+                            scene.title, scene.thumbnailUrl, server, scene.libraryLabel(),
+                            index, laterScenes.size, { onOpenScene(scene.id, laterScenes, false) }, modifier = inset, progress = scene.progress,
+                        ) {
+                            AddToQueueButton(scene, scene.id in queueIds) { actions.add(listOf(scene)) }
+                            QueueButton(
+                                Icons.Outlined.Close,
+                                stashString(R.string.renewal_library_remove, stashString(R.string.library_later), scene.title),
+                                { actions.removeLater(scene) },
+                            )
+                        }
+                    }
+                }
+                item(key = "fav") {
+                    LibraryHeading(stashString(R.string.library_favorites), favoriteScenes.size.toString(), heading)
+                }
+                if (favoriteScenes.isEmpty()) {
+                    item(key = "empty-favorites") { QueueEmptyRow(onOpenBrowse, inset) }
+                } else {
+                    itemsIndexed(favoriteScenes, key = { _, scene -> "fav-${scene.id}" }) { index, scene ->
+                        QueueSceneRow(
+                            scene.title, scene.thumbnailUrl, server, scene.libraryLabel(),
+                            index, favoriteScenes.size, { onOpenScene(scene.id, favoriteScenes, false) }, modifier = inset, progress = scene.progress,
+                        ) {
+                            QueueButton(
+                                Icons.Filled.Favorite,
+                                stashString(R.string.renewal_library_remove, stashString(R.string.library_favorites), scene.title),
+                                { actions.removeFavorite(scene) }, tint = colors.primary,
+                            )
+                        }
                     }
                 }
             }
-        }
-
-        item {
-            StashSectionHeader(
-                state = StashSectionHeaderModel(
-                    title = playbackHistoryOverview.title,
-                    itemCount = playbackHistoryOverview.itemCount,
-                    subtitle = playbackHistoryOverview.subtitle,
-                    actionLabel = if (playbackHistoryOverview.actionEnabled) playbackHistoryOverview.actionLabel else null,
-                ),
-                onActionClick = if (playbackHistoryOverview.actionEnabled) {
-                    { playbackHistoryExpanded = !playbackHistoryExpanded }
-                } else {
-                    null
-                },
-            )
-        }
-        if (playbackHistoryOverview.showInlineRows) {
-            if (playbackHistoryScenes.isEmpty()) {
-                item {
-                    StashEmptyState(
-                        state = StashEmptyStateModel(
-                            title = stringResource(R.string.queue_playback_history_empty_title),
-                            message = stringResource(R.string.queue_playback_history_empty_message),
-                            primaryActionLabel = stringResource(R.string.queue_explore_entry_label),
-                        ),
-                        onPrimaryAction = onOpenBrowse,
-                    )
-                }
-            } else {
-                items(playbackHistoryScenes, key = { "history-${it.id}" }) { scene ->
-                    val queueAction = buildWatchLaterItemQueueActionState(scene.id, queueScenes)
-                    QueueSceneRow(
-                        scene = scene,
-                        onOpenScene = { sceneId -> onOpenScene(sceneId, playbackHistoryScenes, false) },
-                        serverProfile = serverProfile,
-                        actionLabel = queueAction.label,
-                        actionEnabled = queueAction.enabled,
-                        onAction = { addHistoryToQueue(scene) },
-                    )
-                }
-            }
-        } else if (playbackHistoryScenes.isEmpty()) {
-            item {
-                StashEmptyState(
-                    state = StashEmptyStateModel(
-                        title = stringResource(R.string.queue_playback_history_empty_title),
-                        message = stringResource(R.string.queue_playback_history_empty_message),
-                        primaryActionLabel = stringResource(R.string.queue_explore_entry_label),
-                    ),
-                    onPrimaryAction = onOpenBrowse,
+            if (sections.getValue("end") > 16) {
+                StashFastScrollRail(
+                    state = queueListState, itemCount = sections.getValue("end") - 1, firstItemIndex = 1,
+                    label = { index ->
+                        val section = sections.entries.last { it.value <= index + 1 }.key
+                        stashString(shortcuts.getValue(section).first)
+                    },
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(top = shortcutsHeight),
                 )
             }
         }
-
-        item {
-            StashSectionHeader(
-                state = StashSectionHeaderModel(
-                    title = stashString(R.string.auto_kr_0506),
-                    itemCount = queueScenes.size,
-                ),
-            )
-        }
-        if (queueScenes.isNotEmpty()) {
-            item {
-                QueueBulkActionRow(
-                    onPlayAll = { openQueue(shuffle = false) },
-                    onShuffleAll = { openQueue(shuffle = true) },
-                    onClearQueue = ::clearQueueWithUndo,
-                )
-            }
-        }
-        if (queueScenes.isEmpty()) {
-            item {
-                StashEmptyState(
-                    state = StashEmptyStateModel(
-                        title = stashString(R.string.auto_kr_0507),
-                        message = stashString(R.string.auto_kr_0508),
-                        primaryActionLabel = stringResource(R.string.queue_explore_entry_label),
-                    ),
-                    onPrimaryAction = onOpenBrowse,
-                )
-            }
-        } else {
-            items(queueScenes, key = { "queue-${it.id}" }) { scene ->
-                val index = queueScenes.indexOfFirst { it.id == scene.id }
-                val rowContext = buildQueueRowContext(
-                    scenes = queueScenes,
-                    sceneId = scene.id,
-                    currentSceneId = currentSceneId,
-                )
-                QueueSceneRow(
-                    scene = scene,
-                    rowContext = rowContext,
-                    onOpenScene = { sceneId -> openQueue(shuffle = false, selectedSceneId = sceneId) },
-                    serverProfile = serverProfile,
-                    actionLabel = stashString(R.string.auto_kr_0504),
-                    onAction = { scope.launch { repository.removeFromQueue(scene.id) } },
-                    moveUpLabel = "↑",
-                    onMoveUp = { moveQueuedScene(scene.id, QueueMoveDirection.Up) },
-                    moveUpEnabled = index > 0,
-                    moveDownLabel = "↓",
-                    onMoveDown = { moveQueuedScene(scene.id, QueueMoveDirection.Down) },
-                    moveDownEnabled = index >= 0 && index < queueScenes.lastIndex,
-                )
-            }
-        }
-
-        item {
-            StashSectionHeader(
-                state = StashSectionHeaderModel(
-                    title = stashString(R.string.auto_kr_0016),
-                    itemCount = watchLaterScenes.size,
-                ),
-            )
-        }
-        if (watchLaterScenes.isNotEmpty()) {
-            item {
-                WatchLaterBulkActionRow(
-                    onAddAllToQueue = ::addAllWatchLaterToQueue,
-                    addAllEnabled = buildWatchLaterQueueAddCandidates(watchLaterScenes, queueScenes).isNotEmpty(),
-                )
-            }
-        }
-        if (watchLaterScenes.isEmpty()) {
-            item {
-                StashEmptyState(
-                    state = StashEmptyStateModel(
-                        title = stashString(R.string.auto_kr_0511),
-                        message = stashString(R.string.auto_kr_0512),
-                        primaryActionLabel = stringResource(R.string.queue_explore_entry_label),
-                    ),
-                    onPrimaryAction = onOpenExplore,
-                )
-            }
-        } else {
-            items(watchLaterScenes, key = { "later-${it.id}" }) { scene ->
-                val queueAction = buildWatchLaterItemQueueActionState(scene.id, queueScenes)
-                QueueSceneRow(
-                    scene = scene,
-                    onOpenScene = { sceneId -> onOpenScene(sceneId, watchLaterScenes, false) },
-                    serverProfile = serverProfile,
-                    actionLabel = queueAction.label,
-                    actionEnabled = queueAction.enabled,
-                    onAction = { addWatchLaterToQueue(scene) },
-                    secondaryActionLabel = stashString(R.string.auto_kr_0144),
-                    onSecondaryAction = { removeWatchLaterWithUndo(scene) },
-                )
-            }
-        }
-
-        item {
-            StashSectionHeader(
-                state = StashSectionHeaderModel(
-                    title = stashString(R.string.auto_kr_0238),
-                    itemCount = favoriteScenes.size,
-                ),
-            )
-        }
-        if (favoriteScenes.isEmpty()) {
-            item {
-                StashEmptyState(
-                    state = StashEmptyStateModel(
-                        title = stashString(R.string.auto_kr_0514),
-                        message = stashString(R.string.auto_kr_0515),
-                        primaryActionLabel = stringResource(R.string.queue_explore_entry_label),
-                    ),
-                    onPrimaryAction = onOpenBrowse,
-                )
-            }
-        } else {
-            items(favoriteScenes, key = { "favorite-${it.id}" }) { scene ->
-                QueueSceneRow(
-                    scene = scene,
-                    onOpenScene = { sceneId -> onOpenScene(sceneId, favoriteScenes, false) },
-                    serverProfile = serverProfile,
-                    actionLabel = stashString(R.string.auto_kr_0144),
-                    onAction = { scope.launch { repository.setFavorite(scene, false) } },
-                )
-            }
-        }
-}
-
-}
-
-}
-
-@Composable
-private fun QueueBulkActionRow(
-    onPlayAll: () -> Unit,
-    onShuffleAll: () -> Unit,
-    onClearQueue: () -> Unit,
-) {
-    StashCompactActionRow(
-        actions = buildQueueBulkActionModels(),
-        onActionClick = { actionId ->
-            when (actionId) {
-                "play_all" -> onPlayAll()
-                "shuffle_all" -> onShuffleAll()
-                "clear_queue" -> onClearQueue()
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun WatchLaterBulkActionRow(
-    onAddAllToQueue: () -> Unit,
-    addAllEnabled: Boolean,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StashCompactActionRow(
-            actions = buildWatchLaterBulkActionModels(addAllEnabled),
-            onActionClick = { actionId ->
-                if (actionId == "add_all_to_queue") {
-                    onAddAllToQueue()
-                }
-            },
-        )
-        Text(
-            text = if (addAllEnabled) {
-                stashString(R.string.auto_kr_0516)
-            } else {
-                stashString(R.string.auto_kr_0517)
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
 @Composable
-private fun QueueSceneRow(
-    scene: SceneCardModel,
-    rowContext: QueueRowContext? = null,
-    onOpenScene: (String) -> Unit,
-    serverProfile: StashServerProfile?,
-    actionLabel: String,
-    actionEnabled: Boolean = true,
-    onAction: () -> Unit,
-    secondaryActionLabel: String? = null,
-    onSecondaryAction: (() -> Unit)? = null,
-    moveUpLabel: String? = null,
-    onMoveUp: (() -> Unit)? = null,
-    moveUpEnabled: Boolean = false,
-    moveDownLabel: String? = null,
-    onMoveDown: (() -> Unit)? = null,
-    moveDownEnabled: Boolean = false,
-) {
-    val visualModel = buildQueueSceneVisualModel(
-        scene = scene,
-        rowContext = rowContext,
-        actionLabel = actionLabel,
-        actionEnabled = actionEnabled,
-        secondaryActionLabel = secondaryActionLabel,
-        moveUpLabel = moveUpLabel,
-        moveUpEnabled = moveUpEnabled,
-        moveDownLabel = moveDownLabel,
-        moveDownEnabled = moveDownEnabled,
-    )
-    val thumbnailModel = rememberStashThumbnailModel(visualModel.thumbnailUrl, serverProfile)
-    StashListMediaRow(
-        title = visualModel.title,
-        subtitle = visualModel.subtitle,
-        thumbnailModel = thumbnailModel,
-        thumbnailContentDescription = visualModel.title,
-        progress = visualModel.progress,
-        currentLabel = visualModel.currentLabel,
-        current = visualModel.current,
-        contentDescription = visualModel.accessibilityLabel,
-        onClick = { onOpenScene(scene.id) },
-        trailingActions = {
-            visualModel.actions.forEach { action ->
-                when (action.style) {
-                    QueueVisualActionStyle.CompactPill -> StashActionPill(
-                        label = action.label,
-                        onClick = { handleQueueRowAction(action.id, onAction, onSecondaryAction, onMoveUp, onMoveDown) },
-                        enabled = action.enabled,
-                        destructive = action.destructive,
-                        contentDescription = action.accessibilityLabel,
-                    )
-
-                    QueueVisualActionStyle.Ghost -> StashGhostButton(
-                        text = action.label,
-                        onClick = { handleQueueRowAction(action.id, onAction, onSecondaryAction, onMoveUp, onMoveDown) },
-                        enabled = action.enabled,
-                        contentDescription = action.accessibilityLabel,
-                    )
-                }
+private fun ConfirmDeleteCopy(title: String, onCancel: () -> Unit, onDelete: () -> Unit) {
+    val colors = MiuixTheme.colorScheme
+    ModalBottomSheet(onDismissRequest = onCancel) {
+        Column(
+            Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stashString(R.string.renewal_library_delete_copy_title), color = colors.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stashString(R.string.renewal_library_delete_copy_message, title), color = colors.onSurfaceVariantSummary, fontSize = 15.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LibraryPill(stashString(android.R.string.cancel), onCancel, Modifier.weight(1f))
+                LibraryPill(stashString(R.string.auto_kr_0081), onDelete, Modifier.weight(1f), destructive = true)
             }
-        },
-    )
-}
-
-private fun handleQueueRowAction(
-    actionId: String,
-    onAction: () -> Unit,
-    onSecondaryAction: (() -> Unit)?,
-    onMoveUp: (() -> Unit)?,
-    onMoveDown: (() -> Unit)?,
-) {
-    when (actionId) {
-        "move_up" -> onMoveUp?.invoke()
-        "move_down" -> onMoveDown?.invoke()
-        "primary" -> onAction()
-        "secondary" -> onSecondaryAction?.invoke()
+        }
     }
 }

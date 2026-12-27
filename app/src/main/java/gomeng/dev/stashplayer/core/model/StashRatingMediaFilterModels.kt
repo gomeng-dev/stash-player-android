@@ -98,6 +98,20 @@ enum class StashVideoResolution(val id: String, val label: String) {
     P4K("4k", stashString(R.string.auto_kr_0125)),
 }
 
+internal fun sceneResolutionLabel(width: Int?, height: Int?): String? {
+    val h = height?.takeIf { it > 0 } ?: return null
+    // Rotation must not turn a 1080p clip into a 1440p clip.
+    val edge = width?.takeIf { it > 0 }?.let { minOf(it, h) } ?: h
+    return when {
+        edge >= 2160 -> "4K"
+        edge >= 1440 -> "1440p"
+        edge >= 1080 -> "1080p"
+        edge >= 720 -> "720p"
+        width != null && width > 0 -> "${edge}p"
+        else -> null
+    }
+}
+
 data class StashResolutionFilterOption(
     val resolution: StashVideoResolution?,
     val label: String,
