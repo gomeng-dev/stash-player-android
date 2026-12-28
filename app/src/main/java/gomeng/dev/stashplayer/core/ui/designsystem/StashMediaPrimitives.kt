@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -17,6 +18,7 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import gomeng.dev.stashplayer.design.StashTextAction
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -109,7 +111,7 @@ fun StashMetadataBadge(
     ) {
         Text(
             text = badge.displayLabel,
-            modifier = Modifier.padding(horizontal = StashSpacing.ChipGap, vertical = 3.dp),
+            modifier = Modifier.wrapContentSize().padding(horizontal = StashSpacing.ChipGap, vertical = 3.dp),
             style = MiuixTheme.textStyles.footnote2,
             maxLines = stashMediaPrimitivePolicy().metadataBadgeMaxLines,
             overflow = TextOverflow.Ellipsis,
@@ -133,7 +135,7 @@ fun StashTagChip(
     ) {
         Text(
             text = tag.displayLabel,
-            modifier = Modifier.padding(horizontal = StashSpacing.ChipGap, vertical = 3.dp),
+            modifier = Modifier.wrapContentSize().padding(horizontal = StashSpacing.ChipGap, vertical = 3.dp),
             style = MiuixTheme.textStyles.footnote2,
             maxLines = stashMediaPrimitivePolicy().tagChipMaxLines,
             overflow = TextOverflow.Ellipsis,
@@ -168,7 +170,10 @@ fun StashVisibilityFilterChip(
         contentColor = contentColor,
         border = BorderStroke(1.dp, borderColor),
     ) {
-        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { label() }
+        Box(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) { label() }
     }
 }
 

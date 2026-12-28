@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shift the overlapping triangles slightly right to center their visual weight inside the safe circle. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_stash_play"
+    android:insetLeft="10.5%"
+    android:insetRight="7.5%"
+    android:insetTop="9%"
+    android:insetBottom="9%" />

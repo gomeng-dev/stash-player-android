@@ -6,6 +6,13 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-28
+
+- **English** Centered text in settings, filters and badges, and corrected the Chinese stream labels. The app icon now matches the home screen’s play symbol and supports Android themed icons.
+- **한국어** 설정 선택지와 필터, 배지의 글자를 가운데로 맞추고 중국어 스트림 옵션의 번역을 바로잡았습니다. 앱 아이콘은 홈 화면의 재생 기호로 바뀌었으며 Android 테마 아이콘을 지원합니다.
+- **简体中文** 设置选项、筛选标签和徽标的文字已居中对齐，并修正了默认视频流选项的中文翻译。应用图标改用首页的播放标志，并支持 Android 主题图标。
+- **繁體中文** 設定選項、篩選標籤和徽章的文字已置中對齊，並修正了預設串流選項的中文翻譯。應用程式圖示改用首頁的播放標誌，並支援 Android 主題圖示。
+
 ## [1.17.0] - 2026-12-28
 
 - **English** The new MIUIX screens keep each tab’s location. Open a playlist in fullscreen, queue a video next, zoom and pan, or keep watching in the mini player. Feedback appears at the bottom.

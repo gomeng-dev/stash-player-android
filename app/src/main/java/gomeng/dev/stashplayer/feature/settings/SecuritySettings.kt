@@ -2,7 +2,6 @@ package gomeng.dev.stashplayer.feature.settings
 
 import android.os.Build
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,12 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,6 +44,7 @@ import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.security.DeviceAuthenticationAvailability
 import gomeng.dev.stashplayer.core.security.RecentsPrivacyProtection
 import gomeng.dev.stashplayer.core.security.resolveRecentsPrivacyProtection
+import gomeng.dev.stashplayer.core.ui.components.StashMark
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
 import gomeng.dev.stashplayer.design.ModalBottomSheet
 import gomeng.dev.stashplayer.feature.security.deviceAuthenticationAvailabilityDescriptionRes
@@ -184,7 +182,7 @@ private fun ColumnScope.RecentPreview(hidden: Boolean?, onChange: (Boolean) -> U
             Icon(Icons.Outlined.VisibilityOff, null, Modifier.size(34.dp), tint = colors.primary)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(19.dp).clip(RoundedCornerShape(5.dp)))
+                StashMark(Modifier.size(19.dp))
                 Text(stringResource(R.string.renewal_library_brand), fontWeight = FontWeight.Bold)
             }
             Box(

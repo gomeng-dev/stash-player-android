@@ -1,8 +1,10 @@
 package gomeng.dev.stashplayer.feature.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -11,14 +13,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -27,9 +33,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import gomeng.dev.stashplayer.core.ui.designsystem.StashVisibilityFilterChip
 import gomeng.dev.stashplayer.design.StashSwitch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -134,6 +140,43 @@ private fun PhoneSettingRow(
     }
 }
 
+/** A 40dp choice on a 48dp target. Both grow when the label wraps or the user enlarges text. */
+@Composable
+internal fun PhoneSettingChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = MiuixTheme.colorScheme
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = 50.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 4.dp)
+            .background(
+                if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
+                RoundedCornerShape(20.dp),
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = when {
+                !enabled -> colors.disabledOnSurface
+                selected -> colors.onPrimaryContainer
+                else -> colors.onSurface
+            },
+            style = MiuixTheme.textStyles.body1,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 /** The selected value and the callback both use the original label resource, never an option index. */
 @Composable
 internal fun PhoneSettingChoice(
@@ -147,26 +190,26 @@ internal fun PhoneSettingChoice(
     onSelect: (Int) -> Unit,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().settingTarget(title).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth().settingTarget(title).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             stringResource(title), modifier = Modifier.semantics { heading() },
-            style = MiuixTheme.textStyles.main, fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurfaceSecondary,
+            style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.Medium,
         )
         FlowRow(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             labels.forEach { label ->
-                StashVisibilityFilterChip(
-                    modifier = Modifier.settingTarget(label).heightIn(min = 44.dp),
+                PhoneSettingChip(
+                    label = stringResource(label),
+                    modifier = Modifier.settingTarget(label),
                     selected = label == selected,
                     enabled = enabled,
                     // The active label can lag a tap while the parent saves its last selection.
                     onClick = { onSelect(label) },
-                    label = { Text(stringResource(label), style = MiuixTheme.textStyles.body1) },
                 )
             }
         }

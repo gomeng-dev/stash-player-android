@@ -174,11 +174,11 @@
     <string name="settings_category_development_description">開啟或關閉播放器調試顯示。</string>
     <string name="settings_default_stream_preference_title">預設串流</string>
     <string name="settings_default_stream_preference_description">選擇播放器首先使用的串流優先權。</string>
-    <string name="settings_stream_preference_auto_label">汽車</string>
+    <string name="settings_stream_preference_auto_label">自動</string>
     <string name="settings_stream_preference_auto_description">讓應用程式從 Stash 傳回的候選流中選擇一個穩定的流。</string>
     <string name="settings_stream_preference_direct_label">優先直接播放</string>
     <string name="settings_stream_preference_direct_description">先試試原來的Direct流。</string>
-    <string name="settings_stream_preference_hls_label">HLS第一</string>
+    <string name="settings_stream_preference_hls_label">優先 HLS</string>
     <string name="settings_stream_preference_hls_description">首先嘗試HLS 流。</string>
     <string name="settings_playback_end_action_title">播放結束時</string>
     <string name="settings_playback_end_action_description">選擇影片播放結束後播放器執行的操作。</string>

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
@@ -31,7 +30,6 @@ import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
-import gomeng.dev.stashplayer.core.ui.designsystem.StashVisibilityFilterChip
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
 import gomeng.dev.stashplayer.design.StashDialog
 import gomeng.dev.stashplayer.design.StashTextAction
@@ -109,14 +107,13 @@ internal fun ShortsMaxDurationSliderCard(
             FlowRow(
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 listOf(60, 90, 120, 180).forEach { seconds ->
-                    StashVisibilityFilterChip(
-                        modifier = Modifier.testTag("shorts-preset-$seconds").heightIn(min = 44.dp),
+                    PhoneSettingChip(
+                        label = stringResource(copy.valueLabel, seconds),
+                        modifier = Modifier.testTag("shorts-preset-$seconds"),
                         selected = duration == seconds,
                         onClick = { commit(seconds) },
-                        label = { Text(stringResource(copy.valueLabel, seconds), style = MiuixTheme.textStyles.body1) },
                     )
                 }
             }

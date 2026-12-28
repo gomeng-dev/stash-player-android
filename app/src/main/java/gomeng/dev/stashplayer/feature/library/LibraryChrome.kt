@@ -1,6 +1,5 @@
 package gomeng.dev.stashplayer.feature.library
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,10 +13,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -30,6 +25,7 @@ import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.player.formatPlayerPosition
 import gomeng.dev.stashplayer.core.ui.components.LibraryIconButton
+import gomeng.dev.stashplayer.core.ui.components.StashMark
 import gomeng.dev.stashplayer.core.ui.components.currentWindowSizeDp
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import kotlin.math.roundToLong
@@ -93,47 +89,6 @@ internal fun LibraryHeader(
             ImageVector.vectorResource(R.drawable.renewal_library_settings), stashString(R.string.navigation_settings_label), onOpenSettings,
             background = colors.surfaceContainerHigh, size = 23.dp,
         )
-    }
-}
-
-@Composable
-private fun StashMark() {
-    val accent = MiuixTheme.colorScheme.primary
-    Canvas(Modifier.size(33.dp)) {
-        scale(size.width / 40f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-            val mark = Path().apply {
-                moveTo(0f, 20f)
-                cubicTo(0f, 4f, 4f, 0f, 20f, 0f)
-                cubicTo(36f, 0f, 40f, 4f, 40f, 20f)
-                cubicTo(40f, 36f, 36f, 40f, 20f, 40f)
-                cubicTo(4f, 40f, 0f, 36f, 0f, 20f)
-                close()
-            }
-            drawPath(mark, Brush.linearGradient(
-                listOf(androidx.compose.ui.graphics.lerp(accent, Color.White, .3f), accent),
-                end = androidx.compose.ui.geometry.Offset(29.6f, 40f),
-            ))
-            val echo = Path().apply {
-                moveTo(9f, 11f)
-                quadraticTo(9f, 8f, 12f, 9.6f)
-                lineTo(26f, 18f)
-                quadraticTo(29f, 20f, 26f, 22f)
-                lineTo(12f, 30.4f)
-                quadraticTo(9f, 32f, 9f, 29f)
-                close()
-            }
-            drawPath(echo, Color.White.copy(alpha = .48f))
-            val play = Path().apply {
-                moveTo(15.5f, 11.8f)
-                quadraticTo(15.5f, 9f, 18f, 10.5f)
-                lineTo(31f, 18.5f)
-                quadraticTo(33.3f, 20f, 31f, 21.5f)
-                lineTo(18f, 29.5f)
-                quadraticTo(15.5f, 31f, 15.5f, 28.2f)
-                close()
-            }
-            drawPath(play, Color.White)
-        }
     }
 }
 
