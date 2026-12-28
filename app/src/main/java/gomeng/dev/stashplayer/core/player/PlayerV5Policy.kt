@@ -1,6 +1,5 @@
 package gomeng.dev.stashplayer.core.player
 
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -12,8 +11,6 @@ internal fun precisionDivisor(liftDp: Float): Int = when {
 
 internal fun precisionSeek(fraction: Float, delta: Float, liftDp: Float): Float =
     (fraction + delta / precisionDivisor(liftDp)).coerceIn(0f, 1f)
-
-internal fun shouldOfferSeekUndo(fromMs: Long, targetMs: Long): Boolean = abs(targetMs - fromMs) >= 30_000
 
 internal data class VideoZoom(
     val scale: Float = 1f,

@@ -13,7 +13,6 @@
     <string name="player_v5_shrink">缩小画面</string>
     <string name="player_v5_reset_zoom">还原缩放</string>
     <string name="player_v5_undo">撤消</string>
-    <string name="player_v5_undo_seek">撤消跳转 · %1$s</string>
     <string name="player_v5_precision">精细定位 · 1/%1$d</string>
     <string name="player_v5_drag_hint">向上拖动以精细定位</string>
     <string name="player_v5_up_next">%1$d 秒后播放下一个视频</string>
@@ -42,8 +41,6 @@
     <string name="player_v5_guide_preview">预览后松开跳转</string>
     <string name="player_v5_guide_precision">从进度条向上拖动</string>
     <string name="player_v5_guide_precision_detail">以四分之一或十六分之一的速度精确定位</string>
-    <string name="player_v5_guide_large_seek">拖动快进或快退至少 30 秒</string>
-    <string name="player_v5_guide_undo">5 秒内可撤销</string>
     <string name="player_v5_guide_pinch">双指张开</string>
     <string name="player_v5_guide_pan">最多放大 4 倍，拖动可平移</string>
     <string name="player_v5_guide_reset">点按缩放倍数</string>

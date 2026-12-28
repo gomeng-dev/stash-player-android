@@ -14,11 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.PlayerPlaybackQueue
-import gomeng.dev.stashplayer.core.player.formatPlayerPosition
-import gomeng.dev.stashplayer.core.player.shouldOfferSeekUndo
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
 import kotlinx.coroutines.CoroutineStart
@@ -33,7 +32,6 @@ internal class PlayerNotice(
     val text: String,
     val retry: Boolean = false,
     val queue: PlayerPlaybackQueue? = null,
-    val seekUndo: Boolean = false,
     val action: (() -> Unit)? = null,
 )
 
@@ -41,18 +39,6 @@ internal class PlayerNoticeState {
     var value by mutableStateOf<PlayerNotice?>(null)
     fun show(message: String) {
         value = PlayerNotice(message)
-    }
-
-    fun onSeek(origin: Long, target: Long, allowUndo: Boolean, restore: () -> Unit) {
-        if (allowUndo && shouldOfferSeekUndo(origin, target)) {
-            value = PlayerNotice(
-                stashString(R.string.player_v5_undo_seek, formatPlayerPosition(origin)),
-                seekUndo = true,
-                action = restore,
-            )
-        } else if (value?.seekUndo == true) {
-            value = null
-        }
     }
 }
 
@@ -101,8 +87,12 @@ internal fun PlayerNoticeBar(modifier: Modifier) {
 // The host stays at the system bar. Transport controls make room for the animated message.
 @Composable
 internal fun BoxScope.PlayerBottomNotices(onHeightChanged: (Int) -> Unit) {
+    // MIUIX 0.9.4 includes 12 dp of bottom content padding even in an empty SnackbarHost.
+    val emptyHostHeight = with(LocalDensity.current) { 12.dp.roundToPx() }
     PlayerNoticeBar(
         Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth()
-            .navigationBarsPadding().onSizeChanged { onHeightChanged(it.height) },
+            .navigationBarsPadding().onSizeChanged {
+                onHeightChanged(if (it.height > emptyHostHeight) it.height else 0)
+            },
     )
 }

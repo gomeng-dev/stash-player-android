@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.AspectRatioMode
@@ -46,6 +47,7 @@ internal fun PlayerBottomControls(
     state: PlayerOverlayState,
     callbacks: PlayerOverlayCallbacks,
     layout: PlayerControlsLayout,
+    bottomInset: Dp,
     displayedPositionMs: Long,
     sliderFraction: Float,
     transportState: PlayerOverlayTransportUiState,
@@ -71,12 +73,13 @@ internal fun PlayerBottomControls(
     Column(
         modifier = modifier.fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x6B060916), Color(0xCD050714))))
+            .padding(bottom = bottomInset)
             .then(if (tools.fullscreen) Modifier.navigationBarsPadding().displayCutoutPadding() else Modifier)
             .padding(horizontal = if (wide) 36.dp else 15.dp)
             .padding(
                 top = if (short) 0.dp else 12.dp,
                 bottom = when {
-                    tools.fullscreen -> 0.dp // The bottom snackbar host already reserves its own margin.
+                    tools.fullscreen -> 0.dp
                     short -> 4.dp
                     else -> 12.dp
                 },

@@ -247,8 +247,9 @@ internal fun DeviceMoviePlayer(movie: DeviceMovie, files: PlayerDeviceFiles, set
             }
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { lower = it }
+                    .background(Color(0x77000000))
                     .padding(bottom = with(LocalDensity.current) { noticeHeightPx.toDp() })
-                    .background(Color(0x77000000)).navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
+                    .navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val displayed = preview ?: position

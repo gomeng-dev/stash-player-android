@@ -6,6 +6,13 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
+## [1.17.3] - 2026-12-28
+
+- **English** Seeking no longer shows an undo message. Fullscreen controls now extend to the bottom edge without a gap.
+- **한국어** 영상 탐색 후 뜨던 이동 취소 알림을 없앴습니다. 전체화면에서 하단 조작부와 화면 끝 사이의 빈 공간을 제거했습니다.
+- **简体中文** 调整播放进度后不再显示撤销提示。全屏播放时，底部控制栏紧贴屏幕下边缘，不再留白。
+- **繁體中文** 調整播放進度後不再顯示復原提示。全螢幕播放時，底部控制列緊貼螢幕下緣，不再留白。
+
 ## [1.17.2] - 2026-12-28
 
 - **English** Centered the video information close button and the photo details button. Library scan and saved filter actions stack when labels need more room. Photo viewer tools and ratings stay readable in light mode.

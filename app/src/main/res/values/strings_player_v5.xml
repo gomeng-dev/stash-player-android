@@ -13,7 +13,6 @@
     <string name="player_v5_shrink">화면 축소</string>
     <string name="player_v5_reset_zoom">확대 초기화</string>
     <string name="player_v5_undo">실행 취소</string>
-    <string name="player_v5_undo_seek">이동 취소 · %1$s</string>
     <string name="player_v5_precision">정밀 탐색 · 1/%1$d</string>
     <string name="player_v5_drag_hint">위로 끌어 정밀 탐색</string>
     <string name="player_v5_up_next">다음 영상 · %1$d초 후 재생</string>
@@ -42,8 +41,6 @@
     <string name="player_v5_guide_preview">미리 본 위치로 이동</string>
     <string name="player_v5_guide_precision">진행 막대에서 위로 끌기</string>
     <string name="player_v5_guide_precision_detail">1/4배·1/16배로 정밀 탐색</string>
-    <string name="player_v5_guide_large_seek">30초 이상 드래그 이동</string>
-    <string name="player_v5_guide_undo">5초 안에 이동 취소</string>
     <string name="player_v5_guide_pinch">두 손가락 벌리기</string>
     <string name="player_v5_guide_pan">최대 4배 확대 후 밀어 이동</string>
     <string name="player_v5_guide_reset">확대 배율 탭</string>

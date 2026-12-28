@@ -36,12 +36,12 @@ internal fun PlayerSystemBarsEffect(
         controller?.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (hideSystemBars) {
-            controller?.hide(WindowInsetsCompat.Type.statusBars())
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
         } else {
-            controller?.show(WindowInsetsCompat.Type.statusBars())
+            controller?.show(WindowInsetsCompat.Type.systemBars())
         }
         onDispose {
-            controller?.show(WindowInsetsCompat.Type.statusBars())
+            controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
 }

@@ -870,13 +870,12 @@ private fun PlaybackPreferences.RealPlayerRoute(
         { targetPositionMs -> findStashSpriteAtTime(stream.spriteFrames, targetPositionMs / 1000.0) }
     }
 
-    fun performSeek(targetPositionMs: Long, resume: Boolean? = null, allowUndo: Boolean = false) {
+    fun performSeek(targetPositionMs: Long, resume: Boolean? = null) {
         if (resumePromptVisible) {
             seekPreviewState = PlayerSeekPreviewControllerState()
             startFromPrompt(targetPositionMs.coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE))
             return
         }
-        val before = controller.player.currentPosition.coerceAtLeast(0L)
         markPlayerInteraction()
         val update = PlayerSeekPreviewController.releaseSeek(
             state = seekPreviewState,
@@ -887,14 +886,10 @@ private fun PlaybackPreferences.RealPlayerRoute(
         )
         seekPreviewState = update.state
         session.reporting.markSeek()
-        notices.onSeek(before, update.targetPositionMs, allowUndo) {
-            // Undo restores the timestamp. A newer pause or play command still applies.
-            performSeek(before)
-        }
         controller.seekTo(update.targetPositionMs, resumePlayback = resume ?: update.resumePlayback)
         positionMs = update.targetPositionMs
     }
-    val seekTo: (Long) -> Unit = { performSeek(it, allowUndo = true) }
+    val seekTo: (Long) -> Unit = { performSeek(it) }
     val seekBy: (Long) -> Unit = { deltaMs ->
         val basePositionMs = if (resumePromptVisible) positionMs else controller.player.currentPosition.coerceAtLeast(0L)
         performSeek(basePositionMs + deltaMs)

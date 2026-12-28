@@ -279,6 +279,7 @@ internal fun PlayerOverlay(
                         state = state,
                         callbacks = callbacks,
                         layout = layout,
+                        bottomInset = bottomInset,
                         displayedPositionMs = displayedPositionMs,
                         sliderFraction = sliderFraction,
                         transportState = transportState,
@@ -320,8 +321,7 @@ internal fun PlayerOverlay(
                                     rightPx = bounds.right,
                                     bottomPx = bounds.bottom,
                                 )
-                            }
-                            .padding(bottom = bottomInset),
+                            },
                     )
                 }
             }

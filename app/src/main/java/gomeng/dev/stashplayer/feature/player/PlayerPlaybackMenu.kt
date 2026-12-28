@@ -192,7 +192,6 @@ private fun PlayerGestureGuide(state: PlayerOverlayState, canMinimize: Boolean) 
     LibraryActionGroup {
         instruction(R.string.player_v5_guide_horizontal, stashString(R.string.player_v5_guide_preview))
         instruction(R.string.player_v5_guide_precision, stashString(R.string.player_v5_guide_precision_detail))
-        instruction(R.string.player_v5_guide_large_seek, stashString(R.string.player_v5_guide_undo))
         instruction(R.string.player_v5_guide_pinch, stashString(R.string.player_v5_guide_pan))
         instruction(R.string.player_v5_guide_reset, stashString(R.string.player_v5_reset_zoom))
     }

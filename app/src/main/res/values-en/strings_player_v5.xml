@@ -13,7 +13,6 @@
     <string name="player_v5_shrink">Zoom out</string>
     <string name="player_v5_reset_zoom">Reset zoom</string>
     <string name="player_v5_undo">Undo</string>
-    <string name="player_v5_undo_seek">Undo seek · %1$s</string>
     <string name="player_v5_precision">Fine seek · 1/%1$d</string>
     <string name="player_v5_drag_hint">Drag up for fine seeking</string>
     <string name="player_v5_up_next">Up next in %1$d s</string>
@@ -42,8 +41,6 @@
     <string name="player_v5_guide_preview">Preview and seek on release</string>
     <string name="player_v5_guide_precision">Drag up from the timeline</string>
     <string name="player_v5_guide_precision_detail">Fine seek at ¼ or 1⁄16 speed</string>
-    <string name="player_v5_guide_large_seek">Drag to seek 30s or more</string>
-    <string name="player_v5_guide_undo">Undo within 5 seconds</string>
     <string name="player_v5_guide_pinch">Spread two fingers</string>
     <string name="player_v5_guide_pan">Zoom up to 4×, then drag to pan</string>
     <string name="player_v5_guide_reset">Tap the zoom level</string>
