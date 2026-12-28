@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +46,6 @@ import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import gomeng.dev.stashplayer.R
-import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashSpriteFrame
 import gomeng.dev.stashplayer.core.player.PlayerBackAction
 import gomeng.dev.stashplayer.core.player.PlayerGestureExclusionBounds
@@ -109,6 +109,13 @@ internal fun PlayerOverlay(
             DisposableEffect(spriteImageLoader) {
                 onDispose { spriteImageLoader.shutdown() }
             }
+            // Load once for the current sheet. A short drag can end before a cold download finishes.
+            val spriteSheet = rememberPlayerSpriteSheet(
+                frame = seekPreview?.frame ?: previewFrameFor(positionMs),
+                serverProfile = serverProfile,
+                imageLoader = spriteImageLoader,
+                seeking = seekPreview != null,
+            )
             val playbackFraction = if (durationMs > 0L) {
                 (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
             } else {
@@ -264,8 +271,7 @@ internal fun PlayerOverlay(
                             state = timelineState,
                             precision = precision.takeIf { sliderDragging },
                             frame = preview.frame,
-                            serverProfile = serverProfile,
-                            imageLoader = spriteImageLoader,
+                            spriteSheet = spriteSheet,
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .padding(bottom = if (fullscreenPlayerActive) 32.dp else 16.dp),
@@ -382,8 +388,7 @@ private fun PlayerSeekPreviewTimelineCard(
     state: PlayerSeekPreviewTimelineUiState,
     precision: Int?,
     frame: StashSpriteFrame?,
-    serverProfile: StashServerProfile?,
-    imageLoader: ImageLoader,
+    spriteSheet: ImageBitmap?,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -400,7 +405,7 @@ private fun PlayerSeekPreviewTimelineCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            frame?.let { PlayerSpriteThumbnail(it, serverProfile, imageLoader) }
+            if (frame != null && spriteSheet != null) PlayerSpriteThumbnail(frame, spriteSheet)
             Text(
                 text = "${state.targetLabel} / ${state.durationLabel}",
                 style = MiuixTheme.textStyles.footnote1,

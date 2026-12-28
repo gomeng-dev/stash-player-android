@@ -4,9 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -29,11 +32,13 @@ import gomeng.dev.stashplayer.core.ui.components.withStashHeaders
 import kotlin.math.roundToInt
 
 @Composable
-internal fun PlayerSpriteThumbnail(
-    frame: StashSpriteFrame,
+internal fun rememberPlayerSpriteSheet(
+    frame: StashSpriteFrame?,
     serverProfile: StashServerProfile?,
     imageLoader: ImageLoader,
-) {
+    seeking: Boolean,
+): ImageBitmap? {
+    if (frame == null) return null
     val context = LocalContext.current
     // Key the request to the sheet, not the tile: scrubbing reuses Coil's decoded bitmap.
     val request = remember(context, frame.url, serverProfile) {
@@ -48,25 +53,33 @@ internal fun PlayerSpriteThumbnail(
             .withStashHeaders(headers)
             .build()
     }
-    val painter = rememberAsyncImagePainter(request, imageLoader)
-    val bitmap = ((painter.state.collectAsStateWithLifecycle().value as? AsyncImagePainter.State.Success)?.result?.image as? BitmapImage)?.bitmap
-    if (bitmap != null && frame.fitsSpriteSheet(bitmap.width, bitmap.height)) {
-        val image = remember(bitmap) { bitmap.asImageBitmap() }
-        val window = playerWindowSize()
-        val compact = window.width <= 370.dp || window.height <= 355.dp
-        val tile = if (compact) Modifier.size(108.dp, 55.dp) else Modifier.size(140.dp, 74.dp)
-        Canvas(tile.clip(RoundedCornerShape(14.dp))) {
-            val scale = minOf(size.width / frame.width, size.height / frame.height)
-            val width = (frame.width * scale).roundToInt().coerceAtLeast(1)
-            val height = (frame.height * scale).roundToInt().coerceAtLeast(1)
-            drawImage(
-                image = image,
-                srcOffset = IntOffset(frame.x, frame.y),
-                srcSize = IntSize(frame.width, frame.height),
-                dstOffset = IntOffset(((size.width - width) / 2).roundToInt(), ((size.height - height) / 2).roundToInt()),
-                dstSize = IntSize(width, height),
-            )
+    return key(request) {
+        val painter = rememberAsyncImagePainter(request, imageLoader)
+        LaunchedEffect(seeking) {
+            if (seeking && painter.state.value is AsyncImagePainter.State.Error) painter.restart()
         }
+        val state = painter.state.collectAsStateWithLifecycle().value
+        val bitmap = ((state as? AsyncImagePainter.State.Success)?.result?.image as? BitmapImage)?.bitmap
+        remember(bitmap) { bitmap?.asImageBitmap() }
     }
-    // Loading, invalid crops and failures leave the existing time/delta card intact.
+}
+
+@Composable
+internal fun PlayerSpriteThumbnail(frame: StashSpriteFrame, image: ImageBitmap) {
+    if (!frame.fitsSpriteSheet(image.width, image.height)) return
+    val window = playerWindowSize()
+    val compact = window.width <= 370.dp || window.height <= 355.dp
+    val tile = if (compact) Modifier.size(108.dp, 55.dp) else Modifier.size(140.dp, 74.dp)
+    Canvas(tile.clip(RoundedCornerShape(14.dp))) {
+        val scale = minOf(size.width / frame.width, size.height / frame.height)
+        val width = (frame.width * scale).roundToInt().coerceAtLeast(1)
+        val height = (frame.height * scale).roundToInt().coerceAtLeast(1)
+        drawImage(
+            image = image,
+            srcOffset = IntOffset(frame.x, frame.y),
+            srcSize = IntSize(frame.width, frame.height),
+            dstOffset = IntOffset(((size.width - width) / 2).roundToInt(), ((size.height - height) / 2).roundToInt()),
+            dstSize = IntSize(width, height),
+        )
+    }
 }

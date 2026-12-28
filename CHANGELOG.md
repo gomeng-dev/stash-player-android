@@ -6,6 +6,13 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
+## [1.17.4] - 2026-12-29
+
+- **English** The player prepares seek thumbnails before you drag and reuses them across seeks.
+- **한국어** 재생 화면에서 장면 미리보기를 미리 불러와 짧게 드래그해도 해당 장면을 더 빨리 볼 수 있습니다.
+- **简体中文** 播放器会提前加载预览图，拖动进度条时能更快看到对应画面。
+- **繁體中文** 播放器會提前載入預覽圖，拖曳進度列時能更快看到對應畫面。
+
 ## [1.17.3] - 2026-12-28
 
 - **English** Seeking no longer shows an undo message. Fullscreen controls now extend to the bottom edge without a gap.
