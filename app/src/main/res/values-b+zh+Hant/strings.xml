@@ -371,8 +371,8 @@
     <string name="settings_server_metadata_scan_starting">請求媒體庫掃描…</string>
     <string name="settings_server_metadata_scan_started">媒體庫掃描已加入佇列。工作 ID：%1$s</string>
     <string name="settings_server_metadata_scan_failed">無法啟動庫掃描。</string>
-    <string name="settings_server_scan_all_button">掃描所有媒體庫</string>
-    <string name="settings_server_selective_scan_button">選擇性掃描…</string>
+    <string name="settings_server_scan_all_button">全部掃描</string>
+    <string name="settings_server_selective_scan_button">選擇路徑…</string>
     <string name="settings_server_selective_scan_title">選擇掃描路徑</string>
     <string name="settings_server_remove_scan_path">移除</string>
     <string name="settings_server_scan_library_roots">媒體庫路徑</string>

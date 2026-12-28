@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -89,6 +91,7 @@ import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportUiState
 import gomeng.dev.stashplayer.core.player.buildImageViewerTransportButtonVisualStyles
 import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSecondaryButton
+import gomeng.dev.stashplayer.core.ui.theme.StashPlayerTheme
 import gomeng.dev.stashplayer.feature.player.PlayerOverlayTransportControls
 import gomeng.dev.stashplayer.feature.player.PlayerRatingControls
 import java.io.IOException
@@ -99,6 +102,7 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val GALLERY_PHOTO_CHROME_AUTO_HIDE_MS = 3_000L
@@ -580,13 +584,7 @@ fun GalleryPhotoViewerOverlay(
                     GalleryFilmstrip(window, policy.currentIndex, serverProfile, ::navigateToPhotoIndex)
                 }
                 if (bottomToolsExpanded) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 240.dp)
-                            .background(Color(0xF122242A), RoundedCornerShape(22.dp))
-                            .verticalScroll(rememberScrollState()).padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
+                    GalleryPhotoTools(Modifier.weight(1f, fill = false)) {
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                             verticalAlignment = Alignment.CenterVertically,
@@ -776,6 +774,23 @@ fun GalleryPhotoViewerOverlay(
                     onOpenLinkedGallery = ::openLinkedGallery,
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun GalleryPhotoTools(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    // This panel sits on a fixed dark scrim even when the gallery uses the light theme.
+    StashPlayerTheme(darkTheme = true) {
+        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+            Column(
+                modifier = modifier.fillMaxWidth().heightIn(max = 240.dp)
+                    .background(Color(0xF122242A), RoundedCornerShape(22.dp))
+                    .verticalScroll(rememberScrollState()).padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                content = content,
+            )
         }
     }
 }

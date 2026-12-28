@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ import gomeng.dev.stashplayer.core.model.galleryRatingLabel
 import gomeng.dev.stashplayer.core.model.galleryRelationshipChipLabels
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
+import gomeng.dev.stashplayer.design.StashTextAction
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -141,13 +143,18 @@ internal fun GalleryPhotoCard(
                     }
                 }
             }
-            Text(
-                detailsLabel,
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { showDetails = true }.padding(vertical = 10.dp),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                fontSize = 12.sp,
-            )
+            StashTextAction(
+                onClick = { showDetails = true },
+                modifier = Modifier.fillMaxWidth(),
+                insideMargin = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    detailsLabel,
+                    style = MiuixTheme.textStyles.footnote2,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
     if (showDetails) {

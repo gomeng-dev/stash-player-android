@@ -6,6 +6,13 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-12-28
+
+- **English** Centered the video information close button and the photo details button. Library scan and saved filter actions stack when labels need more room. Photo viewer tools and ratings stay readable in light mode.
+- **한국어** 영상 정보의 닫기 버튼과 사진 정보 버튼 글자를 가운데에 맞췄습니다. 화면이 좁거나 글자가 크면 라이브러리 스캔과 필터 저장 버튼이 위아래로 배치됩니다. 라이트 모드에서도 사진 뷰어 도구와 평점을 선명하게 볼 수 있습니다.
+- **简体中文** 视频信息中的关闭按钮和照片信息按钮文字已居中。空间不足时，媒体库扫描和筛选条件保存按钮会改为上下排列。浅色模式下，照片查看器的工具和评分也清晰可见。
+- **繁體中文** 影片資訊中的關閉按鈕和相片資訊按鈕文字已置中。空間不足時，媒體庫掃描和篩選條件儲存按鈕會改為上下排列。淺色模式下，相片檢視器的工具和評分也清晰可見。
+
 ## [1.17.1] - 2026-12-28
 
 - **English** Centered text in settings, filters and badges, and corrected the Chinese stream labels. The app icon now matches the home screen’s play symbol and supports Android themed icons.

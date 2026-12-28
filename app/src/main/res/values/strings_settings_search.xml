@@ -16,8 +16,8 @@
     <string name="alias_settings_connection_test_button">연결테스트 연결확인</string>
     <string name="alias_settings_open_onboarding_button">초기설정 온보딩</string>
     <string name="alias_settings_server_clear_button">서버삭제</string>
-    <string name="alias_settings_server_scan_all_button">전체스캔</string>
-    <string name="alias_settings_server_selective_scan_button">선택스캔</string>
+    <string name="alias_settings_server_scan_all_button">전체 라이브러리 스캔</string>
+    <string name="alias_settings_server_selective_scan_button">선택스캔 경로 선택 스캔</string>
     <string name="alias_settings_server_job_queue_title">작업목록</string>
     <string name="alias_settings_biometric_app_lock_title">지문 앱잠금 얼굴인식 생체인증</string>
     <string name="alias_settings_recent_apps_privacy_title">화면숨기기</string>

@@ -5,11 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -162,25 +164,27 @@ internal fun GalleryInterval(
     seconds: Int,
     onChange: (Int) -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.gallery_v5_interval),
-            modifier = Modifier.weight(1f),
             color = Color.White,
             style = MiuixTheme.textStyles.footnote1,
         )
-        slideIntervals.forEach { value ->
-            val active = value == seconds
-            Box(
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (active) Color.White.copy(alpha = 0.2f) else Color.Transparent)
-                    .selectable(active, role = Role.RadioButton) { onChange(value) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(R.string.gallery_v5_seconds, value), style = MiuixTheme.textStyles.footnote1, color = Color.White)
+        FlowRow {
+            slideIntervals.forEach { value ->
+                val active = value == seconds
+                Box(
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (active) Color.White.copy(alpha = 0.2f) else Color.Transparent)
+                        .selectable(active, role = Role.RadioButton) { onChange(value) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.gallery_v5_seconds, value), style = MiuixTheme.textStyles.footnote1, color = Color.White)
+                }
             }
         }
     }

@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
-import gomeng.dev.stashplayer.design.StashAction
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -183,27 +182,16 @@ fun StashImageSavedFilterSheet(
                                 }
                             },
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            StashAction(
-                                onClick = { onSaveCurrentFilter(uniqueName, currentFilter) },
-                                enabled = canSaveCurrent && savedFilterName.isNotBlank(),
-                            ) {
-                                Text(stashString(R.string.auto_kr_0357))
-                            }
-                            StashTextAction(
-                                onClick = {
-                                    val suffix = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date())
-                                    val name = currentFilter.quickSavedImageFilterName(suffix)
-                                    onQuickSaveCurrentFilter(uniqueStashSavedFilterName(name, existingNames), currentFilter)
-                                },
-                                enabled = canSaveCurrent,
-                            ) {
-                                Text(stashString(R.string.auto_kr_0538))
-                            }
-                        }
+                        SavedFilterActions(
+                            canSave = canSaveCurrent && savedFilterName.isNotBlank(),
+                            canAutoName = canSaveCurrent,
+                            onSave = { onSaveCurrentFilter(uniqueName, currentFilter) },
+                            onAutoName = {
+                                val suffix = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date())
+                                val name = currentFilter.quickSavedImageFilterName(suffix)
+                                onQuickSaveCurrentFilter(uniqueStashSavedFilterName(name, existingNames), currentFilter)
+                            },
+                        )
                         HorizontalDivider()
                     }
                 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import gomeng.dev.stashplayer.R
@@ -183,27 +184,16 @@ fun StashGallerySavedFilterSheet(
                                 }
                             },
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            StashAction(
-                                onClick = { onSaveCurrentFilter(uniqueName, currentFilter) },
-                                enabled = canSaveCurrent && savedFilterName.isNotBlank(),
-                            ) {
-                                Text(stashString(R.string.auto_kr_0357))
-                            }
-                            StashTextAction(
-                                onClick = {
-                                    val suffix = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date())
-                                    val name = currentFilter.quickSavedGalleryFilterName(suffix)
-                                    onQuickSaveCurrentFilter(uniqueStashSavedFilterName(name, existingNames), currentFilter)
-                                },
-                                enabled = canSaveCurrent,
-                            ) {
-                                Text(stashString(R.string.auto_kr_0538))
-                            }
-                        }
+                        SavedFilterActions(
+                            canSave = canSaveCurrent && savedFilterName.isNotBlank(),
+                            canAutoName = canSaveCurrent,
+                            onSave = { onSaveCurrentFilter(uniqueName, currentFilter) },
+                            onAutoName = {
+                                val suffix = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date())
+                                val name = currentFilter.quickSavedGalleryFilterName(suffix)
+                                onQuickSaveCurrentFilter(uniqueStashSavedFilterName(name, existingNames), currentFilter)
+                            },
+                        )
                         HorizontalDivider()
                     }
                 }
@@ -282,6 +272,27 @@ fun StashGallerySavedFilterSheet(
                     Text(stashString(R.string.auto_kr_0348))
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun SavedFilterActions(
+    canSave: Boolean,
+    canAutoName: Boolean,
+    onSave: () -> Unit,
+    onAutoName: () -> Unit,
+) {
+    AdaptiveActionPair {
+        StashAction(onClick = onSave, enabled = canSave) {
+            Text(stashString(R.string.auto_kr_0357), textAlign = TextAlign.Center)
+        }
+        StashTextAction(
+            onClick = onAutoName,
+            enabled = canAutoName,
+            insideMargin = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+        ) {
+            Text(stashString(R.string.auto_kr_0538), textAlign = TextAlign.Center)
         }
     }
 }

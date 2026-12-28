@@ -16,8 +16,8 @@
     <string name="alias_settings_connection_test_button">连接测试</string>
     <string name="alias_settings_open_onboarding_button">初始设置</string>
     <string name="alias_settings_server_clear_button">移除服务器</string>
-    <string name="alias_settings_server_scan_all_button">全部扫描</string>
-    <string name="alias_settings_server_selective_scan_button">选择扫描</string>
+    <string name="alias_settings_server_scan_all_button">扫描所有媒体库</string>
+    <string name="alias_settings_server_selective_scan_button">选择扫描 选择性扫描</string>
     <string name="alias_settings_server_job_queue_title">任务</string>
     <string name="alias_settings_biometric_app_lock_title">指纹 面部 应用锁</string>
     <string name="alias_settings_recent_apps_privacy_title">隐藏画面</string>

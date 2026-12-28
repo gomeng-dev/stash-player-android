@@ -85,6 +85,7 @@ import gomeng.dev.stashplayer.core.network.StashServerLibrarySettings
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.network.isValidStashScanPath
+import gomeng.dev.stashplayer.core.ui.components.AdaptiveActionPair
 import gomeng.dev.stashplayer.core.network.localStorageScope
 import gomeng.dev.stashplayer.core.network.redactStashCredentialText
 import gomeng.dev.stashplayer.design.ModalBottomSheet
@@ -392,24 +393,11 @@ private fun ScanActions(state: ServerScanState) {
             } else if (state.client != null && state.settings == null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StashAction(
-                    onClick = { state.open(ScanPrompt.Full) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).settingTarget(R.string.settings_server_scan_all_button),
-                    enabled = state.canScan,
-                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                ) {
-                    Text(stringResource(R.string.settings_server_scan_all_button), textAlign = TextAlign.Center)
-                }
-                Button(
-                    onClick = { state.open(ScanPrompt.Pick) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).settingTarget(R.string.settings_server_selective_scan_button),
-                    enabled = state.canScan,
-                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                ) {
-                    Text(stringResource(R.string.settings_server_selective_scan_button), textAlign = TextAlign.Center)
-                }
-            }
+            ScanButtons(
+                enabled = state.canScan,
+                onFull = { state.open(ScanPrompt.Full) },
+                onPick = { state.open(ScanPrompt.Pick) },
+            )
             val submitted = state.submissions.firstOrNull()
             when {
                 state.submitError != null -> ScanMessage(stringResource(requireNotNull(state.submitError)), error = true)
@@ -419,6 +407,29 @@ private fun ScanActions(state: ServerScanState) {
                     ScanMessage(stringResource(R.string.renewal_scan_check_queue))
                 state.jobs.any { it.status.active } -> ScanMessage(stringResource(R.string.renewal_scan_queue_blocked))
             }
+        }
+    }
+}
+
+@Composable
+internal fun ScanButtons(enabled: Boolean, onFull: () -> Unit, onPick: () -> Unit) {
+    val padding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+    AdaptiveActionPair {
+        StashAction(
+            onClick = onFull,
+            modifier = Modifier.heightIn(min = 48.dp).settingTarget(R.string.settings_server_scan_all_button),
+            enabled = enabled,
+            insideMargin = padding,
+        ) {
+            Text(stringResource(R.string.settings_server_scan_all_button), textAlign = TextAlign.Center)
+        }
+        Button(
+            onClick = onPick,
+            modifier = Modifier.heightIn(min = 48.dp).settingTarget(R.string.settings_server_selective_scan_button),
+            enabled = enabled,
+            insideMargin = padding,
+        ) {
+            Text(stringResource(R.string.settings_server_selective_scan_button), textAlign = TextAlign.Center)
         }
     }
 }

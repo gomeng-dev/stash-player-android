@@ -16,8 +16,8 @@
     <string name="alias_settings_connection_test_button">connection test</string>
     <string name="alias_settings_open_onboarding_button">setup onboarding</string>
     <string name="alias_settings_server_clear_button">remove server</string>
-    <string name="alias_settings_server_scan_all_button">full scan</string>
-    <string name="alias_settings_server_selective_scan_button">selective scan</string>
+    <string name="alias_settings_server_scan_all_button">full scan Scan all libraries</string>
+    <string name="alias_settings_server_selective_scan_button">Selective scan</string>
     <string name="alias_settings_server_job_queue_title">jobs</string>
     <string name="alias_settings_biometric_app_lock_title">fingerprint face unlock PIN</string>
     <string name="alias_settings_recent_apps_privacy_title">privacy recents</string>

@@ -371,8 +371,8 @@
     <string name="settings_server_metadata_scan_starting">请求媒体库扫描…</string>
     <string name="settings_server_metadata_scan_started">媒体库扫描已加入队列。任务 ID：%1$s</string>
     <string name="settings_server_metadata_scan_failed">无法启动库扫描。</string>
-    <string name="settings_server_scan_all_button">扫描所有媒体库</string>
-    <string name="settings_server_selective_scan_button">选择性扫描…</string>
+    <string name="settings_server_scan_all_button">全部扫描</string>
+    <string name="settings_server_selective_scan_button">选择路径…</string>
     <string name="settings_server_selective_scan_title">选择扫描路径</string>
     <string name="settings_server_remove_scan_path">移除</string>
     <string name="settings_server_scan_library_roots">媒体库路径</string>

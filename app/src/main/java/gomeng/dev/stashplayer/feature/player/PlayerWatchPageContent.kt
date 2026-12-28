@@ -1,13 +1,11 @@
 package gomeng.dev.stashplayer.feature.player
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +26,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gomeng.dev.stashplayer.R
@@ -50,6 +49,7 @@ import gomeng.dev.stashplayer.core.player.release
 import gomeng.dev.stashplayer.core.player.startPlayerPresentationDragSession
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import gomeng.dev.stashplayer.design.ModalBottomSheet
+import gomeng.dev.stashplayer.design.StashTextAction
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -264,7 +264,7 @@ private suspend fun AwaitPointerEventScope.awaitWatchPageContentPullGesture(
 }
 
 @Composable
-private fun PlayerWatchPageDebugInfoDialog(state: PlayerDebugInfoUiState, onDismiss: () -> Unit) {
+internal fun PlayerWatchPageDebugInfoDialog(state: PlayerDebugInfoUiState, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp),
@@ -277,12 +277,9 @@ private fun PlayerWatchPageDebugInfoDialog(state: PlayerDebugInfoUiState, onDism
                     Text(row.value, fontSize = 15.sp)
                 }
             }
-            Text(
-                state.dismissLabel,
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onDismiss).padding(vertical = 12.dp),
-                color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
+            StashTextAction(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                Text(state.dismissLabel, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            }
         }
     }
 }

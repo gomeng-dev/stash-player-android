@@ -371,8 +371,8 @@
     <string name="settings_server_metadata_scan_starting">라이브러리 스캔 요청 중…</string>
     <string name="settings_server_metadata_scan_started">라이브러리 스캔을 작업 대기열에 추가했습니다. 작업 ID: %1$s</string>
     <string name="settings_server_metadata_scan_failed">라이브러리 스캔을 시작하지 못했습니다.</string>
-    <string name="settings_server_scan_all_button">전체 라이브러리 스캔</string>
-    <string name="settings_server_selective_scan_button">경로 선택 스캔…</string>
+    <string name="settings_server_scan_all_button">전체 스캔</string>
+    <string name="settings_server_selective_scan_button">경로 선택…</string>
     <string name="settings_server_selective_scan_title">스캔 경로 선택</string>
     <string name="settings_server_remove_scan_path">제거</string>
     <string name="settings_server_scan_library_roots">라이브러리 경로</string>
