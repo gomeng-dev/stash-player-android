@@ -17,12 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAddCheck
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -40,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashServerProfile
@@ -140,7 +134,7 @@ internal fun QueueButton(
 @Composable
 internal fun AddToQueueButton(scene: SceneCardModel, queued: Boolean, onClick: () -> Unit) {
     QueueButton(
-        if (queued) Icons.AutoMirrored.Outlined.PlaylistAddCheck else Icons.AutoMirrored.Outlined.PlaylistAdd,
+        if (queued) StashIcons.ListChecks else StashIcons.ListPlus,
         stashString(if (queued) R.string.auto_kr_0041 else R.string.auto_kr_0038, scene.title),
         onClick, enabled = !queued,
     )
@@ -156,7 +150,7 @@ internal fun QueueEmptyRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text(stashString(R.string.renewal_library_empty), Modifier.weight(1f), color = colors.onSurface, fontSize = 14.sp)
         Text(stashString(R.string.renewal_library_explore), color = colors.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(16.dp), colors.primary)
+        Icon(StashIcons.ChevronRight, null, Modifier.size(16.dp), colors.primary)
     }
 }
 
@@ -180,16 +174,16 @@ internal fun QueueButtons(
             val padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
             LibraryPill(
                 stashString(R.string.auto_kr_0497), onPlay,
-                icon = ImageVector.vectorResource(R.drawable.renewal_library_play), primary = true,
+                icon = StashIcons.PlayFilled, primary = true,
                 contentPadding = padding, fontSize = 15.sp,
             )
             LibraryPill(
-                stashString(R.string.player_v5_shuffle), onShuffle, icon = Icons.Outlined.Shuffle,
+                stashString(R.string.player_v5_shuffle), onShuffle, icon = StashIcons.Shuffle,
                 contentPadding = padding, fontSize = 15.sp,
             )
         }
         LibraryIconButton(
-            Icons.Outlined.DeleteOutline, stashString(R.string.auto_kr_0501), onClear,
+            StashIcons.Trash2, stashString(R.string.auto_kr_0501), onClear,
             background = colors.surfaceContainerHigh,
         )
     }

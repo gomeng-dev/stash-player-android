@@ -19,9 +19,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,11 +35,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.design.StashSwitch
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal val LocalMediaSettingsSheet = staticCompositionLocalOf { false }
+
+@Composable
+internal fun PhoneSettingDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 48.dp, end = 16.dp),
+        color = MiuixTheme.colorScheme.dividerLine,
+    )
+}
 
 @Composable
 internal fun PhoneSettingCard(
@@ -55,7 +66,7 @@ internal fun PhoneSettingHeader(@StringRes title: Int, modifier: Modifier = Modi
     Text(
         text = stringResource(title),
         modifier = modifier.padding(start = 10.dp, top = 6.dp).semantics { heading() },
-        style = MiuixTheme.textStyles.title4,
+        style = if (LocalMediaSettingsSheet.current) MiuixTheme.textStyles.body1 else MiuixTheme.textStyles.title4,
         color = MiuixTheme.colorScheme.onSurfaceSecondary,
     )
 }
@@ -102,7 +113,7 @@ internal fun PhoneSettingAction(
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(19.dp), tint = color)
+            Icon(StashIcons.ChevronRight, null, Modifier.size(19.dp), tint = color)
         }
     }
 }
@@ -118,14 +129,20 @@ private fun PhoneSettingRow(
 ) {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val compact = width < 370.dp
+    val sheet = LocalMediaSettingsSheet.current
+    val minHeight = when {
+        sheet -> 50.dp
+        width >= 600.dp -> 66.dp
+        else -> 60.dp
+    }
     val foreground = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSurface
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = if (width >= 600.dp) 66.dp else 60.dp)
-            .padding(horizontal = if (compact) 13.dp else 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = minHeight)
+            .padding(horizontal = if (compact) 13.dp else 16.dp, vertical = if (sheet) 8.dp else 10.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = foreground)
+        if (icon != null) Icon(icon, null, Modifier.size(if (sheet) 20.dp else 22.dp), tint = foreground)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(stringResource(title), color = foreground, style = MiuixTheme.textStyles.main, fontWeight = FontWeight.Medium)
             if (description != null) {
@@ -148,6 +165,7 @@ internal fun PhoneSettingChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    standalone: Boolean = false,
 ) {
     val colors = MiuixTheme.colorScheme
     Box(
@@ -157,7 +175,11 @@ internal fun PhoneSettingChip(
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 4.dp)
             .background(
-                if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
+                when {
+                    selected -> colors.primaryContainer
+                    standalone -> colors.surface
+                    else -> colors.surfaceContainerHighest
+                },
                 RoundedCornerShape(20.dp),
             )
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -167,6 +189,7 @@ internal fun PhoneSettingChip(
             text = label,
             color = when {
                 !enabled -> colors.disabledOnSurface
+                selected && standalone -> colors.primary
                 selected -> colors.onPrimaryContainer
                 else -> colors.onSurface
             },
@@ -187,10 +210,12 @@ internal fun PhoneSettingChoice(
     @StringRes description: Int? = null,
     optionDescriptions: List<Int> = emptyList(),
     enabled: Boolean = true,
+    standalone: Boolean = false,
     onSelect: (Int) -> Unit,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().settingTarget(title).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().settingTarget(title)
+            .then(if (standalone) Modifier else Modifier.padding(horizontal = 16.dp, vertical = 10.dp)),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
@@ -208,6 +233,7 @@ internal fun PhoneSettingChoice(
                     modifier = Modifier.settingTarget(label),
                     selected = label == selected,
                     enabled = enabled,
+                    standalone = standalone,
                     // The active label can lag a tap while the parent saves its last selection.
                     onClick = { onSelect(label) },
                 )

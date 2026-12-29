@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.StarHalf
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +29,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.PlayerStarFillState
 import gomeng.dev.stashplayer.core.player.formatPlayerInfoDrawerRating
@@ -110,9 +107,9 @@ fun PlayerRatingControls(
                 starFillStatesForRatingStep(step).forEach { fill ->
                     Icon(
                         when (fill) {
-                            PlayerStarFillState.Empty -> Icons.Outlined.StarBorder
-                            PlayerStarFillState.Half -> Icons.AutoMirrored.Outlined.StarHalf
-                            PlayerStarFillState.Full -> Icons.Outlined.Star
+                            PlayerStarFillState.Empty -> StashIcons.Star
+                            PlayerStarFillState.Half -> StashIcons.StarHalf
+                            PlayerStarFillState.Full -> StashIcons.StarFilled
                         },
                         contentDescription = null,
                         modifier = Modifier.size(25.dp),

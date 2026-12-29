@@ -15,20 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LocalOffer
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.PlayerExpandedStashAction
 import gomeng.dev.stashplayer.core.player.PlayerExpandedStashActionRowItem
@@ -69,10 +56,10 @@ internal fun WatchHeading(
                 lineHeight = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             IconButton(onClick = onManage, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Outlined.Tune, stashString(R.string.playback_manage), tint = colors.onSurfaceSecondary)
+                Icon(StashIcons.SlidersHorizontal, stashString(R.string.playback_manage), tint = colors.onSurfaceSecondary)
             }
             IconButton(onClick = onDetails, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Outlined.Info, stashString(R.string.playback_information), tint = colors.onSurfaceSecondary)
+                Icon(StashIcons.Info, stashString(R.string.playback_information), tint = colors.onSurfaceSecondary)
             }
         }
         val quality = state.metadataBadges.firstOrNull { it == "4K" || it.endsWith("p") && it.dropLast(1).toIntOrNull() != null }
@@ -126,14 +113,15 @@ internal fun WatchSaveActions(
             ) {
                 Icon(if (active) filled else icon, null, Modifier.size(19.dp), tint)
                 Text(
-                    stashString(label), color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    if (key == PlayerExpandedStashAction.Queue && active) item.label else stashString(label),
+                    color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        action(PlayerExpandedStashAction.Favorite, R.string.player_v5_favorite, Icons.Outlined.FavoriteBorder, Icons.Outlined.Favorite, onFavorite)
-        action(PlayerExpandedStashAction.WatchLater, R.string.player_v5_later, Icons.Outlined.BookmarkBorder, Icons.Outlined.Bookmark, onLater)
-        action(PlayerExpandedStashAction.Queue, R.string.player_v5_queue, Icons.AutoMirrored.Outlined.PlaylistAdd, Icons.Outlined.Check, onQueue)
+        action(PlayerExpandedStashAction.Favorite, R.string.player_v5_favorite, StashIcons.Heart, StashIcons.HeartFilled, onFavorite)
+        action(PlayerExpandedStashAction.WatchLater, R.string.player_v5_later, StashIcons.Bookmark, StashIcons.BookmarkFilled, onLater)
+        action(PlayerExpandedStashAction.Queue, R.string.player_v5_queue, StashIcons.ListPlus, StashIcons.Check, onQueue)
     }
 }
 
@@ -160,7 +148,7 @@ internal fun WatchReactions(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(Icons.Outlined.LocalOffer, null, Modifier.size(18.dp), colors.primary)
+                    Icon(StashIcons.Tag, null, Modifier.size(18.dp), colors.primary)
                     Text(it.label, color = colors.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
@@ -177,7 +165,7 @@ internal fun WatchReactions(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End),
                 ) {
-                    Icon(Icons.Outlined.Whatshot, null, Modifier.size(18.dp), Color(0xFFDF844F))
+                    Icon(StashIcons.Flame, null, Modifier.size(18.dp), Color(0xFFDF844F))
                     Text(it.valueLabel.orEmpty(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -200,15 +188,15 @@ internal fun WatchNowPlaying(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.AutoMirrored.Outlined.PlaylistPlay, null, Modifier.size(23.dp), colors.primary)
+        Icon(StashIcons.ListVideo, null, Modifier.size(23.dp), colors.primary)
         Text(stashString(R.string.player_v5_playlist), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Text((index?.toString() ?: "–") + " / " + size, color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        if (shuffled) Icon(Icons.Outlined.Shuffle, stashString(R.string.player_v5_shuffle), Modifier.size(16.dp), colors.primary)
+        if (shuffled) Icon(StashIcons.Shuffle, stashString(R.string.player_v5_shuffle), Modifier.size(16.dp), colors.primary)
         Text(
             nextTitle?.let { stashString(R.string.playback_next_title, it) }.orEmpty(),
             Modifier.weight(1f), color = colors.onSurfaceSecondary, fontSize = 13.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(19.dp), colors.onSurfaceSecondary)
+        Icon(StashIcons.ChevronRight, null, Modifier.size(19.dp), colors.onSurfaceSecondary)
     }
 }

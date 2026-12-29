@@ -86,14 +86,14 @@ internal class LocalLibraryPreferences(context: Context, private val storage: Li
             // Iterate a snapshot, since removing the last item also removes the copy.
             for ((key, value) in prefs.asMap().toList()) {
                 if (!key.name.startsWith(savedQueuePrefix) || value !is String) continue
-                val (queue, position) = deserializeSavedPlaybackQueue(value) ?: continue
+                val (queue, position, name) = deserializeSavedPlaybackQueue(value) ?: continue
                 val remaining = transform(queue) ?: continue
                 val savedKey = stringPreferencesKey(key.name)
                 if (remaining.items.isEmpty()) {
                     prefs.remove(savedKey)
                 } else {
                     val updatedPosition = if (remaining.currentSceneId == queue.currentSceneId) position else 0L
-                    prefs[savedKey] = serializeSavedPlaybackQueue(remaining, updatedPosition)
+                    prefs[savedKey] = serializeSavedPlaybackQueue(remaining, updatedPosition, name)
                 }
             }
         }
@@ -206,18 +206,23 @@ internal class LocalLibraryPreferences(context: Context, private val storage: Li
                 if (!key.name.startsWith(prefix) || value !is String) return@mapNotNull null
                 val savedAt = key.name.removePrefix(prefix).substringBefore('-').toLongOrNull()
                     ?: return@mapNotNull null
-                val (queue, positionMs) = deserializeSavedPlaybackQueue(value) ?: return@mapNotNull null
-                SavedPlaybackQueue(key.name, savedAt, queue, positionMs)
+                val (queue, positionMs, name) = deserializeSavedPlaybackQueue(value) ?: return@mapNotNull null
+                SavedPlaybackQueue(key.name, savedAt, queue, positionMs, name)
             }.sortedByDescending { it.savedAt }
         }.flowOn(Dispatchers.Default)
     }
 
-    suspend fun savePlaybackQueueCopy(profile: StashServerProfile, queue: PlayerPlaybackQueue, positionMs: Long): Boolean {
+    suspend fun savePlaybackQueueCopy(
+        profile: StashServerProfile,
+        queue: PlayerPlaybackQueue,
+        positionMs: Long,
+        name: String? = null,
+    ): Boolean {
         require(profile.localStorageScope() == storage.id)
         val prefix = savedQueuePrefix
         val key = stringPreferencesKey("$prefix${System.currentTimeMillis()}-${UUID.randomUUID()}")
         return appContext.savedPlaybackQueuesDataStore.edit { prefs ->
-            val serialized = serializeSavedPlaybackQueue(queue, positionMs)
+            val serialized = serializeSavedPlaybackQueue(queue, positionMs, name)
             require(serialized.isNotEmpty())
             prefs.saveQueueCopy(prefix, key, serialized)
         }[key] != null
@@ -227,9 +232,9 @@ internal class LocalLibraryPreferences(context: Context, private val storage: Li
         require(id.startsWith(savedQueuePrefix))
         val key = stringPreferencesKey(id)
         appContext.savedPlaybackQueuesDataStore.edit { prefs ->
-            val (queue, _) = prefs[key]?.let(::deserializeSavedPlaybackQueue) ?: return@edit
+            val (queue, _, name) = prefs[key]?.let(::deserializeSavedPlaybackQueue) ?: return@edit
             if (queue.items.any { it.sceneId == sceneId }) {
-                prefs[key] = serializeSavedPlaybackQueue(queue.withCurrent(sceneId), positionMs)
+                prefs[key] = serializeSavedPlaybackQueue(queue.withCurrent(sceneId), positionMs, name)
             }
         }
     }

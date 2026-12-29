@@ -1,14 +1,15 @@
 package gomeng.dev.stashplayer.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gomeng.dev.stashplayer.R
@@ -32,10 +34,12 @@ import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
 import gomeng.dev.stashplayer.design.StashDialog
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.design.StashTextAction
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -53,12 +57,49 @@ internal fun ShortsSettingsContent() {
             write { repository.setShortsMaxDurationSeconds(seconds) }
         }
     }
-    PhoneSettingHeader(R.string.settings_category_playback_title)
-    PhoneSettingCard {
+    ShortsPreferenceGroups {
         BackgroundPlaybackSwitch(repository, R.string.settings_shorts_background_playback_title)
     }
-    PhoneSettingHeader(R.string.phone_playback_shorts_history)
-    ShortsHistoryReset()
+}
+
+@Composable
+internal fun ShortsPreferenceGroups(
+    onGuide: (() -> Unit)? = null,
+    onHistory: (() -> Unit)? = null,
+    onReset: (suspend () -> Unit)? = null,
+    onOpenDevice: (() -> Unit)? = null,
+    backgroundSwitch: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PhoneSettingHeader(R.string.settings_category_playback_title)
+        PhoneSettingCard {
+            backgroundSwitch()
+            if (onGuide != null) {
+                PhoneSettingDivider()
+                PhoneSettingAction(R.string.playback_shorts_guide, icon = StashIcons.Hand, onClick = onGuide)
+            }
+        }
+        PhoneSettingHeader(R.string.phone_playback_shorts_history)
+        PhoneSettingCard {
+            if (onHistory != null) {
+                PhoneSettingAction(R.string.shorts_history, icon = StashIcons.Activity, onClick = onHistory)
+                PhoneSettingDivider()
+            }
+            ShortsHistoryResetRow(onReset)
+        }
+        if (onOpenDevice != null) {
+            val color = MiuixTheme.colorScheme.onSurfaceSecondary
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpenDevice),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(StashIcons.Smartphone, null, Modifier.size(17.dp), color)
+                Text(stringResource(R.string.playback_device_open), color = color, style = MiuixTheme.textStyles.body1)
+                Icon(StashIcons.ChevronRight, null, Modifier.size(17.dp), color)
+            }
+        }
+    }
 }
 
 @Composable
@@ -83,7 +124,7 @@ internal fun ShortsMaxDurationSliderCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(copy.title), Modifier.weight(1f), style = MiuixTheme.textStyles.main)
+                Text(stringResource(R.string.shorts_sheet_length), Modifier.weight(1f), style = MiuixTheme.textStyles.main)
                 Text(valueLabel, style = MiuixTheme.textStyles.title3, color = MiuixTheme.colorScheme.primary)
             }
             PlaybackPreferenceSlider(
@@ -123,6 +164,11 @@ internal fun ShortsMaxDurationSliderCard(
 
 @Composable
 internal fun ShortsHistoryReset(onReset: (suspend () -> Unit)? = null) {
+    PhoneSettingCard { ShortsHistoryResetRow(onReset, compact = false) }
+}
+
+@Composable
+private fun ShortsHistoryResetRow(onReset: (suspend () -> Unit)?, compact: Boolean = true) {
     val library = if (onReset == null) LocalStashSession.current.library else null
     // Switching accounts must invalidate both the confirmation and its in-flight feedback.
     key(library) {
@@ -133,11 +179,12 @@ internal fun ShortsHistoryReset(onReset: (suspend () -> Unit)? = null) {
         var showDialog by remember { mutableStateOf(false) }
         var clearing by remember { mutableStateOf(false) }
 
-        PhoneSettingCard {
-            PhoneSettingAction(copy.title, enabled = !clearing, icon = Icons.Outlined.RestartAlt) {
-                showDialog = true
-            }
-        }
+        PhoneSettingAction(
+            title = if (compact) R.string.shorts_sheet_reset else copy.title,
+            modifier = if (compact) Modifier.settingTarget(copy.title) else Modifier,
+            enabled = !clearing,
+            icon = StashIcons.RotateCcw,
+        ) { showDialog = true }
         if (showDialog) {
             StashDialog(
                 onDismissRequest = { showDialog = false },

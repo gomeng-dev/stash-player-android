@@ -1,0 +1,10 @@
+<resources>
+    <string name="gallery_album_search_title">Search albums</string>
+    <string name="gallery_photo_search_title">Search photos</string>
+    <string name="gallery_search_hint">Search titles, tags or studios</string>
+    <string name="gallery_search_apply">View results</string>
+    <string name="gallery_search_working">Searching…</string>
+    <string name="gallery_search_count">Results (%1$d)</string>
+    <string name="gallery_info_expanded">Expanded</string>
+    <string name="gallery_info_collapsed">Collapsed</string>
+</resources>

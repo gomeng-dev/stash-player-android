@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -35,11 +36,9 @@ import gomeng.dev.stashplayer.core.model.switchStashGalleryBrowseMode
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
 import java.io.IOException
 import kotlin.random.Random
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-private const val GALLERY_SEARCH_DEBOUNCE_MS = 500L
 
 @Composable
 fun GalleryRoute(
@@ -60,16 +59,11 @@ fun GalleryRoute(
     val galleryToolbarPreferences by settingsRepository.galleryToolbarPreferences.collectAsStateWithLifecycle(initialValue = null)
     val imageToolbarPreferences by settingsRepository.imageToolbarPreferences.collectAsStateWithLifecycle(initialValue = null)
     val persistedGalleryBrowseMode by settingsRepository.galleryBrowseMode.collectAsStateWithLifecycle(initialValue = null)
-    val recentSearchTerms by remember(localLibraryRepository) {
-        localLibraryRepository.recentSearchTerms.catch { if (it is IOException) emit(emptyList()) else throw it }
-    }.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     val loader = remember(profile, routeState, scope) { GalleryPageLoader(routeState, scope, profile) }
     DisposableEffect(loader) {
         onDispose { loader.cancel() }
     }
-    var galleryInputText by routeState::galleryInputText
-    var imageInputText by routeState::imageInputText
     var browseMode by routeState::browseMode
     var reloadToken by routeState::reloadToken
     var imageReloadToken by routeState::imageReloadToken
@@ -194,10 +188,16 @@ fun GalleryRoute(
         }
     }
 
-    val searchInput = if (browseMode == StashGalleryBrowseMode.Images) imageInputText else galleryInputText
-    LaunchedEffect(browseMode, searchInput) {
-        delay(GALLERY_SEARCH_DEBOUNCE_MS)
-        search(searchInput)
+    // Saved conditions are already scoped to this server and to each kind of media.
+    val recentQueries by key(localLibraryRepository, browseMode) {
+        remember {
+            val history = if (browseMode == StashGalleryBrowseMode.Images) {
+                localLibraryRepository.recentImageFilters.map { rows -> rows.map { it.savedQuery } }
+            } else {
+                localLibraryRepository.recentGalleryFilters.map { rows -> rows.map { it.savedQuery } }
+            }
+            history.catch { if (it is IOException) emit(emptyList()) else throw it }
+        }.collectAsStateWithLifecycle(initialValue = emptyList())
     }
 
     LaunchedEffect(visibleGalleryIds) {
@@ -270,48 +270,15 @@ fun GalleryRoute(
         isFoldLikeLayout = isFoldLikeLayout,
         browseMode = browseMode,
         onSelectBrowseMode = { mode -> selectBrowseMode(mode) },
-        inputText = searchInput,
-        recentSearches = recentSearchTerms,
-        onSearchFavoriteChange = { term ->
-            scope.launch {
-                try {
-                    localLibraryRepository.recordSearchTerm(term.query, !term.favorite)
-                } catch (_: IOException) {
-                    // Keep the previous value when the device cannot save the term.
-                }
-            }
-        },
+        recentQueries = recentQueries,
         onClearConditions = {
             if (browseMode == StashGalleryBrowseMode.Images) {
-                imageInputText = ""
                 applyImageFilter(StashImageFilterState(), "")
             } else {
-                galleryInputText = ""
                 applyGalleryFilter(StashGalleryFilterState(), "")
             }
         },
-        onSubmitSearch = { text ->
-            if (browseMode == StashGalleryBrowseMode.Images) imageInputText = text else galleryInputText = text
-            search(text)
-            if (text.isNotBlank() && profile != null) scope.launch {
-                try {
-                    localLibraryRepository.recordSearchTerm(text)
-                } catch (_: IOException) {
-                    // Search remains available even if the recent terms cannot be saved.
-                }
-            }
-        },
-        onInputTextChange = { text ->
-            if (browseMode == StashGalleryBrowseMode.Images) {
-                imageInputText = text
-            } else {
-                galleryInputText = text
-            }
-        },
-        onClearInput = {
-            if (browseMode == StashGalleryBrowseMode.Images) imageInputText = "" else galleryInputText = ""
-            search("")
-        },
+        onSubmitSearch = ::search,
         pageState = pageState,
         imagePageState = imagePageState,
         gallerySelectionState = gallerySelectionState,
@@ -478,11 +445,9 @@ fun GalleryRoute(
     GallerySavedFilters(
         state = routeState,
         onApplyGallery = { snapshot ->
-            galleryInputText = snapshot.savedQuery
             applyGalleryFilter(snapshot, snapshot.savedQuery)
         },
         onApplyPhotos = { snapshot ->
-            imageInputText = snapshot.savedQuery
             applyImageFilter(snapshot, snapshot.savedQuery)
         },
     )

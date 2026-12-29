@@ -25,10 +25,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,10 +39,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalEditedScenes
 import gomeng.dev.stashplayer.app.LocalStashSession
@@ -729,7 +724,7 @@ private fun ExploreContent(
                         compact = true,
                     )
                     LibraryIconButton(
-                        ImageVector.vectorResource(R.drawable.renewal_library_settings), stashString(R.string.navigation_settings_label), onOpenSettings,
+                        StashIcons.Settings, stashString(R.string.navigation_settings_label), onOpenSettings,
                         Modifier.padding(start = 5.dp), background = colors.surfaceContainerHigh, size = 22.dp,
                     )
                 } else {
@@ -742,7 +737,7 @@ private fun ExploreContent(
                 }
                 IconButton(onClick = { controlsExpanded = !controlsExpanded }) {
                     Icon(
-                        imageVector = if (controlsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        imageVector = if (controlsExpanded) StashIcons.ChevronUp else StashIcons.ChevronDown,
                         contentDescription = stashString(if (controlsExpanded) R.string.explore_hide_controls else R.string.explore_show_controls),
                     )
                 }
@@ -962,7 +957,7 @@ private fun ExploreFooter(
         verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (visibleEmpty && !pageState.isLoading) {
-            Icon(Icons.Outlined.SearchOff, null, Modifier.size(34.dp), tint = muted)
+            Icon(StashIcons.SearchX, null, Modifier.size(34.dp), tint = muted)
             Text(stashString(R.string.renewal_library_no_matches), fontSize = 16.sp, color = muted)
             LibraryPill(stashString(R.string.renewal_library_show_all), onReset, primary = true)
         }

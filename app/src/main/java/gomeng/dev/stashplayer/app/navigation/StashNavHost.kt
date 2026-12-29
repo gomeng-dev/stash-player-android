@@ -411,9 +411,9 @@ fun StashNavHost(
         }
     }
 
-    suspend fun saveQueueCopy(queue: PlayerPlaybackQueue, positionMs: Long): Boolean {
+    suspend fun saveQueueCopy(queue: PlayerPlaybackQueue, positionMs: Long, name: String): Boolean {
         val profile = savedProfile ?: throw IOException()
-        return localRepository.savePlaybackQueueCopy(profile, queue, positionMs)
+        return localRepository.savePlaybackQueueCopy(profile, queue, positionMs, name)
     }
 
     suspend fun ensurePlaylistTrailingItems(sceneId: String, minimumTrailingCount: Int) {
@@ -638,6 +638,7 @@ fun StashNavHost(
                                                     resumeExisting = true,
                                                 )
                                             },
+                                            onOpenServer = { navigator.push(SettingPage(SettingsSection.Server)) },
                                             onOpenSettings = { navigateTopLevel(TopLevelDestination.Settings) },
                                             onOpenQueue = { openQueueSection("queue") },
                                             onOpenWatchLater = { openQueueSection("later") },

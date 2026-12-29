@@ -160,7 +160,7 @@ object StashPictureInPictureController {
                     context = context,
                     action = ACTION_PREVIOUS,
                     title = context.getString(R.string.player_pip_action_previous),
-                    iconRes = android.R.drawable.ic_media_previous,
+                    iconRes = R.drawable.pip_previous,
                 )
                 PictureInPictureActionType.PlayPause -> remoteAction(
                     context = context,
@@ -168,13 +168,13 @@ object StashPictureInPictureController {
                     title = context.getString(
                         if (request.isPlaying) R.string.player_pip_action_pause else R.string.player_pip_action_play,
                     ),
-                    iconRes = if (request.isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+                    iconRes = if (request.isPlaying) R.drawable.pip_pause else R.drawable.pip_play,
                 )
                 PictureInPictureActionType.Next -> remoteAction(
                     context = context,
                     action = ACTION_NEXT,
                     title = context.getString(R.string.player_pip_action_next),
-                    iconRes = android.R.drawable.ic_media_next,
+                    iconRes = R.drawable.pip_next,
                 )
             }
         }

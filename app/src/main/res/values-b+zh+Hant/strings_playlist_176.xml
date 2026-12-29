@@ -1,0 +1,10 @@
+<resources>
+    <string name="playlist_save_current">儲存目前播放清單</string>
+    <string name="playlist_save_title">儲存播放清單</string>
+    <string name="playlist_save_name">清單名稱</string>
+    <string name="playlist_save_resume">可以從媒體庫中已儲存的播放清單從此處繼續播放。</string>
+    <string name="playlist_save_copy">儲存副本</string>
+    <string name="playlist_saving">正在儲存…</string>
+    <string name="playlist_save_failed">儲存失敗，請再試一次。</string>
+    <string name="playlist_saved">播放清單已儲存至媒體庫。</string>
+</resources>

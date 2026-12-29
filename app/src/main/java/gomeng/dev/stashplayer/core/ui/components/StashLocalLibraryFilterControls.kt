@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -16,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryTagOptionsState
 import gomeng.dev.stashplayer.core.model.orderStashTagOptionsForDraft
@@ -36,7 +35,7 @@ internal fun LocalLibraryFields(draft: VideoFilterDraft) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(Icons.Outlined.FavoriteBorder, null, Modifier.size(20.dp), tint = colors.onSurface)
+        Icon(StashIcons.Heart, null, Modifier.size(20.dp), tint = colors.onSurface)
         Text(stashString(R.string.auto_kr_0322), Modifier.weight(1f), fontSize = 16.sp, color = colors.onSurface)
         StashSwitch(checked = favorite, onCheckedChange = null)
     }

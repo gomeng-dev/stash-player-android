@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -46,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
@@ -113,7 +111,7 @@ private fun AccentSwatches(current: StashAccentColor, onSelect: (StashAccentColo
                     val outline = if (active) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier
                     Box(Modifier.size(43.dp).then(outline), contentAlignment = Alignment.Center) {
                         Box(Modifier.size(35.dp).background(swatch, CircleShape), contentAlignment = Alignment.Center) {
-                            if (active) Icon(Icons.Outlined.Check, null, Modifier.size(20.dp), tint = Color.White)
+                            if (active) Icon(StashIcons.Check, null, Modifier.size(20.dp), tint = Color.White)
                         }
                     }
                     Text(
@@ -226,12 +224,12 @@ internal fun InterfaceSettingsContent() {
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.Translate, null, Modifier.size(22.dp), tint = tint)
+                Icon(StashIcons.Languages, null, Modifier.size(22.dp), tint = tint)
                 Text(
                     stringResource(option.label), Modifier.weight(1f), color = tint,
                     style = MiuixTheme.textStyles.main, fontWeight = FontWeight.Medium,
                 )
-                if (active) Icon(Icons.Outlined.Check, null, Modifier.size(22.dp), tint = tint)
+                if (active) Icon(StashIcons.Check, null, Modifier.size(22.dp), tint = tint)
             }
         }
     }

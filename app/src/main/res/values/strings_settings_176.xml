@@ -1,0 +1,4 @@
+<resources>
+    <string name="shorts_sheet_length">최대 길이</string>
+    <string name="shorts_sheet_reset">추천 학습 초기화</string>
+</resources>

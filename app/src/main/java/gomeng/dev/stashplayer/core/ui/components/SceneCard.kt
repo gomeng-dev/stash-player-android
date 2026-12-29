@@ -13,14 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.Bookmarks
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.PlayArrow
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -37,6 +29,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.model.sceneCardOverlayActionHorizontalPaddingDp
 import gomeng.dev.stashplayer.core.ui.designsystem.StashGradientScrim
@@ -172,7 +165,7 @@ fun SceneCard(
                         onToggleFavorite?.let { toggle ->
                             val copy = favoriteSceneCardActionCopy(isLocalFavorite)
                             SceneCardOverlayButton(
-                                icon = if (isLocalFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                icon = if (isLocalFavorite) StashIcons.HeartFilled else StashIcons.Heart,
                                 copy = copy,
                                 onClick = toggle,
                             )
@@ -180,7 +173,7 @@ fun SceneCard(
                         onToggleWatchLater?.let { toggle ->
                             val copy = watchLaterSceneCardActionCopy(isInWatchLater)
                             SceneCardOverlayButton(
-                                icon = if (isInWatchLater) Icons.Filled.Bookmarks else Icons.Outlined.Bookmarks,
+                                icon = if (isInWatchLater) StashIcons.BookmarkFilled else StashIcons.Bookmark,
                                 copy = copy,
                                 onClick = toggle,
                             )
@@ -188,7 +181,7 @@ fun SceneCard(
                         onAddToQueue?.let { add ->
                             val copy = queueSceneCardActionCopy(isInQueue)
                             SceneCardOverlayButton(
-                                icon = if (isInQueue) Icons.Outlined.Close else Icons.AutoMirrored.Outlined.PlaylistPlay,
+                                icon = if (isInQueue) StashIcons.X else StashIcons.ListVideo,
                                 copy = copy,
                                 onClick = add,
                             )
@@ -219,7 +212,7 @@ fun SceneCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Outlined.PlayArrow,
+                            imageVector = StashIcons.Play,
                             contentDescription = null,
                         )
                     }

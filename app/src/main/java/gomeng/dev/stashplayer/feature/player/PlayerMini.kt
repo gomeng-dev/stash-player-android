@@ -13,12 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -31,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashStream
@@ -144,23 +139,23 @@ internal fun PlayerMini(
             }
             when {
                 onRetry != null -> IconButton(modifier = Modifier.size(48.dp), onClick = onRetry) {
-                    Icon(Icons.Default.Refresh, stashString(R.string.player_v5_retry), tint = Color.White)
+                    Icon(StashIcons.RefreshCw, stashString(R.string.player_v5_retry), tint = Color.White)
                 }
                 onPlayPause != null -> {
                     IconButton(modifier = Modifier.size(48.dp), onClick = onPlayPause) {
                         Icon(
-                            if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            if (playing) StashIcons.PauseFilled else StashIcons.PlayFilled,
                             stashString(if (playing) R.string.player_v5_pause else R.string.player_v5_play),
                             tint = Color.White,
                         )
                     }
                     if (onNext != null) IconButton(modifier = Modifier.size(48.dp), onClick = onNext) {
-                        Icon(Icons.Default.SkipNext, stashString(R.string.player_v5_next), tint = Color.White)
+                        Icon(StashIcons.SkipForwardFilled, stashString(R.string.player_v5_next), tint = Color.White)
                     }
                 }
             }
             IconButton(modifier = Modifier.size(48.dp), onClick = onClose) {
-                Icon(Icons.Default.Close, stashString(R.string.player_v5_close), tint = Color.White)
+                Icon(StashIcons.X, stashString(R.string.player_v5_close), tint = Color.White)
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp)

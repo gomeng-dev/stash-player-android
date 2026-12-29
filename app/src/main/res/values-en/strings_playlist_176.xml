@@ -1,0 +1,10 @@
+<resources>
+    <string name="playlist_save_current">Save current playlist</string>
+    <string name="playlist_save_title">Save playlist</string>
+    <string name="playlist_save_name">Playlist name</string>
+    <string name="playlist_save_resume">Resume from this point in your saved playlists in Library.</string>
+    <string name="playlist_save_copy">Save a copy</string>
+    <string name="playlist_saving">Saving…</string>
+    <string name="playlist_save_failed">Couldn’t save the playlist. Please try again.</string>
+    <string name="playlist_saved">Playlist saved to Library.</string>
+</resources>

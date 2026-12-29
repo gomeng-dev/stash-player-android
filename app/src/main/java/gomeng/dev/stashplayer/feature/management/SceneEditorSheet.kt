@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
 import gomeng.dev.stashplayer.core.network.StashSceneEditConflictException
@@ -89,7 +87,7 @@ internal fun SceneEditorSheet(
                     style = MiuixTheme.textStyles.title2,
                 )
                 IconButton(onClick = onDismiss, enabled = !saving, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.renewal_close))
+                    Icon(StashIcons.X, stringResource(R.string.renewal_close))
                 }
             }
             val scene = original
@@ -148,7 +146,7 @@ internal fun SceneEditorSheet(
                                 enabled = !saving && pending.isNotBlank(),
                                 onClick = ::addTags,
                             ) {
-                                Icon(Icons.Outlined.Add, stringResource(R.string.scene_editor_add))
+                                Icon(StashIcons.Plus, stringResource(R.string.scene_editor_add))
                             }
                         }
                         FlowRow(
@@ -167,7 +165,7 @@ internal fun SceneEditorSheet(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(tag, style = MiuixTheme.textStyles.body1)
-                                            Icon(Icons.Outlined.Close, null, Modifier.size(16.dp))
+                                            Icon(StashIcons.X, null, Modifier.size(16.dp))
                                         }
                                     },
                                 )

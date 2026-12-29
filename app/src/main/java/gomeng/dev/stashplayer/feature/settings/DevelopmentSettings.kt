@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.debug.StashDebugLogBuffer
@@ -59,7 +58,7 @@ internal fun DevelopmentSettingsContent() {
     }
 
     PhoneSettingCard {
-        PhoneSettingSwitch(PlayerDebugOverlaySettingCopy.title, overlay, icon = Icons.Outlined.MonitorHeart) { value ->
+        PhoneSettingSwitch(PlayerDebugOverlaySettingCopy.title, overlay, icon = StashIcons.Activity) { value ->
             write { repository.setPlayerDebugOverlayEnabled(value) }
         }
     }

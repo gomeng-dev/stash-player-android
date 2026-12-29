@@ -18,12 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -47,6 +41,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import gomeng.dev.stashplayer.design.ModalBottomSheet
@@ -104,7 +99,7 @@ internal fun LibraryChip(
         )
         if (count != null) Text(count.toString(), color = colors.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         if (dropdown || dismissible) Icon(
-            if (dropdown) Icons.Outlined.ExpandMore else Icons.Outlined.Close, null, Modifier.size(16.dp), tint = foreground,
+            if (dropdown) StashIcons.ChevronDown else StashIcons.X, null, Modifier.size(16.dp), tint = foreground,
         )
     }
 }
@@ -180,12 +175,14 @@ internal fun LibraryMenuSheet(
     title: String,
     onDismiss: () -> Unit,
     onBack: (() -> Unit)? = null,
+    allowDismiss: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
     val shortLandscape = isShortLandscapeMenu()
     ModalBottomSheet(
         onDismissRequest = onBack ?: onDismiss,
+        allowDismiss = allowDismiss,
         containerColor = colors.background,
         sheetMaxWidth = if (shortLandscape) 492.dp else 560.dp,
     ) {
@@ -196,7 +193,7 @@ internal fun LibraryMenuSheet(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (onBack != null) {
                     LibraryIconButton(
-                        Icons.AutoMirrored.Outlined.ArrowBack, stashString(R.string.settings_back_button),
+                        StashIcons.ArrowLeft, stashString(R.string.settings_back_button),
                         onBack, Modifier.align(Alignment.CenterStart),
                     )
                 }
@@ -206,7 +203,7 @@ internal fun LibraryMenuSheet(
                     color = colors.onSurface, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 LibraryIconButton(
-                    Icons.Outlined.Close, stashString(R.string.renewal_library_close),
+                    StashIcons.X, stashString(R.string.renewal_library_close),
                     onDismiss, Modifier.align(Alignment.CenterEnd),
                 )
             }
@@ -255,7 +252,7 @@ internal fun LibraryAction(
         if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = foreground)
         Text(label, Modifier.weight(1f), color = foreground, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         if (trailing != null) trailing()
-        else if (checked == true) Icon(Icons.Outlined.Check, null, Modifier.size(20.dp), tint = foreground)
+        else if (checked == true) Icon(StashIcons.Check, null, Modifier.size(20.dp), tint = foreground)
     }
 }
 
@@ -279,9 +276,9 @@ internal fun LibraryMenuRow(
             Text(detail, Modifier.widthIn(max = 104.dp), color = colors.onSurfaceSecondary, fontSize = 14.sp)
         }
         if (checked == true) {
-            Icon(Icons.Outlined.Check, null, Modifier.size(20.dp), tint = colors.primary)
+            Icon(StashIcons.Check, null, Modifier.size(20.dp), tint = colors.primary)
         } else {
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.onSurfaceSecondary)
+            Icon(StashIcons.ChevronRight, null, Modifier.size(18.dp), tint = colors.onSurfaceSecondary)
         }
     }
 }

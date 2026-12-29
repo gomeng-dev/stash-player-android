@@ -11,19 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.StashGalleryDisplayMode
 import gomeng.dev.stashplayer.core.model.StashGallerySortOption
@@ -105,33 +93,33 @@ internal fun GalleryOptionsBar(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
-                        if (ascending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                        if (ascending) StashIcons.ArrowUp else StashIcons.ArrowDown,
                         null, Modifier.size(16.dp),
                     )
                     Text(
                         sort.label, Modifier.weight(1f, fill = false), style = MiuixTheme.textStyles.footnote1,
                         fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
-                    Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(16.dp))
+                    Icon(StashIcons.ChevronDown, null, Modifier.size(16.dp))
                 }
                 if (small) GalleryResultCount(count)
             }
             if (!small) GalleryResultCount(count, Modifier.padding(end = 8.dp))
             IconButton({ panel = GalleryPanel.Filter }) {
-                Icon(Icons.Outlined.Tune, stringResource(R.string.gallery_v5_filters), Modifier.size(21.dp))
+                Icon(StashIcons.SlidersHorizontal, stringResource(R.string.gallery_v5_filters), Modifier.size(21.dp))
             }
             IconButton(onSaved) {
-                Icon(Icons.Outlined.BookmarkBorder, stringResource(R.string.auto_kr_0344), Modifier.size(21.dp))
+                Icon(StashIcons.Bookmark, stringResource(R.string.auto_kr_0344), Modifier.size(21.dp))
             }
             IconButton({ panel = GalleryPanel.Layout }) {
                 Icon(
-                    if (mode == StashGalleryDisplayMode.List) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                    if (mode == StashGalleryDisplayMode.List) StashIcons.List else StashIcons.LayoutGrid,
                     stringResource(R.string.gallery_v5_layout), Modifier.size(21.dp),
                 )
             }
             if (actions.isNotEmpty()) {
                 IconButton({ panel = GalleryPanel.Actions }, enabled = visible > 0) {
-                    Icon(Icons.Outlined.MoreVert, pluralStringResource(R.plurals.gallery_toolbar_operations_content_description, visible, visible))
+                    Icon(StashIcons.EllipsisVertical, pluralStringResource(R.plurals.gallery_toolbar_operations_content_description, visible, visible))
                 }
             }
         }
@@ -220,11 +208,11 @@ internal fun GallerySelectionBar(
         modifier.fillMaxWidth().heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClear) { Icon(Icons.Outlined.Close, stringResource(R.string.auto_kr_0077)) }
+        IconButton(onClear) { Icon(StashIcons.X, stringResource(R.string.auto_kr_0077)) }
         Text(title, Modifier.weight(1f), style = MiuixTheme.textStyles.subtitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        IconButton(onSelectAll) { Icon(Icons.Outlined.SelectAll, stringResource(R.string.auto_kr_0079)) }
-        IconButton(onOpen) { Icon(Icons.Outlined.FolderOpen, stringResource(R.string.gallery_selection_open_action)) }
-        IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.gallery_renewal_more_albums)) }
+        IconButton(onSelectAll) { Icon(StashIcons.ListChecks, stringResource(R.string.auto_kr_0079)) }
+        IconButton(onOpen) { Icon(StashIcons.FolderOpen, stringResource(R.string.gallery_selection_open_action)) }
+        IconButton({ open = true }) { Icon(StashIcons.EllipsisVertical, stringResource(R.string.gallery_renewal_more_albums)) }
     }
     if (open) GalleryAlbumActions(
         title,

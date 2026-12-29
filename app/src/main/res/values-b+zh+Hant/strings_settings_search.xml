@@ -30,11 +30,11 @@
     <string name="alias_settings_shorts_max_duration_title">短片長度</string>
     <string name="alias_settings_shorts_recommendation_reset_title">短片 推薦 記錄</string>
     <string name="alias_settings_subtitle_language_title">字幕語言</string>
-    <string name="alias_settings_subtitle_font_scale_title">字幕大小</string>
+    <string name="alias_settings_subtitle_font_scale_title">字幕大小 字幕字體大小 字幕文字大小</string>
     <string name="alias_settings_subtitle_font_scale_reset_button">重設字幕</string>
     <string name="alias_settings_theme_mode_title">主題</string>
     <string name="alias_settings_accent_color_title">顏色</string>
-    <string name="alias_settings_ui_scale_title">介面縮放</string>
+    <string name="alias_settings_ui_scale_title">介面縮放 字體大小 文字大小 顯示大小</string>
     <string name="alias_settings_ui_scale_reset_button">重設縮放</string>
     <string name="alias_settings_skip_scene_delete_confirmation">刪除確認 原始檔</string>
     <string name="alias_settings_language_title">應用程式語言</string>

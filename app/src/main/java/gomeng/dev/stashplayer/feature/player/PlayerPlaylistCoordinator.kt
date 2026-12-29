@@ -11,9 +11,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.StashPlayerApp
 import gomeng.dev.stashplayer.core.local.SAVED_PLAYBACK_QUEUE_LIMIT
+import gomeng.dev.stashplayer.core.local.SavedQueueSnapshot
 import gomeng.dev.stashplayer.core.model.SceneBulkDeleteConfirmationState
 import gomeng.dev.stashplayer.core.model.SceneBulkDeleteResult
 import gomeng.dev.stashplayer.core.model.localizedSummary
@@ -28,11 +30,15 @@ import gomeng.dev.stashplayer.core.player.buildPlayerPlaylistUiItems
 import gomeng.dev.stashplayer.core.player.formatPlayerPosition
 import gomeng.dev.stashplayer.core.player.removePlayerPlaylistItem
 import gomeng.dev.stashplayer.core.player.reorderPlayerPlaylistItem
+import gomeng.dev.stashplayer.core.ui.components.PlaylistSaveSheet
 import gomeng.dev.stashplayer.core.ui.components.SceneBulkDeleteConfirmationDialog
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private const val PLAYER_PLAYLIST_TRAILING_ITEM_COUNT = 30
 
@@ -60,7 +66,7 @@ internal fun rememberPlayerPlaylist(
     onInteraction: () -> Unit,
     onPlaybackQueueChange: (PlayerPlaybackQueue) -> Unit,
     onPlaylistDrawerOpen: suspend (String, Int) -> Unit,
-    onSavePlaylist: (suspend (PlayerPlaybackQueue, Long) -> Boolean)?,
+    onSavePlaylist: (suspend (PlayerPlaybackQueue, Long, String) -> Boolean)?,
     onOpenScene: (String) -> Unit,
     onExitPlayer: () -> Unit,
     onScenesDeleted: (Set<String>) -> Unit,
@@ -83,7 +89,11 @@ internal fun rememberPlayerPlaylist(
         latestQueueChange(next)
     }
     var playlistDrawerOpen by remember { mutableStateOf(false) }
-    var playlistSaving by remember { mutableStateOf(false) }
+    var draft by remember(session) { mutableStateOf<SavedQueueSnapshot?>(null) }
+    fun closePlaylist() {
+        draft = null
+        playlistDrawerOpen = false
+    }
     var playlistDeleteConfirmation by remember { mutableStateOf(SceneBulkDeleteConfirmationState.Hidden) }
     val playlistItems = remember(playbackQueue, sceneId) {
         buildPlayerPlaylistUiItems(playbackQueue.withCurrent(sceneId))
@@ -138,7 +148,7 @@ internal fun rememberPlayerPlaylist(
     }
     return PlayerPlaylistCoordinator(
         visible = playlistDrawerOpen,
-        confirming = playlistDeleteConfirmation.isVisible,
+        confirming = playlistDeleteConfirmation.isVisible || draft != null,
         items = playlistItems,
         open = {
             if (!playlistDrawerOpen) {
@@ -154,7 +164,7 @@ internal fun rememberPlayerPlaylist(
                 }
             }
         },
-        dismiss = { playlistDrawerOpen = false },
+        dismiss = ::closePlaylist,
         playNext = ::playNext,
         shuffle = shuffle,
     ) {
@@ -220,7 +230,26 @@ internal fun rememberPlayerPlaylist(
             },
         )
 
-        if (playlistDrawerOpen) {
+        val snapshot = draft
+        if (snapshot != null && onSavePlaylist != null) {
+            val atCapacity by remember(session) {
+                localRepository.savedPlaybackQueues(profile)
+                    .map { it.size >= SAVED_PLAYBACK_QUEUE_LIMIT }
+                    .catch { if (it is IOException) emit(false) else throw it }
+            }.collectAsStateWithLifecycle(initialValue = false)
+            PlaylistSaveSheet(
+                snapshot = snapshot,
+                server = profile,
+                atCapacity = atCapacity,
+                onDismiss = ::closePlaylist,
+                onBack = { draft = null },
+                onSave = { name -> onSavePlaylist(snapshot.queue, snapshot.positionMs, name) },
+                onSaved = {
+                    closePlaylist()
+                    notices.show(stashString(R.string.playlist_saved))
+                },
+            )
+        } else if (playlistDrawerOpen) {
             // Keep the fullscreen menu dark even with a light library theme.
             val drawer: @Composable () -> Unit = {
                 PlayerPlaylistDrawer(
@@ -228,32 +257,14 @@ internal fun rememberPlayerPlaylist(
                     shuffleEnabled = playbackQueue.shuffleEnabled,
                     serverProfile = profile,
                     onDismiss = { playlistDrawerOpen = false },
-                    onSave = onSavePlaylist?.let { save ->
+                    onSave = if (onSavePlaylist == null) null else {
                         {
-                            if (!playlistSaving) {
-                                val position = if (session.prepared) controller.player.currentPosition else positionMs
-                                val snapshot = latestQueue
-                                playlistSaving = true
-                                scope.launch {
-                                    try {
-                                        notices.show(if (save(snapshot, position)) {
-                                            stashString(R.string.saved_queues_saved)
-                                        } else {
-                                            stashString(R.string.saved_queues_limit_reached, SAVED_PLAYBACK_QUEUE_LIMIT)
-                                        })
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        notices.show(stashString(R.string.saved_queues_save_failed))
-                                    } finally {
-                                        playlistSaving = false
-                                    }
-                                }
-                                playlistDrawerOpen = false
-                            }
+                            // Freeze the visible sequence and timestamp together while the name is edited.
+                            val position = if (session.prepared) controller.player.currentPosition else positionMs
+                            draft = SavedQueueSnapshot(latestQueue.withCurrent(sceneId), position.coerceAtLeast(0L))
                         }
                     },
-                    saving = playlistSaving,
+                    saving = false,
                     onSelectScene = { selectedSceneId ->
                         playlistDrawerOpen = false
                         selectPlaylistScene(selectedSceneId)

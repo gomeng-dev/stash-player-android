@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Remove
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.design.StashAction
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -65,7 +63,7 @@ internal fun PlayerIntroSkipSheet(seconds: Int, onDismiss: () -> Unit, onSave: s
                 IconButton(enabled = !saving && stepValue > 0, onClick = {
                     draft = (stepValue - 1).toString()
                 }) {
-                    Icon(Icons.Outlined.Remove, stashString(R.string.player_intro_skip_decrease))
+                    Icon(StashIcons.Minus, stashString(R.string.player_intro_skip_decrease))
                 }
                 StashField(
                     value = draft,
@@ -80,7 +78,7 @@ internal fun PlayerIntroSkipSheet(seconds: Int, onDismiss: () -> Unit, onSave: s
                 IconButton(enabled = !saving && stepValue < Int.MAX_VALUE, onClick = {
                     draft = (stepValue + 1).toString()
                 }) {
-                    Icon(Icons.Outlined.Add, stashString(R.string.player_intro_skip_increase))
+                    Icon(StashIcons.Plus, stashString(R.string.player_intro_skip_increase))
                 }
                 StashAction(enabled = !saving && value != null, onClick = {
                     val validSeconds = value ?: return@StashAction

@@ -17,15 +17,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ThumbDown
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,9 +45,13 @@ import gomeng.dev.stashplayer.core.model.ShortsFeedStatus
 import gomeng.dev.stashplayer.core.model.ShortsInteractionRecord
 import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
 import gomeng.dev.stashplayer.design.ModalBottomSheet
-import gomeng.dev.stashplayer.feature.settings.SettingsSwitchCard
+import gomeng.dev.stashplayer.design.StashIcons
+import gomeng.dev.stashplayer.feature.settings.LocalMediaSettingsSheet
+import gomeng.dev.stashplayer.feature.settings.PhoneSettingSwitch
+import gomeng.dev.stashplayer.feature.settings.SettingsSheetHeader
 import gomeng.dev.stashplayer.feature.settings.ShortsHistoryReset
 import gomeng.dev.stashplayer.feature.settings.ShortsMaxDurationSliderCard
+import gomeng.dev.stashplayer.feature.settings.ShortsPreferenceGroups
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -93,21 +90,21 @@ internal fun ShortsToolbar(
         val ring = Modifier.size(48.dp).border(1.dp, Color(0x20FFFFFF), CircleShape)
         if (muted != null) {
             IconButton(onExit, ring, backgroundColor = Color(0x61191A23), cornerRadius = 24.dp) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.playback_device_close), Modifier.size(22.dp), Color.White)
+                Icon(StashIcons.X, stringResource(R.string.playback_device_close), Modifier.size(22.dp), Color.White)
             }
             IconButton(onMute, ring, backgroundColor = Color(0x61191A23), cornerRadius = 24.dp) {
                 Icon(
-                    if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+                    if (muted) StashIcons.VolumeX else StashIcons.Volume2,
                     stringResource(if (muted) R.string.playback_device_sound else R.string.playback_device_mute),
                     Modifier.size(22.dp), Color.White,
                 )
             }
         }
         IconButton({ onOpen(ShortsSheet.Next) }, ring, backgroundColor = Color(0x61191A23), cornerRadius = 24.dp) {
-            Icon(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.shorts_up_next), Modifier.size(22.dp), Color.White)
+            Icon(StashIcons.ListVideo, stringResource(R.string.shorts_up_next), Modifier.size(22.dp), Color.White)
         }
         IconButton({ onOpen(ShortsSheet.Settings) }, ring, backgroundColor = Color(0x61191A23), cornerRadius = 24.dp) {
-            Icon(Icons.Outlined.Tune, stringResource(R.string.shorts_settings), Modifier.size(22.dp), Color.White)
+            Icon(StashIcons.SlidersHorizontal, stringResource(R.string.shorts_settings), Modifier.size(22.dp), Color.White)
         }
     }
 }
@@ -134,7 +131,9 @@ internal fun ShortsTools(
         onDismissRequest = { onShow(if (sheet == ShortsSheet.History || sheet == ShortsSheet.Guide) ShortsSheet.Settings else null) },
         containerColor = MiuixTheme.colorScheme.background,
     ) {
-        Row(
+        if (sheet == ShortsSheet.Settings) {
+            SettingsSheetHeader(sheet.title, onClose = { onShow(null) })
+        } else Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -169,40 +168,33 @@ internal fun ShortsTools(
             val titles = remember(feed.items) { feed.items.associate { it.scene.id to it.scene.title } }
             LazyColumn(
                 state = rememberLazyListState(start),
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 540.dp),
-                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = if (sheet == ShortsSheet.Settings) 620.dp else 540.dp),
+                contentPadding = if (sheet == ShortsSheet.Settings) PaddingValues(18.dp, 10.dp) else PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 when (sheet) {
                     ShortsSheet.Settings -> {
-                        if (onOpenDevice != null) {
-                            item {
-                                TextButton(
-                                    stringResource(R.string.playback_device_open),
-                                    onClick = {
-                                        onShow(null)
-                                        onOpenDevice()
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
                         item { ShortsMaxDurationSliderCard(maxDuration, onDurationChange) }
                         item {
-                            SettingsSwitchCard(
-                                R.string.settings_background_playback_title,
-                                R.string.settings_background_playback_description, background, onBackgroundChange,
-                            )
+                            CompositionLocalProvider(LocalMediaSettingsSheet provides true) {
+                                ShortsPreferenceGroups(
+                                    onGuide = { onShow(ShortsSheet.Guide) },
+                                    onHistory = { onShow(ShortsSheet.History) },
+                                    onReset = onResetDeviceHistory,
+                                    onOpenDevice = onOpenDevice?.let { open ->
+                                        {
+                                            onShow(null)
+                                            open()
+                                        }
+                                    },
+                                ) {
+                                    PhoneSettingSwitch(
+                                        R.string.settings_background_playback_title, background,
+                                        icon = StashIcons.Headphones, onCheckedChange = onBackgroundChange,
+                                    )
+                                }
+                            }
                         }
-                        item {
-                            TextButton(stringResource(R.string.playback_shorts_guide),
-                                onClick = { onShow(ShortsSheet.Guide) }, modifier = Modifier.fillMaxWidth())
-                        }
-                        item {
-                            TextButton(stringResource(R.string.shorts_history),
-                                onClick = { onShow(ShortsSheet.History) }, modifier = Modifier.fillMaxWidth())
-                        }
-                        item { ShortsHistoryReset(onResetDeviceHistory) }
                     }
                     ShortsSheet.Guide -> item { ShortsGestureGuide() }
                     ShortsSheet.Next -> {
@@ -303,9 +295,9 @@ private fun ShortsSequenceItem(item: ShortsFeedItem, current: Boolean, status: S
         when {
             current -> Text(stringResource(R.string.playback_current), color = colors.primary, fontSize = 13.sp)
             item.explicitFeedback == ShortsExplicitFeedback.Liked ->
-                Icon(Icons.Filled.Favorite, stringResource(R.string.shorts_like_content_description), Modifier.size(19.dp), Color(0xFFFF4E75))
+                Icon(StashIcons.HeartFilled, stringResource(R.string.shorts_like_content_description), Modifier.size(19.dp), Color(0xFFFF4E75))
             item.explicitFeedback == ShortsExplicitFeedback.NotInterested ->
-                Icon(Icons.Outlined.ThumbDown, stringResource(R.string.shorts_not_interested_content_description), Modifier.size(19.dp))
+                Icon(StashIcons.ThumbsDown, stringResource(R.string.shorts_not_interested_content_description), Modifier.size(19.dp))
             status != null -> Text(status, fontSize = 13.sp, color = colors.onSurfaceSecondary)
         }
     }

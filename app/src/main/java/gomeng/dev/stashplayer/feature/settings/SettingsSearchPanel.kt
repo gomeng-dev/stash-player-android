@@ -28,10 +28,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -61,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -139,6 +136,7 @@ internal fun SettingsSearchPanel(
                 group + " · " + resources.getString(R.string.settings_search_subtitles)
             } else group
             val label = when (target.title) {
+                R.string.settings_ui_scale_title -> R.string.renewal_preferences_scale
                 R.string.settings_ui_scale_reset_button -> R.string.settings_search_reset_scale
                 else -> target.title
             }
@@ -196,13 +194,13 @@ internal fun SettingsSearchPanel(
             },
             decorator = { input ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
-                    Icon(Icons.Outlined.Search, stringResource(R.string.settings_search_placeholder), tint = colors.onSurfaceSecondary)
+                    Icon(StashIcons.Search, stringResource(R.string.settings_search_placeholder), tint = colors.onSurfaceSecondary)
                     Box(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                         if (query.text.isEmpty()) Text(stringResource(R.string.settings_search_placeholder), color = colors.onSurfaceSecondary)
                         input()
                     }
                     if (query.text.isNotEmpty()) IconButton(onClick = ::clear) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.settings_search_clear))
+                        Icon(StashIcons.X, stringResource(R.string.settings_search_clear))
                     }
                 }
             },
@@ -240,7 +238,7 @@ internal fun SettingsSearchPanel(
                                 Text(result.title, style = MiuixTheme.textStyles.title3)
                                 Text(result.section, color = colors.onSurfaceSecondary, style = MiuixTheme.textStyles.body2)
                             }
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = colors.onSurfaceSecondary)
+                            Icon(StashIcons.ChevronRight, null, tint = colors.onSurfaceSecondary)
                         }
                     }
                 }

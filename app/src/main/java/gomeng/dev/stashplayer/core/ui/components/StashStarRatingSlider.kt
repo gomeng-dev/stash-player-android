@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.StarHalf
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
@@ -32,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.core.player.PlayerStarFillState
 import gomeng.dev.stashplayer.core.player.playerStarRatingContentDescription
 import gomeng.dev.stashplayer.core.player.ratingStepFromTouchPosition
@@ -169,7 +166,7 @@ private fun StashStarRatingSliderButton(
 }
 
 private fun PlayerStarFillState.icon(): ImageVector = when (this) {
-    PlayerStarFillState.Empty -> Icons.Outlined.StarBorder
-    PlayerStarFillState.Half -> Icons.AutoMirrored.Outlined.StarHalf
-    PlayerStarFillState.Full -> Icons.Outlined.Star
+    PlayerStarFillState.Empty -> StashIcons.Star
+    PlayerStarFillState.Half -> StashIcons.StarHalf
+    PlayerStarFillState.Full -> StashIcons.StarFilled
 }

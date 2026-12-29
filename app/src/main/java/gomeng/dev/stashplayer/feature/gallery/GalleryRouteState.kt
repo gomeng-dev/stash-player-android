@@ -39,8 +39,6 @@ internal data class GalleryDetailRouteResetLoadKey(
 
 internal class GalleryRouteStateViewModel : ViewModel() {
     var photoSource by mutableStateOf<GalleryPhotoSource?>(null)
-    var galleryInputText by mutableStateOf("")
-    var imageInputText by mutableStateOf("")
     var browseMode by mutableStateOf(StashGalleryBrowseMode.Galleries)
     var reloadToken by mutableLongStateOf(0L)
     var imageReloadToken by mutableLongStateOf(0L)

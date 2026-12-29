@@ -14,11 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SimilarSceneCardUiModel
 import gomeng.dev.stashplayer.core.model.SimilarSceneRecommendation
@@ -132,7 +128,7 @@ private fun WatchRecommendation(
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(colors.surfaceContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Movie, null, Modifier.size(24.dp), colors.onSurfaceSecondary)
+                Icon(StashIcons.Film, null, Modifier.size(24.dp), colors.onSurfaceSecondary)
                 AsyncImage(
                     model = rememberStashThumbnailModel(item.imageUrl, serverProfile),
                     contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize(),
@@ -158,7 +154,7 @@ private fun WatchRecommendation(
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
-                        if (action.selected) Icons.Outlined.Check else Icons.AutoMirrored.Outlined.PlaylistAdd,
+                        if (action.selected) StashIcons.Check else StashIcons.ListPlus,
                         action.contentDescription, Modifier.size(21.dp),
                         if (action.selected) colors.primary else colors.onSurfaceSecondary,
                     )
@@ -173,7 +169,7 @@ private fun WatchRecommendation(
                 .clickable(enabled = enabled, role = Role.Button) { playNext(item.sceneId) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(Icons.AutoMirrored.Outlined.PlaylistPlay, null, Modifier.size(17.dp), tint)
+            Icon(StashIcons.ListStart, null, Modifier.size(17.dp), tint)
             Text(nextText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = tint)
         }
     }

@@ -22,13 +22,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.LocalOffer
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.local.RecentSearchTerm
 import gomeng.dev.stashplayer.core.ui.components.currentWindowSizeDp
@@ -103,15 +97,16 @@ fun StashDiscoverySearchInput(
     requestFocus: Boolean = false,
     onFocusHandled: () -> Unit = {},
     onComposing: (Boolean) -> Unit = {},
+    hint: String? = null,
+    editor: TextFieldState = remember { TextFieldState(initialText = value) },
 ) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val colors = MiuixTheme.colorScheme
-    val caption = stashString(if (compact) R.string.renewal_library_search_hint else R.string.auto_kr_0003)
+    val caption = hint ?: stashString(if (compact) R.string.renewal_library_search_hint else R.string.auto_kr_0003)
     var fieldSize by remember { mutableStateOf(IntSize.Zero) }
     // The route retains the last committed string. An unfinished IME composition stays in the editor.
-    val editor = remember { TextFieldState(initialText = value) }
     var committed by remember { mutableStateOf(value) }
     var focused by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(SearchMenu.Hidden) }
@@ -209,11 +204,11 @@ fun StashDiscoverySearchInput(
                     Modifier.heightIn(min = 44.dp).padding(start = 12.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Search, null, Modifier.size(18.dp), tint = colors.onSurfaceVariantSummary)
+                    Icon(StashIcons.Search, null, Modifier.size(18.dp), tint = colors.onSurfaceVariantSummary)
                     Box(Modifier.weight(1f).padding(horizontal = 7.dp)) {
                         if (editor.text.isEmpty()) {
                             Text(
-                                if (compact) caption else stashString(R.string.auto_kr_0402),
+                                if (compact || hint != null) caption else stashString(R.string.auto_kr_0402),
                                 color = colors.onSurfaceVariantSummary, fontSize = 14.sp, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -232,7 +227,7 @@ fun StashDiscoverySearchInput(
                             },
                             enabled = enabled, modifier = Modifier.size(34.dp, 44.dp),
                         ) {
-                            Icon(Icons.Outlined.Clear, stashString(R.string.auto_kr_0403), Modifier.size(18.dp), colors.onSurface)
+                            Icon(StashIcons.X, stashString(R.string.auto_kr_0403), Modifier.size(18.dp), colors.onSurface)
                         }
                     }
                     if (recentSearchTerms.isNotEmpty()) {
@@ -241,7 +236,7 @@ fun StashDiscoverySearchInput(
                             enabled = enabled, modifier = Modifier.size(34.dp, 44.dp),
                         ) {
                             Icon(
-                                Icons.Outlined.History, stashString(R.string.renewal_library_search_terms),
+                                StashIcons.History, stashString(R.string.renewal_library_search_terms),
                                 Modifier.size(19.dp), tint = if (showHistory) colors.primary else colors.onSurface,
                             )
                         }
@@ -311,9 +306,9 @@ private fun SearchResults(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val icon = when {
-                        term != null -> Icons.Outlined.History
-                        kind == stashString(R.string.library_tag) -> Icons.Outlined.LocalOffer
-                        else -> Icons.Outlined.Search
+                        term != null -> StashIcons.History
+                        kind == stashString(R.string.library_tag) -> StashIcons.Tag
+                        else -> StashIcons.Search
                     }
                     Icon(icon, null, Modifier.size(16.dp), tint = muted)
                     Text(text, Modifier.weight(1f), color = foreground, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -322,7 +317,7 @@ private fun SearchResults(
                 if (term != null) {
                     IconButton(onClick = { onFavoriteChange(term) }, modifier = Modifier.size(48.dp)) {
                         Icon(
-                            if (term.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                            if (term.favorite) StashIcons.StarFilled else StashIcons.Star,
                             stashString(if (term.favorite) R.string.search_history_unfavorite else R.string.search_history_favorite, text),
                             Modifier.size(20.dp), tint = if (term.favorite) androidx.compose.ui.graphics.Color(0xFFEEA11D) else muted,
                         )

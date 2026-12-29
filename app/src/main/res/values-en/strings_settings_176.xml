@@ -1,0 +1,4 @@
+<resources>
+    <string name="shorts_sheet_length">Maximum length</string>
+    <string name="shorts_sheet_reset">Reset recommendations</string>
+</resources>

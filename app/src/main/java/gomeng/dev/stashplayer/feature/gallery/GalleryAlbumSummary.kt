@@ -15,11 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalEditedScenes
 import gomeng.dev.stashplayer.core.model.StashGalleryDetailModel
@@ -108,14 +104,14 @@ internal fun GalleryDetailReadOnlyPanels(
             AlbumAction(
                 title = stringResource(R.string.gallery_renewal_album_details),
                 summary = gallery.galleryPreviewSnippet(),
-                icon = { Icon(Icons.Outlined.Info, null, tint = MiuixTheme.colorScheme.primary) },
+                icon = { Icon(StashIcons.Info, null, tint = MiuixTheme.colorScheme.primary) },
                 onClick = { infoOpen = true },
             )
             if (fileCount > 0) {
                 AlbumAction(
                     title = stringResource(R.string.gallery_renewal_files),
                     count = fileCount,
-                    icon = { Icon(Icons.Outlined.Folder, null, tint = MiuixTheme.colorScheme.primary) },
+                    icon = { Icon(StashIcons.Folder, null, tint = MiuixTheme.colorScheme.primary) },
                     onClick = { filesOpen = true },
                 )
             }
@@ -123,7 +119,7 @@ internal fun GalleryDetailReadOnlyPanels(
                 AlbumAction(
                     title = editedScenes[scene.id]?.title ?: scene.title,
                     summary = stringResource(R.string.gallery_renewal_linked_video),
-                    icon = { Icon(Icons.Outlined.PlayCircle, null, tint = MiuixTheme.colorScheme.primary) },
+                    icon = { Icon(StashIcons.CirclePlay, null, tint = MiuixTheme.colorScheme.primary) },
                     onClick = { onOpenScene(scene.id) },
                 )
             }
@@ -192,7 +188,7 @@ private fun AlbumAction(
         endActions = {
             if (count != null) Text(count.toString(), color = MiuixTheme.colorScheme.onSurfaceSecondary)
             Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                StashIcons.ChevronRight, null,
                 Modifier.size(21.dp), tint = MiuixTheme.colorScheme.onSurfaceSecondary,
             )
         },

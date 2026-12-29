@@ -15,17 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,6 +60,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.app.findHostActivity
@@ -375,7 +365,7 @@ private fun ScanActions(state: ServerScanState) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Outlined.Dns, contentDescription = null, tint = MiuixTheme.colorScheme.primary)
+                Icon(StashIcons.Server, contentDescription = null, tint = MiuixTheme.colorScheme.primary)
                 Text(
                     when {
                         state.client == null -> stringResource(R.string.settings_recommendation_no_stash_server)
@@ -547,7 +537,7 @@ private fun FavoriteStar(path: String, state: ServerScanState) {
         enabled = state.favoritesReady && !state.favoriteSaving && state.client != null && isValidStashScanPath(path),
     ) {
         Icon(
-            if (favorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+            if (favorite) StashIcons.StarFilled else StashIcons.Star,
             contentDescription = pathAction(label, path),
             tint = if (favorite) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceSecondary,
         )
@@ -776,7 +766,7 @@ private fun ScanDisclosure(
         onClick = onClick,
         endActions = {
             Icon(
-                if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                if (expanded) StashIcons.ChevronUp else StashIcons.ChevronDown,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceSecondary,
             )
@@ -860,7 +850,7 @@ private fun ScanFolderPicker(state: ServerScanState) {
                     if (requested != null) {
                         IconButton(onClick = { browse(parent) }, enabled = !state.submitting, modifier = Modifier.size(48.dp)) {
                             Icon(
-                                Icons.Outlined.ArrowUpward,
+                                StashIcons.ArrowUp,
                                 contentDescription = stringResource(
                                     if (parent == null) R.string.renewal_scan_parent_roots else R.string.settings_server_parent_directory,
                                 ),
@@ -985,7 +975,7 @@ private fun ScanPathRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                if (remove) Icons.Outlined.Check else Icons.Outlined.Folder,
+                if (remove) StashIcons.Check else StashIcons.Folder,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = if (remove) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceSecondary,
@@ -996,9 +986,9 @@ private fun ScanPathRow(
         IconButton(onClick = onChange, enabled = enabled && (remove || !chosen), modifier = Modifier.size(48.dp)) {
             Icon(
                 when {
-                    remove -> Icons.Outlined.Close
-                    chosen -> Icons.Outlined.Check
-                    else -> Icons.Outlined.Add
+                    remove -> StashIcons.X
+                    chosen -> StashIcons.Check
+                    else -> StashIcons.Plus
                 },
                 contentDescription = pathAction(stringResource(action), path),
             )

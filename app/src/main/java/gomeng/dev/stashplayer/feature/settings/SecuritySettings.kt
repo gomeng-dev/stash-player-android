@@ -14,14 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PlayCircleOutline
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.security.DeviceAuthenticationAvailability
@@ -91,7 +84,7 @@ internal fun SecuritySettingsContent(onLockNow: (() -> Unit)? = null) {
                 else deviceAuthenticationAvailabilityDescriptionRes(availability),
             checked = lock == true,
             enabled = lock == true || lock != null && available && authenticate != null,
-            icon = Icons.Outlined.Lock,
+            icon = StashIcons.LockKeyhole,
         ) { enabled ->
             if (enabled) {
                 authenticate?.invoke()
@@ -104,7 +97,7 @@ internal fun SecuritySettingsContent(onLockNow: (() -> Unit)? = null) {
         }
         if (lock == true && onLockNow != null) {
             PhoneSettingAction(
-                title = R.string.renewal_preferences_lock_now, icon = Icons.Outlined.Fingerprint,
+                title = R.string.renewal_preferences_lock_now, icon = StashIcons.FingerprintPattern,
                 enabled = available, onClick = onLockNow,
             )
         }
@@ -112,16 +105,16 @@ internal fun SecuritySettingsContent(onLockNow: (() -> Unit)? = null) {
             title = RecentAppsPrivacySettingCopy.title,
             checked = hideRecent == true,
             enabled = hideRecent != null,
-            icon = Icons.Outlined.VisibilityOff,
+            icon = StashIcons.EyeOff,
             onCheckedChange = setHidden,
         )
         PhoneSettingAction(
-            title = R.string.renewal_preferences_recent_preview, icon = Icons.Outlined.Apps,
+            title = R.string.renewal_preferences_recent_preview, icon = StashIcons.AppWindow,
         ) { page = SecurityPage.Preview }
         PhoneSettingAction(
             title = R.string.renewal_preferences_backup,
             modifier = Modifier.settingTarget(R.string.settings_backup_exclusion),
-            value = stringResource(R.string.renewal_preferences_exclusions), icon = Icons.Outlined.CloudOff,
+            value = stringResource(R.string.renewal_preferences_exclusions), icon = StashIcons.CloudOff,
         ) { page = SecurityPage.Backup }
     }
     when (page) {
@@ -154,7 +147,7 @@ private fun SecuritySheet(
                     fontSize = 20.sp, color = colors.onSurface, fontWeight = FontWeight.Bold,
                 )
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.settings_support_update_changelog_close))
+                    Icon(StashIcons.X, stringResource(R.string.settings_support_update_changelog_close))
                 }
             }
             content()
@@ -179,7 +172,7 @@ private fun ColumnScope.RecentPreview(hidden: Boolean?, onChange: (Boolean) -> U
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
     ) {
         if (hidden != false) {
-            Icon(Icons.Outlined.VisibilityOff, null, Modifier.size(34.dp), tint = colors.primary)
+            Icon(StashIcons.EyeOff, null, Modifier.size(34.dp), tint = colors.primary)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 StashMark(Modifier.size(19.dp))
@@ -192,7 +185,7 @@ private fun ColumnScope.RecentPreview(hidden: Boolean?, onChange: (Boolean) -> U
                 ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.PlayCircleOutline, null, Modifier.size(32.dp), tint = Color.White)
+                Icon(StashIcons.CirclePlay, null, Modifier.size(32.dp), tint = Color.White)
             }
         }
     }
@@ -201,7 +194,7 @@ private fun ColumnScope.RecentPreview(hidden: Boolean?, onChange: (Boolean) -> U
             title = RecentAppsPrivacySettingCopy.title,
             modifier = Modifier.testTag("settings-recents-preview-switch"),
             checked = hidden == true, enabled = hidden != null,
-            icon = Icons.Outlined.VisibilityOff, onCheckedChange = onChange,
+            icon = StashIcons.EyeOff, onCheckedChange = onChange,
         )
     }
     Text(

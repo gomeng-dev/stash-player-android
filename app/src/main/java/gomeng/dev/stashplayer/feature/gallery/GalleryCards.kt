@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,26 +36,27 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.GalleryCardModel
 import gomeng.dev.stashplayer.core.model.GalleryImageModel
 import gomeng.dev.stashplayer.core.model.StashGalleryDisplayMode
 import gomeng.dev.stashplayer.core.model.galleryImageMetadataLabels
+import gomeng.dev.stashplayer.core.model.galleryImagePerformerLabels
 import gomeng.dev.stashplayer.core.model.galleryMetadataLabels
 import gomeng.dev.stashplayer.core.model.galleryPreviewSnippet
 import gomeng.dev.stashplayer.core.model.galleryRatingLabel
 import gomeng.dev.stashplayer.core.model.galleryRelationshipChipLabels
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
-import gomeng.dev.stashplayer.design.StashTextAction
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -133,7 +130,7 @@ internal fun GalleryPhotoCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(Icons.Outlined.Folder, null, Modifier.size(14.dp), tint = MiuixTheme.colorScheme.primary)
+                            Icon(StashIcons.Folder, null, Modifier.size(14.dp), tint = MiuixTheme.colorScheme.primary)
                             Text(
                                 title, style = MiuixTheme.textStyles.footnote2,
                                 fontSize = 12.sp, color = MiuixTheme.colorScheme.primary,
@@ -143,18 +140,7 @@ internal fun GalleryPhotoCard(
                     }
                 }
             }
-            StashTextAction(
-                onClick = { showDetails = true },
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    detailsLabel,
-                    style = MiuixTheme.textStyles.footnote2,
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            GalleryPhotoDisclosure(image, detailsLabel)
         }
     }
     if (showDetails) {
@@ -165,6 +151,40 @@ internal fun GalleryPhotoCard(
                 showDetails = false
                 onOpenLinkedGallery(id)
             },
+        )
+    }
+}
+
+@Composable
+private fun GalleryPhotoDisclosure(image: GalleryImageModel, label: String) {
+    var expanded by remember(image.id) { mutableStateOf(false) }
+    val description = stringResource(if (expanded) R.string.gallery_info_expanded else R.string.gallery_info_collapsed)
+    val muted = MiuixTheme.colorScheme.onSurfaceSecondary
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = Role.Button) { expanded = !expanded }
+            .semantics { stateDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Icon(
+            if (expanded) StashIcons.ChevronDown else StashIcons.ChevronRight,
+            null, Modifier.size(14.dp), tint = muted,
+        )
+        Text(label, style = MiuixTheme.textStyles.footnote2, fontSize = 12.sp, color = muted)
+    }
+    if (expanded) {
+        val organized = image.organized?.let {
+            stringResource(if (it) R.string.gallery_image_organized_label else R.string.gallery_image_unorganized_label)
+        }
+        val lines = listOf(
+            listOfNotNull(image.studio, image.date).filter(String::isNotBlank).joinToString(" · "),
+            listOfNotNull(image.fileName, organized).filter(String::isNotBlank).joinToString(" · "),
+            image.galleryImagePerformerLabels(Int.MAX_VALUE).joinToString(", "),
+        ).filter(String::isNotBlank)
+        Text(
+            lines.joinToString("\n").ifEmpty { image.title },
+            style = MiuixTheme.textStyles.footnote2, fontSize = 12.sp, color = muted,
         )
     }
 }
@@ -253,7 +273,7 @@ private fun GalleryCover(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp),
             ) {
-                Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(if (compact) 11.dp else 13.dp), tint = Color.White)
+                Icon(StashIcons.Images, null, Modifier.size(if (compact) 11.dp else 13.dp), tint = Color.White)
                 Text(
                     count.toString(), style = MiuixTheme.textStyles.footnote2,
                     color = Color.White, fontWeight = FontWeight.SemiBold,
@@ -263,7 +283,7 @@ private fun GalleryCover(
         }
         if (selected) {
             Icon(
-                Icons.Outlined.Check, stringResource(R.string.auto_kr_0298),
+                StashIcons.Check, stringResource(R.string.auto_kr_0298),
                 modifier = Modifier.align(Alignment.TopStart).padding(if (compact) 6.dp else 10.dp)
                     .size(27.dp).background(primary, CircleShape).padding(4.dp),
                 tint = Color.White,

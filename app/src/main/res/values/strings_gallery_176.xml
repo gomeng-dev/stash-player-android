@@ -1,0 +1,10 @@
+<resources>
+    <string name="gallery_album_search_title">앨범 검색</string>
+    <string name="gallery_photo_search_title">사진 검색</string>
+    <string name="gallery_search_hint">제목, 태그, 스튜디오 검색</string>
+    <string name="gallery_search_apply">결과 보기</string>
+    <string name="gallery_search_working">검색 중…</string>
+    <string name="gallery_search_count">%1$d개 결과</string>
+    <string name="gallery_info_expanded">펼쳐짐</string>
+    <string name="gallery_info_collapsed">접힘</string>
+</resources>

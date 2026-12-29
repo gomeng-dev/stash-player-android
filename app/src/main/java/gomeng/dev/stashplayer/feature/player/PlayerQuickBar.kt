@@ -16,18 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.PlayerOverlayQuickAction
 import gomeng.dev.stashplayer.core.player.PlayerOverlayQuickActionState
@@ -83,20 +72,20 @@ internal fun PlayerQuickBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             QuickAction(
-                if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                if (favorite) StashIcons.HeartFilled else StashIcons.Heart,
                 R.string.player_v5_favorite, wide, favorite, action = onFavorite,
             )
             QuickAction(
-                if (later) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                if (later) StashIcons.BookmarkFilled else StashIcons.Bookmark,
                 R.string.player_v5_later, wide, later, action = onLater,
             )
             QuickAction(
-                if (queued) Icons.Outlined.Check else Icons.AutoMirrored.Outlined.PlaylistAdd,
+                if (queued) StashIcons.Check else StashIcons.ListPlus,
                 R.string.player_v5_queue, wide, queued, action = onQueue,
             )
             Box(Modifier.width(1.dp).height(20.dp).background(Color.White.copy(alpha = .25f)))
-            QuickAction(Icons.Outlined.ZoomIn, R.string.player_v5_zoom, enabled = tools.zoom < 4f) { tools.changeZoom(.5f) }
-            tools.minimize?.let { QuickAction(Icons.Outlined.PictureInPictureAlt, R.string.playback_mini, wide, false, action = it) }
+            QuickAction(StashIcons.ZoomIn, R.string.player_v5_zoom, enabled = tools.zoom < 4f) { tools.changeZoom(.5f) }
+            tools.minimize?.let { QuickAction(StashIcons.PanelBottomOpen, R.string.playback_mini, wide, false, action = it) }
         }
     }
 }
@@ -122,7 +111,7 @@ internal fun PlayerZoomToolbar(tools: PlayerTools, modifier: Modifier) {
             .background(Color(0xDC12151D)).border(1.dp, Color.White.copy(alpha = .18f), CircleShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        QuickAction(Icons.Outlined.Remove, R.string.player_v5_shrink) { tools.changeZoom(-.5f) }
+        QuickAction(StashIcons.Minus, R.string.player_v5_shrink) { tools.changeZoom(-.5f) }
         Row(
             Modifier.height(48.dp).clickable(role = Role.Button, onClickLabel = stashString(R.string.player_v5_reset_zoom)) {
                 tools.changeZoom(0f)
@@ -130,9 +119,9 @@ internal fun PlayerZoomToolbar(tools: PlayerTools, modifier: Modifier) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(String.format(Locale.ROOT, "%.1f×", tools.zoom), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Icon(Icons.Outlined.RestartAlt, null, Modifier.size(16.dp), Color.White)
+            Icon(StashIcons.RotateCcw, null, Modifier.size(16.dp), Color.White)
         }
-        QuickAction(Icons.Outlined.Add, R.string.player_v5_zoom, enabled = tools.zoom < 4f) { tools.changeZoom(.5f) }
+        QuickAction(StashIcons.Plus, R.string.player_v5_zoom, enabled = tools.zoom < 4f) { tools.changeZoom(.5f) }
     }
 }
 

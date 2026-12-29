@@ -11,16 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.outlined.AspectRatio
-import androidx.compose.material.icons.outlined.CropFree
-import androidx.compose.material.icons.outlined.FitScreen
-import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.AspectRatioMode
 import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportUiState
@@ -131,21 +122,21 @@ internal fun PlayerTransportButtons(
     layout: PlayerControlsLayout,
     transportState: PlayerOverlayTransportUiState,
 ) {
-    TransportButton(Icons.Outlined.LockOpen, playerLockButtonContentDescription(false), callbacks.onToggleLock)
-    TransportButton(Icons.Filled.SkipPrevious, transportState.previousContentDescription, callbacks.onPreviousTransport)
+    TransportButton(StashIcons.LockKeyholeOpen, playerLockButtonContentDescription(false), callbacks.onToggleLock)
+    TransportButton(StashIcons.SkipBackFilled, transportState.previousContentDescription, callbacks.onPreviousTransport)
     if (!layout.transportInHeader) PlayPauseButton(state, callbacks, transportState)
-    TransportButton(Icons.Filled.SkipNext, transportState.nextContentDescription, callbacks.onNextTransport, transportState.nextEnabled)
+    TransportButton(StashIcons.SkipForwardFilled, transportState.nextContentDescription, callbacks.onNextTransport, transportState.nextEnabled)
     TransportButton(
         when (state.aspectRatioMode) {
-            AspectRatioMode.Fit -> Icons.Outlined.CropFree
-            AspectRatioMode.Stretch -> Icons.Outlined.AspectRatio
-            AspectRatioMode.Crop -> Icons.Outlined.FitScreen
+            AspectRatioMode.Fit -> StashIcons.Scan
+            AspectRatioMode.Stretch -> StashIcons.RectangleHorizontal
+            AspectRatioMode.Crop -> StashIcons.Expand
         },
         playerAspectRatioToggleContentDescription(state.aspectRatioMode), callbacks.onCycleAspectRatio,
     )
     if (state.canEnterPictureInPicture && (layout.transportInHeader || layout.width >= 340.dp)) {
         TransportButton(
-            Icons.Outlined.PictureInPictureAlt, stashString(R.string.player_pip_button_content_description),
+            StashIcons.PictureInPicture2, stashString(R.string.player_pip_button_content_description),
             callbacks.onEnterPictureInPicture,
         )
     }
@@ -158,7 +149,7 @@ private fun PlayPauseButton(
     transportState: PlayerOverlayTransportUiState,
 ) {
     TransportButton(
-        if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+        if (state.isPlaying) StashIcons.PauseFilled else StashIcons.PlayFilled,
         transportState.playPauseContentDescription, callbacks.onPlayPause, emphasized = true,
     )
 }

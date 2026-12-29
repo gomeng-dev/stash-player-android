@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalEditedScenes
 import gomeng.dev.stashplayer.app.LocalStashSession
@@ -76,6 +75,7 @@ fun HomeRoute(
     onOpenFavorites: () -> Unit,
     onOpenExplore: () -> Unit,
     onOpenShorts: () -> Unit,
+    onOpenServer: () -> Unit = onOpenSettings,
     onOpenWatchLater: () -> Unit = onOpenQueue,
     onOpenSearch: () -> Unit = onOpenExplore,
     onOpenRecommendations: (List<SceneCardModel>) -> Unit = { onOpenExplore() },
@@ -206,14 +206,14 @@ fun HomeRoute(
             state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp),
         ) {
             if (session.saved == null) {
-                item { HomeStatus(Modifier.padding(horizontal = gutter), onSettings = onOpenSettings) }
+                item { HomeStatus(Modifier.padding(horizontal = gutter), onSettings = onOpenServer) }
                 return@LazyColumn
             }
             item(key = "server") {
                 HomeConnection(
                     profile = profile ?: session.saved, refreshing = feed.refreshing || profile == null,
                     failed = feed.error != null, modifier = Modifier.padding(horizontal = gutter).padding(bottom = 3.dp),
-                    onRefresh = refresh, onSettings = onOpenSettings,
+                    onRefresh = refresh, onSettings = onOpenServer,
                 )
             }
             if (feed.error != null) {
@@ -307,7 +307,7 @@ private fun HomeSceneShelf(
     Column(Modifier.padding(top = 16.dp)) {
         LibraryHeading(
             shelf.title, shelf.scenes.size.toString(), Modifier.padding(horizontal = gutter).padding(bottom = 4.dp),
-            action = stashString(R.string.library_see_all), actionIcon = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            action = stashString(R.string.library_see_all), actionIcon = StashIcons.ChevronRight,
             trailingIcon = true, onAction = onSeeAll,
         )
         LazyRow(

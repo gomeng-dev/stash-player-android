@@ -17,6 +17,7 @@ data class SavedPlaybackQueue(
     val savedAt: Long,
     val queue: PlayerPlaybackQueue,
     val positionMs: Long,
+    val name: String? = null,
 )
 
 enum class LocalSceneListType(val id: String, val label: String) {

@@ -31,17 +31,29 @@ internal fun MutablePreferences.saveQueueCopy(prefix: String, key: Preferences.K
     if (asMap().keys.count { it.name.startsWith(prefix) } < SAVED_PLAYBACK_QUEUE_LIMIT) this[key] = snapshot
 }
 
-internal fun serializeSavedPlaybackQueue(queue: PlayerPlaybackQueue, positionMs: Long): String {
-    val first = queue.items.firstOrNull() ?: return ""
-    val hasCurrent = queue.items.any { it.sceneId == queue.currentSceneId }
-    val snapshot = serializePlayerPlaybackQueue(if (hasCurrent) queue else queue.withCurrent(first.sceneId))
-    return "${if (hasCurrent) positionMs.coerceAtLeast(0) else 0}\n$snapshot"
+internal const val PLAYLIST_NAME_LIMIT = 40
+
+/** The sheet, stored position and library row must agree even after removing the playing item. */
+internal fun PlayerPlaybackQueue.resumeItem(): PlayerQueueItem? =
+    items.firstOrNull { it.sceneId == currentSceneId } ?: items.firstOrNull()
+
+internal fun serializeSavedPlaybackQueue(queue: PlayerPlaybackQueue, positionMs: Long, name: String? = null): String {
+    val current = queue.resumeItem() ?: return ""
+    val position = if (current.sceneId == queue.currentSceneId) positionMs.coerceAtLeast(0) else 0L
+    val snapshot = serializePlayerPlaybackQueue(queue.withCurrent(current.sceneId))
+    val suffix = name?.trim()?.takeIf { it.isNotEmpty() }?.let { "\t${encodeValue(it)}" }.orEmpty()
+    return "$position$suffix\n$snapshot"
 }
 
-internal fun deserializeSavedPlaybackQueue(serialized: String): Pair<PlayerPlaybackQueue, Long>? {
-    val positionMs = serialized.substringBefore('\n').toLongOrNull()?.takeIf { it >= 0 } ?: return null
+// Pre-1.17.6 snapshots contain only the position on the first line.
+internal data class SavedQueueSnapshot(val queue: PlayerPlaybackQueue, val positionMs: Long, val name: String? = null)
+
+internal fun deserializeSavedPlaybackQueue(serialized: String): SavedQueueSnapshot? {
+    val header = serialized.substringBefore('\n')
+    val positionMs = header.substringBefore('\t').toLongOrNull()?.takeIf { it >= 0 } ?: return null
     val queue = deserializePlayerPlaybackQueue(serialized.substringAfter('\n', "")) ?: return null
-    return queue to positionMs
+    val name = runCatching { decodeValue(header.substringAfter('\t', "")) }.getOrNull()?.takeIf { it.isNotBlank() }
+    return SavedQueueSnapshot(queue, positionMs, name)
 }
 
 fun serializePlayerPlaybackQueue(queue: PlayerPlaybackQueue): String {

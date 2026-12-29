@@ -21,19 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.Fullscreen
-import androidx.compose.material.icons.outlined.FullscreenExit
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.ScreenRotation
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.PlaybackOrientationMode
 import gomeng.dev.stashplayer.core.player.PlayerPlaybackUiStatus
@@ -124,7 +112,7 @@ internal fun PlayerTopControls(
         ) {
             PlayerPill(
                 formatPlayerPlaybackSpeed(state.playbackSpeed) + "×",
-                playerPlaybackSpeedOptionsContentDescription(state.playbackSpeed), Icons.Outlined.Speed, onOpenSpeedOptions,
+                playerPlaybackSpeedOptionsContentDescription(state.playbackSpeed), StashIcons.Gauge, onOpenSpeedOptions,
                 onLongClick = { callbacks.onSelectPlaybackSpeed(nextPlayerPlaybackSpeed(state.playbackSpeed)) },
             )
             PlayerPill(
@@ -136,13 +124,13 @@ internal fun PlayerTopControls(
                     },
                 ),
                 playerPlaybackOrientationContentDescription(state.playbackOrientationMode),
-                Icons.Outlined.ScreenRotation, callbacks.onTogglePlaybackOrientationMode,
+                StashIcons.RotateCwSquare, callbacks.onTogglePlaybackOrientationMode,
                 selected = state.playbackOrientationMode != PlaybackOrientationMode.Off,
             )
             PlayerPill(
                 stashString(R.string.playback_intro, state.introSkipSeconds),
                 stashString(R.string.player_intro_skip_button, state.introSkipSeconds),
-                Icons.Outlined.Timer, onOpenIntroSkip,
+                StashIcons.Timer, onOpenIntroSkip,
             )
             if (layout.transportInHeader) {
                 PlayerTransportButtons(state, callbacks, layout, transportState)
@@ -163,7 +151,7 @@ internal fun PlayerTopControls(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             PlayerTopIcon(
-                Icons.AutoMirrored.Outlined.ArrowBack,
+                StashIcons.ArrowLeft,
                 PlayerWatchPageController.playerExitButtonContentDescription(full, state.showFullscreenToggle),
                 callbacks.onExitPlayer,
             )
@@ -175,26 +163,26 @@ internal fun PlayerTopControls(
             if (full) {
                 val playlist = stashString(R.string.player_v5_playlist)
                 if (width >= 540) {
-                    PlayerPill(playlist, playlist, Icons.AutoMirrored.Outlined.PlaylistPlay, callbacks.onOpenPlaylistDrawer)
+                    PlayerPill(playlist, playlist, StashIcons.ListVideo, callbacks.onOpenPlaylistDrawer)
                 } else {
-                    PlayerTopIcon(Icons.AutoMirrored.Outlined.PlaylistPlay, playlist, callbacks.onOpenPlaylistDrawer, actionWidth)
+                    PlayerTopIcon(StashIcons.ListVideo, playlist, callbacks.onOpenPlaylistDrawer, actionWidth)
                 }
             } else {
                 tools.minimize?.let {
-                    PlayerTopIcon(Icons.Outlined.PictureInPictureAlt, stashString(R.string.player_v5_mini_label), it, actionWidth)
+                    PlayerTopIcon(StashIcons.PanelBottomOpen, stashString(R.string.player_v5_mini_label), it, actionWidth)
                 }
             }
-            PlayerTopIcon(Icons.Outlined.Tune, playerStreamOptionsContentDescription(), onOpenStreamOptions, actionWidth)
+            PlayerTopIcon(StashIcons.SlidersHorizontal, playerStreamOptionsContentDescription(), onOpenStreamOptions, actionWidth)
             if (state.showFullscreenToggle) {
                 PlayerTopIcon(
-                    if (full) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
+                    if (full) StashIcons.Minimize else StashIcons.Maximize,
                     PlayerWatchPageController.playerFullscreenToggleContentDescription(full),
                     callbacks.onToggleFullscreenPlayer,
                     actionWidth,
                 )
             }
             PlayerTopIcon(
-                Icons.Outlined.MoreVert, stashString(R.string.player_more_options_content_description),
+                StashIcons.EllipsisVertical, stashString(R.string.player_more_options_content_description),
                 { overflow = true }, actionWidth,
             )
         }
@@ -253,7 +241,7 @@ internal fun PlayerShuffleToggle(
             .toggleable(value = shuffleEnabled, enabled = target != null, role = Role.Switch) { target?.let(change) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        Icon(Icons.Outlined.Shuffle, null, Modifier.size(22.dp))
+        Icon(StashIcons.Shuffle, null, Modifier.size(22.dp))
         Text(playerPlaybackModeLabel(shuffleEnabled = true), Modifier.weight(1f), fontSize = 16.sp)
         StashSwitch(
             checked = shuffleEnabled, onCheckedChange = null, enabled = target != null,
@@ -269,6 +257,6 @@ private fun Modifier.playerTopInsets(): Modifier =
 @Composable
 fun PlayerLockedTopControls(onToggleLock: () -> Unit) {
     Row(Modifier.fillMaxWidth().playerTopInsets().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
-        PlayerTopIcon(Icons.Outlined.Lock, playerLockButtonContentDescription(true), onToggleLock)
+        PlayerTopIcon(StashIcons.LockKeyhole, playerLockButtonContentDescription(true), onToggleLock)
     }
 }

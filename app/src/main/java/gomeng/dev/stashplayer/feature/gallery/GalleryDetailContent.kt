@@ -15,9 +15,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.StashGalleryImageGridPageState
 import gomeng.dev.stashplayer.core.model.stashGalleryImageGridColumnCount
@@ -105,7 +103,7 @@ internal fun GalleryDetailContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onNavigateBack, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.gallery_renewal_select_layout))
+                    Icon(StashIcons.ArrowLeft, stringResource(R.string.gallery_renewal_select_layout))
                 }
                 Text(
                     title,
@@ -129,7 +127,7 @@ internal fun GalleryDetailContent(
                     )
                 }
                 IconButton(onClick = { layoutOpen = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.GridView, stringResource(R.string.gallery_renewal_album_layout))
+                    Icon(StashIcons.LayoutGrid, stringResource(R.string.gallery_renewal_album_layout))
                 }
             }
 

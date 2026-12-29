@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.local.LocalSavedVideoFilter
 import gomeng.dev.stashplayer.core.model.StashSavedFilterQuickApplyCandidate
@@ -182,7 +181,7 @@ internal fun LazyListScope.savedFilterPanel(
                 )
                 VideoFilterHint(entry.filterState.stashSavedFilterSummaryLabel())
             }
-            LibraryIconButton(Icons.Outlined.DeleteOutline, stashString(R.string.auto_kr_0362, entry.name), { onDelete(entry) })
+            LibraryIconButton(StashIcons.Trash2, stashString(R.string.auto_kr_0362, entry.name), { onDelete(entry) })
         }
     }
 }

@@ -23,13 +23,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CropOriginal
-import androidx.compose.material.icons.outlined.FitScreen
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.model.ContentScalePolicy
@@ -525,7 +519,7 @@ fun GalleryPhotoViewerOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.gallery_photo_viewer_close_content_description), tint = Color.White)
+                    Icon(StashIcons.X, stringResource(R.string.gallery_photo_viewer_close_content_description), tint = Color.White)
                 }
                 Text(
                     text = if (viewerChromePolicy.showPersistentMetadataChrome) activeImage?.title.orEmpty() else "",
@@ -540,7 +534,7 @@ fun GalleryPhotoViewerOverlay(
                         appreciationModeEnabled = true
                         refreshChrome()
                     }) {
-                        Icon(Icons.Outlined.Visibility, stringResource(R.string.gallery_photo_viewer_appreciation_mode_content_description), tint = Color.White)
+                        Icon(StashIcons.Eye, stringResource(R.string.gallery_photo_viewer_appreciation_mode_content_description), tint = Color.White)
                     }
                 }
                 IconButton(
@@ -551,7 +545,7 @@ fun GalleryPhotoViewerOverlay(
                     },
                     enabled = activeImage != null,
                 ) {
-                    Icon(Icons.Outlined.Info, stringResource(R.string.gallery_photo_viewer_details_content_description), tint = Color.White)
+                    Icon(StashIcons.Info, stringResource(R.string.gallery_photo_viewer_details_content_description), tint = Color.White)
                 }
             }
         }
@@ -614,7 +608,7 @@ fun GalleryPhotoViewerOverlay(
                             )
                             if (appreciationModeEnabled) {
                                 IconButton(onClick = onDismiss) {
-                                    Icon(Icons.Outlined.Close, stringResource(R.string.gallery_photo_viewer_close_content_description), tint = Color.White)
+                                    Icon(StashIcons.X, stringResource(R.string.gallery_photo_viewer_close_content_description), tint = Color.White)
                                 }
                             }
                         }
@@ -692,7 +686,7 @@ fun GalleryPhotoViewerOverlay(
                         },
                     ) {
                         Icon(
-                            if (photoDisplayMode == GalleryPhotoDisplayMode.FitToScreen) Icons.Outlined.CropOriginal else Icons.Outlined.FitScreen,
+                            if (photoDisplayMode == GalleryPhotoDisplayMode.FitToScreen) StashIcons.Maximize else StashIcons.Minimize,
                             stringResource(
                                 if (photoDisplayMode == GalleryPhotoDisplayMode.FitToScreen) R.string.gallery_photo_viewer_original_mode
                                 else R.string.gallery_photo_viewer_fit_mode,
@@ -729,7 +723,7 @@ fun GalleryPhotoViewerOverlay(
                         },
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.MoreVert,
+                            imageVector = StashIcons.Ellipsis,
                             contentDescription = stringResource(R.string.gallery_photo_viewer_more_tools_content_description),
                             tint = Color.White,
                         )

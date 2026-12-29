@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.adjustedGridColumns
 import gomeng.dev.stashplayer.core.model.fastScrollIndex
@@ -279,7 +278,7 @@ private fun FastScrollThumb(
             ) {
                 val color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface.copy(alpha = .50f)
                 Icon(
-                    Icons.Outlined.UnfoldMore,
+                    StashIcons.ChevronsUpDown,
                     contentDescription = null,
                     tint = if (active) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.surface,
                     modifier = Modifier.size(width = if (active) 22.dp else 16.dp, height = 44.dp)

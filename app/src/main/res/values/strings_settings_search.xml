@@ -30,11 +30,11 @@
     <string name="alias_settings_shorts_max_duration_title">쇼츠최대길이 Shorts</string>
     <string name="alias_settings_shorts_recommendation_reset_title">쇼츠추천학습초기화 쇼츠기록</string>
     <string name="alias_settings_subtitle_language_title">자막 언어</string>
-    <string name="alias_settings_subtitle_font_scale_title">자막크기 글자크기 자막글자크기</string>
+    <string name="alias_settings_subtitle_font_scale_title">자막크기 자막글자크기 자막글씨크기</string>
     <string name="alias_settings_subtitle_font_scale_reset_button">자막기본값복원 자막초기화</string>
     <string name="alias_settings_theme_mode_title">테마 화면모드</string>
     <string name="alias_settings_accent_color_title">색상</string>
-    <string name="alias_settings_ui_scale_title">UI배율 화면배율 화면크기</string>
+    <string name="alias_settings_ui_scale_title">UI배율 화면배율 화면크기 글자크기 글씨크기 확대 축소</string>
     <string name="alias_settings_ui_scale_reset_button">배율복원 UI초기화</string>
     <string name="alias_settings_skip_scene_delete_confirmation">삭제확인 원본삭제 즉시삭제 빠른삭제</string>
     <string name="alias_settings_language_title">앱언어</string>

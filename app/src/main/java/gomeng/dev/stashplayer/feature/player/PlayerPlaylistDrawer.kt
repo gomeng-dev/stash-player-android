@@ -34,14 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DragIndicator
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -70,7 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.player.PlayerPlaylistOverflowMenuState
@@ -93,8 +84,8 @@ import gomeng.dev.stashplayer.core.player.resolvePlayerPlaylistLiveReorderPrevie
 import gomeng.dev.stashplayer.core.player.resolvePlayerPlaylistRowMotionPolicy
 import gomeng.dev.stashplayer.core.player.resolvePlayerPlaylistRowTap
 import gomeng.dev.stashplayer.core.player.resolvePlayerPlaylistSwipeEnd
-import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
-import gomeng.dev.stashplayer.core.ui.designsystem.StashRadii
+import gomeng.dev.stashplayer.core.ui.components.LibraryPill
+import gomeng.dev.stashplayer.core.ui.components.PlayerPlaylistThumbnail
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
@@ -229,15 +220,15 @@ fun PlayerPlaylistDrawer(
                             modifier = Modifier.size(48.dp).semantics { selected = shuffleEnabled },
                             enabled = items.size > 1 || shuffleEnabled, onClick = onShuffle,
                         ) {
-                            Icon(Icons.Outlined.Shuffle, stashString(R.string.player_v5_shuffle), tint = if (shuffleEnabled) accent else foreground)
+                            Icon(StashIcons.Shuffle, stashString(R.string.player_v5_shuffle), tint = if (shuffleEnabled) accent else foreground)
                         }
-                        if (onSave != null) {
-                            IconButton(onClick = onSave, modifier = Modifier.size(48.dp), enabled = items.isNotEmpty() && !saving) {
-                                Icon(Icons.Outlined.Save, stashString(R.string.saved_queues_save), tint = foreground)
+                        if (fullscreen && onSave != null) {
+                            IconButton(onClick = onSave, modifier = Modifier.size(48.dp), enabled = currentSceneId != null && !saving) {
+                                Icon(StashIcons.FolderHeart, stashString(R.string.saved_queues_save), tint = foreground)
                             }
                         }
                         IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp), backgroundColor = foreground.copy(alpha = .07f)) {
-                            Icon(Icons.Outlined.Close, stashString(R.string.player_v5_close), tint = foreground)
+                            Icon(StashIcons.X, stashString(R.string.player_v5_close), tint = foreground)
                         }
                     }
                 }
@@ -292,6 +283,13 @@ fun PlayerPlaylistDrawer(
                         )
                     }
                 }
+            }
+            if (!fullscreen && onSave != null) {
+                LibraryPill(
+                    stashString(R.string.playlist_save_current), onSave,
+                    modifier = Modifier.fillMaxWidth().padding(8.dp).heightIn(min = 48.dp),
+                    icon = StashIcons.FolderHeart, primary = true, enabled = currentSceneId != null && !saving,
+                )
             }
             // Let the list scroll above the snackbar, including expanded row actions in landscape.
             notice()
@@ -431,7 +429,7 @@ private fun PlayerPlaylistDrawerItem(
                         if (item.isCurrent) {
                             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .42f)), contentAlignment = Alignment.Center) {
                                 Icon(
-                                    if (playing) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                    if (playing) StashIcons.PlayFilled else StashIcons.PauseFilled,
                                     if (fullscreen) null else stashString(if (playing) R.string.playback_playing else R.string.playback_paused),
                                     tint = Color.White,
                                 )
@@ -461,7 +459,7 @@ private fun PlayerPlaylistDrawerItem(
                     },
                     modifier = Modifier.size(48.dp),
                 ) {
-                    Icon(Icons.Outlined.MoreVert, playerPlaylistOverflowMenuContentDescription(item), tint = foreground.copy(alpha = .66f))
+                    Icon(StashIcons.EllipsisVertical, playerPlaylistOverflowMenuContentDescription(item), tint = foreground.copy(alpha = .66f))
                 }
             }
         }
@@ -583,37 +581,6 @@ private fun PlayerPlaylistDragHandle(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Outlined.DragIndicator, null, Modifier.size(19.dp), MiuixTheme.colorScheme.onSurfaceSecondary)
-    }
-}
-
-@Composable
-internal fun PlayerPlaylistThumbnail(
-    thumbnailUrl: String?,
-    serverProfile: StashServerProfile?,
-    title: String,
-) {
-    val thumbnailModel = rememberStashThumbnailModel(thumbnailUrl, serverProfile)
-    Box(
-        modifier = Modifier
-            .size(width = 80.dp, height = 51.dp)
-            .clip(RoundedCornerShape(StashRadii.Thumbnail))
-            .background(MiuixTheme.colorScheme.onSurface.copy(alpha = .08f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (thumbnailModel != null) {
-            AsyncImage(
-                model = thumbnailModel,
-                contentDescription = title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Text(
-                text = stashString(R.string.auto_kr_0468),
-                fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-            )
-        }
+        Icon(StashIcons.GripVertical, null, Modifier.size(19.dp), MiuixTheme.colorScheme.onSurfaceSecondary)
     }
 }

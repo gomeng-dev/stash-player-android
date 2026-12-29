@@ -23,7 +23,6 @@ compose-ui = { module = "androidx.compose.ui:ui" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-tooling = { module = "androidx.compose.ui:ui-tooling" }
-compose-icons = { module = "androidx.compose.material:material-icons-extended" }
 compose-tests = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }

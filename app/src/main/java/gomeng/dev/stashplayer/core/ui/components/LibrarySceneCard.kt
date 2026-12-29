@@ -20,19 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.discovery.buildStashDiscoveryFavoriteToggleDecision
@@ -217,7 +205,7 @@ internal fun LibrarySceneCard(
                         .border(1.5.dp, Color.White, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (isSelected) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), Color.White)
+                    if (isSelected) Icon(StashIcons.Check, null, Modifier.size(16.dp), Color.White)
                 }
             } else {
                 if (!explore) {
@@ -369,23 +357,23 @@ private fun SceneQuickSaves(
         val later = scene.id in actions.laterIds
         val queued = scene.id in actions.queueIds
         Save(
-            if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            if (favorite) StashIcons.HeartFilled else StashIcons.Heart,
             favoriteSceneCardActionCopy(favorite), actions.onToggleFavorite,
         )
         Save(
-            if (later) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+            if (later) StashIcons.BookmarkFilled else StashIcons.Bookmark,
             watchLaterSceneCardActionCopy(later), actions.onToggleWatchLater,
         )
-        Save(Icons.AutoMirrored.Outlined.PlaylistPlay, queueSceneCardActionCopy(queued), actions.onToggleQueue)
+        Save(StashIcons.ListVideo, queueSceneCardActionCopy(queued), actions.onToggleQueue)
     }
 }
 
 @Composable
 private fun SceneBadges(id: String, actions: LibrarySceneActions, limit: Int, modifier: Modifier) {
     val icons = buildList {
-        if (id in actions.favoriteIds) add(Icons.Filled.Favorite to favoriteBadgeLabel())
-        if (id in actions.laterIds) add(Icons.Filled.Bookmark to watchLaterBadgeLabel())
-        if (id in actions.queueIds) add(Icons.AutoMirrored.Outlined.PlaylistPlay to stashString(R.string.library_queue))
+        if (id in actions.favoriteIds) add(StashIcons.HeartFilled to favoriteBadgeLabel())
+        if (id in actions.laterIds) add(StashIcons.BookmarkFilled to watchLaterBadgeLabel())
+        if (id in actions.queueIds) add(StashIcons.ListVideo to stashString(R.string.library_queue))
     }
     if (icons.isEmpty()) return
     Row(
@@ -417,7 +405,7 @@ internal fun LibrarySceneMenu(
             else -> Modifier.size(20.dp)
         }
         Icon(
-            if (hero) Icons.Outlined.MoreHoriz else Icons.Outlined.MoreVert,
+            if (hero) StashIcons.Ellipsis else StashIcons.EllipsisVertical,
             contentDescription = stashString(R.string.library_more, scene.title),
             modifier = surface, tint = if (overlay) Color.White else colors.onSurfaceVariantSummary,
         )
@@ -468,33 +456,33 @@ internal fun LibrarySceneMenu(
                 val favorite = scene.id in actions.favoriteIds
                 val later = scene.id in actions.laterIds
                 val queued = scene.id in actions.queueIds
-                Action(Icons.Outlined.SkipNext, R.string.library_next) { actions.onPlayNext(scene) }
+                Action(StashIcons.ListEnd, R.string.library_next) { actions.onPlayNext(scene) }
                 LibraryMenuDivider()
                 Action(
-                    if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    if (favorite) StashIcons.HeartFilled else StashIcons.Heart,
                     if (favorite) R.string.renewal_library_remove_favorite else R.string.renewal_library_add_favorite, favorite,
                 ) { actions.onToggleFavorite(scene) }
                 LibraryMenuDivider()
                 Action(
-                    if (later) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    if (later) StashIcons.BookmarkFilled else StashIcons.Bookmark,
                     if (later) R.string.renewal_library_remove_later else R.string.renewal_library_add_later, later,
                 ) { actions.onToggleWatchLater(scene) }
                 LibraryMenuDivider()
                 Action(
-                    Icons.AutoMirrored.Outlined.PlaylistPlay,
+                    StashIcons.ListVideo,
                     if (queued) R.string.renewal_library_remove_queue else R.string.renewal_library_add_queue, queued,
                 ) { actions.onToggleQueue(scene) }
             }
             if (onSelect != null || actions.onManage != null || onRestart != null) {
                 LibraryActionGroup {
-                    if (onSelect != null) Action(Icons.Outlined.CheckCircle, R.string.renewal_library_select_many, onClick = onSelect)
+                    if (onSelect != null) Action(StashIcons.ListChecks, R.string.renewal_library_select_many, onClick = onSelect)
                     if (actions.onManage != null) {
                         if (onSelect != null) LibraryMenuDivider()
-                        Action(Icons.Outlined.Edit, R.string.playback_manage) { actions.onManage(scene.id) }
+                        Action(StashIcons.Pencil, R.string.playback_manage) { actions.onManage(scene.id) }
                     }
                     if (onRestart != null) {
                         if (onSelect != null || actions.onManage != null) LibraryMenuDivider()
-                        Action(Icons.Outlined.PlayArrow, R.string.auto_kr_0273, onClick = onRestart)
+                        Action(StashIcons.Play, R.string.auto_kr_0273, onClick = onRestart)
                     }
                 }
             }

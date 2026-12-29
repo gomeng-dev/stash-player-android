@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -44,8 +41,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
-import gomeng.dev.stashplayer.core.local.RecentSearchTerm
 import gomeng.dev.stashplayer.core.model.GalleryCardModel
 import gomeng.dev.stashplayer.core.model.GallerySelectionState
 import gomeng.dev.stashplayer.core.model.StashGalleryBrowseMode
@@ -73,7 +70,6 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashErrorState
 import gomeng.dev.stashplayer.core.ui.designsystem.StashErrorStateModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSecondaryButton
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
-import gomeng.dev.stashplayer.core.ui.discovery.StashDiscoverySearchInput
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import gomeng.dev.stashplayer.feature.library.LibraryHeader
 import gomeng.dev.stashplayer.feature.library.libraryGutter
@@ -86,13 +82,9 @@ internal fun GalleryContent(
     isFoldLikeLayout: Boolean,
     browseMode: StashGalleryBrowseMode,
     onSelectBrowseMode: (StashGalleryBrowseMode) -> Unit,
-    inputText: String,
-    recentSearches: List<RecentSearchTerm>,
-    onSearchFavoriteChange: (RecentSearchTerm) -> Unit,
+    recentQueries: List<String>,
     onClearConditions: () -> Unit,
     onSubmitSearch: (String) -> Unit,
-    onInputTextChange: (String) -> Unit,
-    onClearInput: () -> Unit,
     pageState: StashGalleryGridPageState,
     imagePageState: StashGalleryGlobalImageGridPageState,
     gallerySelectionState: GallerySelectionState,
@@ -160,6 +152,22 @@ internal fun GalleryContent(
     BackHandler(enabled = searchOpen && !gallerySelectionState.isActive) {
         searchOpen = false
     }
+    if (searchOpen && serverProfile != null) {
+        key(serverProfile, browseMode) {
+            GallerySearchSheet(
+                photos = isImageMode,
+                profile = serverProfile,
+                albums = pageState,
+                images = imagePageState,
+                recentQueries = recentQueries,
+                onSearch = onSubmitSearch,
+                onOpenAlbum = onOpenLinkedGallery,
+                onOpenPhoto = onOpenImage,
+                onRetry = if (isImageMode) onRetryImages else onRetry,
+                onDismiss = { searchOpen = false },
+            )
+        }
+    }
     val sort = if (isImageMode) imagePageState.sortOption else pageState.sortOption
     val sorts = if (isImageMode) stashImageSortOptions() else stashGallerySortOptions()
     val direction = if (isImageMode) imagePageState.sortDirection else pageState.sortDirection
@@ -176,13 +184,12 @@ internal fun GalleryContent(
             title = if (headerPolicy.showTitle) stringResource(R.string.gallery_screen_title) else "",
             scrolled = scrolled,
             onOpenSettings = onOpenSettings,
-            onOpenSearch = if (serverProfile == null) null else ({ searchOpen = !searchOpen }),
-            searchOpen = searchOpen,
+            onOpenSearch = if (serverProfile == null) null else ({ searchOpen = true }),
             searchLabel = stringResource(R.string.gallery_v5_search),
             beforeSearch = {
                 if (gallerySelectionState.isActive && columns > 1) {
                     LibraryIconButton(
-                        Icons.Outlined.GridView,
+                        StashIcons.LayoutGrid,
                         stringResource(R.string.gallery_v5_layout),
                         onClick = { selectionLayout = true },
                         background = MiuixTheme.colorScheme.surfaceContainerHigh,
@@ -196,34 +203,6 @@ internal fun GalleryContent(
             onChoose = { onSelectBrowseMode(if (it == 0) StashGalleryBrowseMode.Galleries else StashGalleryBrowseMode.Images) },
             modifier = Modifier.padding(horizontal = horizontalPadding),
         )
-        if (searchOpen && serverProfile != null) {
-            val suggestions = remember(inputText, recentSearches, galleries, images, browseMode) {
-                gallerySuggestions(
-                    inputText,
-                    recentSearches.map { it.query },
-                    if (isImageMode) emptyList() else galleries,
-                    if (isImageMode) images else emptyList(),
-                )
-            }
-            key(browseMode) {
-                StashDiscoverySearchInput(
-                    value = inputText,
-                    enabled = true,
-                    onValueChange = onInputTextChange,
-                    onSubmit = { text ->
-                        onSubmitSearch(text)
-                        searchOpen = false
-                    },
-                    recentSearchTerms = recentSearches.take(5),
-                    onFavoriteChange = onSearchFavoriteChange,
-                    requestFocus = true,
-                    onClear = onClearInput,
-                    suggestions = suggestions.map { (text, type) -> text to stringResource(type) },
-                    modifier = Modifier.padding(horizontal = horizontalPadding),
-                )
-            }
-        }
-
         if (!isImageMode && gallerySelectionState.selectedCount > 0) {
             GallerySelectionBar(
                 selected = gallerySelectionState.selectedCount,
@@ -302,7 +281,7 @@ internal fun GalleryContent(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = horizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
                 ) {
-                    if (query.isNotBlank()) GalleryCondition(query, onClearInput)
+                    if (query.isNotBlank()) GalleryCondition(query) { onSubmitSearch("") }
                     chips.forEach { (label, remove) -> GalleryCondition(label, remove) }
                 }
             }
@@ -486,6 +465,6 @@ private fun GalleryCondition(label: String, onRemove: () -> Unit) {
             style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.primary,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Icon(Icons.Outlined.Close, null, Modifier.size(15.dp), tint = MiuixTheme.colorScheme.primary)
+        Icon(StashIcons.X, null, Modifier.size(15.dp), tint = MiuixTheme.colorScheme.primary)
     }
 }

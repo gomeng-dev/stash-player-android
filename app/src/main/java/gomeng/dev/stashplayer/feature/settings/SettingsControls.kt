@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -21,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.design.StashSwitch
@@ -42,7 +41,7 @@ internal fun DeleteConfirmationSetting(repository: StashSettingsRepository) {
                 checked = immediate,
                 description = if (immediate) R.string.renewal_preferences_delete_now
                     else R.string.renewal_preferences_delete_confirm,
-                icon = Icons.Outlined.DeleteOutline,
+                icon = StashIcons.Trash2,
                 enabled = skip != null,
             ) { enabled -> save { repository.setSkipSceneDeleteConfirmation(enabled) } }
         }

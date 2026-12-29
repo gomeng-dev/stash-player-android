@@ -6,6 +6,13 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
+## [1.17.6] - 2026-12-29
+
+- **English** Name playlist copies and preview the video and time you’ll resume. Saved lists now show the right thumbnail, and queued videos have a checkmark. Album and photo search have separate history, suggestions and previews. Expand photo details in place. Open server settings directly from Home, find display size by searching for font size, and use compact playback and Shorts settings. Controls now use the prototype’s Lucide icons.
+- **한국어** 재생목록을 저장할 때 이름과 이어볼 영상·시간을 확인할 수 있습니다. 보관함에는 이어볼 영상의 썸네일이 표시되고 대기열에 추가한 영상에는 체크 표시가 남습니다. 앨범과 사진 검색 기록을 분리하고 추천어와 결과 미리보기를 추가했습니다. 사진 정보는 카드에서 펼쳐 볼 수 있습니다. 홈에서 서버 설정을 바로 열고 ‘글자 크기’로 UI 배율을 찾을 수 있습니다. 재생·쇼츠 설정을 하단 시트로 정리하고 아이콘을 시안의 Lucide 아이콘으로 통일했습니다.
+- **简体中文** 保存播放列表时可命名并确认续播视频和时间。已保存的列表显示续播视频的缩略图，已加入队列的视频显示勾选标记。相册和照片各有独立的搜索记录、建议和预览。可在卡片内展开照片信息，从首页直达服务器设置，搜索“字体大小”找到界面缩放。播放和短视频设置改用底部面板，图标统一为原型中的 Lucide 图标。
+- **繁體中文** 儲存播放清單時可命名並確認續播影片和時間。已儲存的清單顯示續播影片的縮圖，已加入佇列的影片顯示勾選標記。相簿和相片各有獨立的搜尋記錄、建議和預覽。可在卡片內展開相片資訊，從首頁直達伺服器設定，搜尋「字體大小」找到介面縮放。播放和短影音設定改用底部面板，圖示統一為原型中的 Lucide 圖示。
+
 ## [1.17.5] - 2026-12-29
 
 - **English** Tap anywhere on the seek bar to jump to that position. Play Next advances immediately, even when locked or in PiP. Back hides visible controls on the watch page and exits the player in landscape fullscreen. Explore cards again offer one-tap favorites, Watch Later and queue actions, two-line titles and up to three tags.

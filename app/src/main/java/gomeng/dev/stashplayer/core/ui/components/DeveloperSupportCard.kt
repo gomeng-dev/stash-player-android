@@ -6,14 +6,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.compose.runtime.rememberCoroutineScope
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import gomeng.dev.stashplayer.design.StashAction
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -67,7 +66,7 @@ internal fun DeveloperSupportCard(
                             }
                         }
                     }) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.developer_promo_dismiss))
+                        Icon(StashIcons.X, stringResource(R.string.developer_promo_dismiss))
                     }
                 }
             }

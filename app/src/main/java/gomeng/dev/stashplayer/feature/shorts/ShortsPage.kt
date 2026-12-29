@@ -25,19 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.FastForward
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.RemoveCircleOutline
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.STASH_SHORTS_PLAYBACK_FEEDBACK_VISIBLE_MS
 import gomeng.dev.stashplayer.core.model.ShortsActionRailButton
@@ -308,12 +296,12 @@ internal fun ShortsPage(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onRetry) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = null)
+                        Icon(StashIcons.RefreshCw, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stashString(R.string.shorts_retry_action))
                     }
                     if (onSkip != null) Button(onClick = onSkip) {
-                        Icon(Icons.Filled.SkipNext, contentDescription = null)
+                        Icon(StashIcons.SkipForwardFilled, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stashString(R.string.shorts_skip_action))
                     }
@@ -350,7 +338,7 @@ internal fun ShortsPage(
                         .background(Color.Black.copy(alpha = 0.36f), CircleShape),
                 ) {
                     Icon(
-                        imageVector = if (playbackFeedbackPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        imageVector = if (playbackFeedbackPlaying) StashIcons.PauseFilled else StashIcons.PlayFilled,
                         contentDescription = if (playbackFeedbackPlaying) {
                             stashString(R.string.shorts_pause_content_description)
                         } else {
@@ -386,7 +374,7 @@ internal fun ShortsPage(
                     reaction = null
                 }
                 Icon(
-                    Icons.Filled.Favorite, contentDescription = null,
+                    StashIcons.HeartFilled, contentDescription = null,
                     modifier = Modifier.size(92.dp)
                         .offset { IntOffset(at.x.roundToInt() - 46.dp.roundToPx(), at.y.roundToInt() - 46.dp.roundToPx()) }
                         .graphicsLayer {
@@ -411,7 +399,7 @@ internal fun ShortsPage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!isSeeking) Icon(
-                    if (replay) Icons.Outlined.Replay else Icons.Outlined.FastForward,
+                    if (replay) StashIcons.ChevronsLeft else StashIcons.ChevronsRight,
                     contentDescription = null, modifier = Modifier.size(19.dp), tint = Color.White,
                 )
                 Text(
@@ -508,7 +496,7 @@ private fun ShortsActionRail(
                 ShortsActionRailButton.Like -> {
                     IconButton(onClick = onLike, modifier = target, cornerRadius = 25.dp) {
                         Icon(
-                            imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            imageVector = if (liked) StashIcons.HeartFilled else StashIcons.Heart,
                             contentDescription = if (liked) {
                                 stashString(R.string.shorts_liked_content_description)
                             } else {
@@ -521,7 +509,7 @@ private fun ShortsActionRail(
                 ShortsActionRailButton.NotInterested -> {
                     IconButton(onClick = onNotInterested, modifier = target, cornerRadius = 25.dp) {
                         Icon(
-                            imageVector = if (notInterested) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                            imageVector = if (notInterested) StashIcons.ThumbsDownFilled else StashIcons.ThumbsDown,
                             contentDescription = if (notInterested) {
                                 stashString(R.string.shorts_not_interested_selected_content_description)
                             } else {
@@ -534,7 +522,7 @@ private fun ShortsActionRail(
                 ShortsActionRailButton.Delete -> {
                     IconButton(onClick = onDelete, modifier = target, cornerRadius = 25.dp) {
                         Icon(
-                            imageVector = if (deviceOnly) Icons.Outlined.RemoveCircleOutline else Icons.Outlined.Delete,
+                            imageVector = if (deviceOnly) StashIcons.CircleX else StashIcons.Trash2,
                             contentDescription = stashString(
                                 if (deviceOnly) R.string.playback_device_remove else R.string.shorts_delete_content_description,
                             ),

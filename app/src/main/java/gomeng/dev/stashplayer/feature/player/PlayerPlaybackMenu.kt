@@ -8,22 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AspectRatio
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.VideoFile
-import androidx.compose.material.icons.outlined.ZoomIn
-import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.PlayerOverlayQuickAction
 import gomeng.dev.stashplayer.core.player.PlayerSideGestureLayout
@@ -46,6 +31,7 @@ import gomeng.dev.stashplayer.core.ui.components.LibraryActionGroup
 import gomeng.dev.stashplayer.core.ui.components.LibraryMenuDivider
 import gomeng.dev.stashplayer.core.ui.components.LibraryMenuRow
 import gomeng.dev.stashplayer.core.ui.components.LibraryMenuSheet
+import gomeng.dev.stashplayer.core.ui.components.PlayerPlaylistThumbnail
 import gomeng.dev.stashplayer.core.ui.i18n.stashQuantityString
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import java.util.Locale
@@ -99,7 +85,7 @@ internal fun PlaybackMenu(
         LibraryActionGroup {
             val count = state.playlistItems.size
             LibraryMenuRow(
-                Icons.AutoMirrored.Outlined.PlaylistPlay, stashString(R.string.player_v5_playlist),
+                StashIcons.ListVideo, stashString(R.string.player_v5_playlist),
                 detail = stashQuantityString(R.plurals.library_loaded_count, count, count),
                 enabled = count > 0,
             ) { open(callbacks.onOpenPlaylistDrawer) }
@@ -112,16 +98,16 @@ internal fun PlaybackMenu(
             state.quickActions.forEachIndexed { index, item ->
                 if (index > 0) LibraryMenuDivider()
                 val (icon, action) = when (item.action) {
-                    PlayerOverlayQuickAction.Queue -> Icons.AutoMirrored.Outlined.PlaylistAdd to callbacks.onAddCurrentSceneToQueue
-                    PlayerOverlayQuickAction.Favorite -> Icons.Outlined.FavoriteBorder to callbacks.onToggleFavorite
-                    PlayerOverlayQuickAction.WatchLater -> Icons.Outlined.BookmarkBorder to callbacks.onToggleWatchLater
+                    PlayerOverlayQuickAction.Queue -> StashIcons.ListPlus to callbacks.onAddCurrentSceneToQueue
+                    PlayerOverlayQuickAction.Favorite -> StashIcons.Heart to callbacks.onToggleFavorite
+                    PlayerOverlayQuickAction.WatchLater -> StashIcons.Bookmark to callbacks.onToggleWatchLater
                 }
                 LibraryAction(
                     item.contentDescription, { open(action) }, icon = icon,
                     checked = item.active, enabled = item.enabled, minHeight = 50.dp,
                 ) {
                     Icon(
-                        if (item.active) Icons.Outlined.Check else Icons.Outlined.Add, null, Modifier.size(20.dp),
+                        if (item.active) StashIcons.Check else StashIcons.Plus, null, Modifier.size(20.dp),
                         tint = if (item.active) colors.primary else colors.onSurface,
                     )
                 }
@@ -129,33 +115,33 @@ internal fun PlaybackMenu(
         }
         LibraryActionGroup {
             tools.minimize?.let {
-                LibraryMenuRow(Icons.Outlined.PictureInPictureAlt, stashString(R.string.player_v5_mini_label)) { open(it) }
+                LibraryMenuRow(StashIcons.PanelBottomOpen, stashString(R.string.player_v5_mini_label)) { open(it) }
                 LibraryMenuDivider()
             }
             val resetZoom = tools.zoom >= 4f
             LibraryMenuRow(
-                if (resetZoom) Icons.Outlined.ZoomOut else Icons.Outlined.ZoomIn,
+                if (resetZoom) StashIcons.ZoomOut else StashIcons.ZoomIn,
                 stashString(if (resetZoom) R.string.player_v5_reset_zoom else R.string.player_v5_zoom),
                 detail = String.format(Locale.ROOT, "%.1f×", tools.zoom),
             ) { open { tools.changeZoom(if (resetZoom) 0f else .5f) } }
             LibraryMenuDivider()
-            LibraryMenuRow(Icons.Outlined.Subtitles, stashString(R.string.settings_search_subtitles), state.subtitleLabel) {
+            LibraryMenuRow(StashIcons.Captions, stashString(R.string.settings_search_subtitles), state.subtitleLabel) {
                 open(callbacks.onOpenSubtitles)
             }
             LibraryMenuDivider()
-            LibraryMenuRow(Icons.Outlined.Settings, stashString(R.string.playback_player_settings)) { open(callbacks.onOpenPlayerPreferences) }
+            LibraryMenuRow(StashIcons.Settings, stashString(R.string.playback_player_settings)) { open(callbacks.onOpenPlayerPreferences) }
             LibraryMenuDivider()
-            LibraryMenuRow(Icons.Outlined.Tune, stashString(R.string.playback_manage)) { open(tools.onManage) }
+            LibraryMenuRow(StashIcons.SlidersHorizontal, stashString(R.string.playback_manage)) { open(tools.onManage) }
             LibraryMenuDivider()
-            LibraryMenuRow(Icons.Outlined.TouchApp, guideTitle) { guide = true }
+            LibraryMenuRow(StashIcons.Hand, guideTitle) { guide = true }
         }
         LibraryActionGroup {
-            LibraryMenuRow(Icons.Outlined.AspectRatio, stashString(R.string.playback_ratio)) { open(onOpenAspectOptions) }
+            LibraryMenuRow(StashIcons.RectangleHorizontal, stashString(R.string.playback_ratio)) { open(onOpenAspectOptions) }
             LibraryMenuDivider()
-            LibraryMenuRow(Icons.Outlined.VideoFile, stashString(R.string.playback_device_open)) { open(callbacks.onOpenDeviceMovie) }
+            LibraryMenuRow(StashIcons.FileVideo, stashString(R.string.playback_device_open)) { open(callbacks.onOpenDeviceMovie) }
             if (state.canEnterPictureInPicture) {
                 LibraryMenuDivider()
-                LibraryMenuRow(Icons.Outlined.PictureInPictureAlt, stashString(R.string.player_pip_button_content_description)) {
+                LibraryMenuRow(StashIcons.PictureInPicture2, stashString(R.string.player_pip_button_content_description)) {
                     open(callbacks.onEnterPictureInPicture)
                 }
             }

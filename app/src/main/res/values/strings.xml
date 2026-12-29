@@ -959,8 +959,6 @@
     <string name="settings_skip_scene_delete_confirmation">삭제 확인 팝업 생략</string>
     <string name="settings_skip_scene_delete_confirmation_description">기본값은 꺼짐입니다. 켜면 삭제를 누르는 즉시 원본 영상·funscript, 생성된 보조 파일과 영상 기록을 모두 삭제하며 되돌릴 수 없습니다. 여러 영상 선택에도 적용됩니다.</string>
     <string name="saved_queues_save">대기열 전체 저장</string>
-    <string name="saved_queues_saved">대기열을 저장했습니다.</string>
-    <string name="saved_queues_save_failed">대기열을 저장하지 못했습니다.</string>
     <string name="saved_queues_limit_reached">대기열은 최대 %1$d개까지 저장할 수 있습니다. 저장된 대기열을 하나 제거한 뒤 다시 시도하세요.</string>
     <string name="saved_queues_capacity">%1$d / %2$d</string>
     <string name="settings_resume_playback_title">마지막 위치에서 이어보기</string>

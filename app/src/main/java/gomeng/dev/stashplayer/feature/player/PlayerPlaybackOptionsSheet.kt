@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.AspectRatioMode
 import gomeng.dev.stashplayer.core.player.FastPlaybackHoldSpeedPreference
@@ -160,7 +157,7 @@ private fun PlaybackSpeedOptions(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Speed, null, Modifier.size(26.dp), tint = colors.primary)
+        Icon(StashIcons.Gauge, null, Modifier.size(26.dp), tint = colors.primary)
         Text("${formatPlayerPlaybackSpeed(playbackSpeed)}×", fontSize = 31.sp, color = colors.primary, fontWeight = FontWeight.Bold)
     }
     LibraryActionGroup {
@@ -176,12 +173,12 @@ private fun PlaybackSpeedOptions(
     LibraryAction(
         label = stashString(R.string.settings_fast_playback_hold_speed_title),
         onClick = onOpenPlayerPreferences,
-        icon = Icons.Outlined.TouchApp,
+        icon = StashIcons.Hand,
     ) {
         val multiplier = holdSpeed.playbackSpeed
         val value = if (multiplier == null) stashString(R.string.settings_fast_playback_hold_speed_off_label)
             else "${formatPlayerPlaybackSpeed(multiplier)}×"
         Text(value, color = colors.onSurfaceSecondary, fontSize = 14.sp)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.onSurfaceSecondary)
+        Icon(StashIcons.ChevronRight, null, Modifier.size(18.dp), tint = colors.onSurfaceSecondary)
     }
 }

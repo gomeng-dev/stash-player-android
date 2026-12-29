@@ -1,18 +1,12 @@
 package gomeng.dev.stashplayer.feature.queue
 
 import android.database.sqlite.SQLiteException
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import gomeng.dev.stashplayer.R
-import gomeng.dev.stashplayer.core.local.SAVED_PLAYBACK_QUEUE_LIMIT
 import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
 import gomeng.dev.stashplayer.core.local.queueClearUndoFeedback
 import gomeng.dev.stashplayer.core.local.watchLaterAddedToQueueFeedback
 import gomeng.dev.stashplayer.core.local.watchLaterRemoveUndoFeedback
 import gomeng.dev.stashplayer.core.model.SceneCardModel
-import gomeng.dev.stashplayer.core.network.StashServerProfile
-import gomeng.dev.stashplayer.core.player.buildPlayerPlaybackQueue
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -32,8 +26,6 @@ internal class LibraryQueueActions(
 ) {
     private val writes = Mutex()
     private var revision = 0L
-    var saving by mutableStateOf(false)
-        private set
 
     private fun launchChange(error: Int = R.string.renewal_library_queue_change_failed, block: suspend () -> Unit) {
         scope.launch {
@@ -117,24 +109,6 @@ internal class LibraryQueueActions(
     fun removeFavorite(scene: SceneCardModel) = launchChange {
         repository.setFavorite(scene, false)
         snackbar.showSnackbar(stashString(R.string.renewal_library_favorite_removed))
-    }
-
-    fun saveCopy(profile: StashServerProfile, scenes: List<SceneCardModel>) {
-        if (saving || scenes.isEmpty()) return
-        saving = true
-        launchChange(R.string.saved_queues_save_failed) {
-            val saved = try {
-                val available = scenes.filterNot { it.id in deleted() }
-                val first = available.firstOrNull() ?: return@launchChange
-                repository.savePlaybackQueueCopy(profile, buildPlayerPlaybackQueue(available, first.id), 0L)
-            } finally {
-                saving = false
-            }
-            snackbar.showSnackbar(
-                if (saved) stashString(R.string.saved_queues_saved)
-                else stashString(R.string.saved_queues_limit_reached, SAVED_PLAYBACK_QUEUE_LIMIT),
-            )
-        }
     }
 
     fun deleteCopy(id: String) = launchChange(R.string.saved_queues_remove_failed) {

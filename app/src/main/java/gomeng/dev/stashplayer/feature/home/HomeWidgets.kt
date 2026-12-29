@@ -16,31 +16,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,13 +32,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashServerProfile
-import gomeng.dev.stashplayer.core.ui.components.LibraryAction
-import gomeng.dev.stashplayer.core.ui.components.LibraryActionSheet
 import gomeng.dev.stashplayer.core.ui.components.LibraryChip
 import gomeng.dev.stashplayer.core.ui.components.LibraryIconButton
 import gomeng.dev.stashplayer.core.ui.components.LibraryPill
@@ -84,10 +64,9 @@ internal fun HomeConnection(
         failed -> R.string.renewal_library_offline
         else -> R.string.auto_kr_0438
     })
-    var details by remember(profile) { mutableStateOf(false) }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { details = true }.padding(start = 3.dp),
+            Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onSettings).padding(start = 3.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             val dot = when {
@@ -106,19 +85,9 @@ internal fun HomeConnection(
                 InfiniteProgressIndicator(color = muted, size = 18.dp)
             }
         } else LibraryIconButton(
-            ImageVector.vectorResource(R.drawable.renewal_library_refresh), stashString(R.string.renewal_library_refresh),
+            StashIcons.RefreshCw, stashString(R.string.renewal_library_refresh),
             onRefresh, Modifier.size(36.dp, 48.dp), tint = muted, size = 18.dp,
         )
-    }
-    if (details) {
-        LibraryActionSheet(name, { details = false }) {
-            val host = profile.normalizedBaseUrl().toUri().host
-            Text(
-                listOfNotNull(host, status).joinToString(" · "), modifier = Modifier.padding(16.dp),
-                color = muted, fontSize = 14.sp,
-            )
-            LibraryAction(stashString(R.string.navigation_settings_label), { details = false; onSettings() }, icon = Icons.Outlined.Settings)
-        }
     }
 }
 
@@ -131,9 +100,9 @@ internal fun HomeStatus(
 ) {
     val colors = MiuixTheme.colorScheme
     val (icon, title) = when {
-        onRetry != null -> Icons.Outlined.CloudOff to R.string.renewal_library_disconnected
-        onExplore != null -> Icons.Outlined.Movie to R.string.renewal_library_empty
-        else -> Icons.Outlined.Storage to R.string.auto_kr_0415
+        onRetry != null -> StashIcons.CloudOff to R.string.renewal_library_disconnected
+        onExplore != null -> StashIcons.Film to R.string.renewal_library_empty
+        else -> StashIcons.Server to R.string.auto_kr_0415
     }
     Column(
         modifier.fillMaxWidth().padding(vertical = 12.dp).background(colors.surface, RoundedCornerShape(20.dp))
@@ -172,14 +141,14 @@ internal fun HomeShortcuts(
     ) {
         items(actions, key = { it.key }) { action ->
             val icon = when (action.key) {
-                HomeQuickActionKey.PlayQueue -> Icons.Outlined.PlayArrow
-                HomeQuickActionKey.ShuffleQueue -> Icons.Outlined.Shuffle
-                HomeQuickActionKey.OpenQueue -> Icons.AutoMirrored.Outlined.PlaylistPlay
-                HomeQuickActionKey.OpenWatchLater -> ImageVector.vectorResource(R.drawable.renewal_library_bookmark)
-                HomeQuickActionKey.OpenFavorites -> Icons.Outlined.FavoriteBorder
-                HomeQuickActionKey.OpenExplore -> Icons.Outlined.Explore
-                HomeQuickActionKey.OpenShorts -> Icons.Outlined.Movie
-                HomeQuickActionKey.OpenSettings -> Icons.Outlined.Settings
+                HomeQuickActionKey.PlayQueue -> StashIcons.Play
+                HomeQuickActionKey.ShuffleQueue -> StashIcons.Shuffle
+                HomeQuickActionKey.OpenQueue -> StashIcons.ListVideo
+                HomeQuickActionKey.OpenWatchLater -> StashIcons.Bookmark
+                HomeQuickActionKey.OpenFavorites -> StashIcons.Heart
+                HomeQuickActionKey.OpenExplore -> StashIcons.Compass
+                HomeQuickActionKey.OpenShorts -> StashIcons.Clapperboard
+                HomeQuickActionKey.OpenSettings -> StashIcons.Settings
             }
             val title = when (action.key) {
                 HomeQuickActionKey.OpenQueue -> stashString(R.string.library_queue)
@@ -220,7 +189,7 @@ internal fun HomeShorts(
                 }
             }
             Icon(
-                Icons.Filled.PlayArrow, null, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(14.dp),
+                StashIcons.PlayFilled, null, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(14.dp),
                 tint = Color.White,
             )
         }
@@ -229,6 +198,6 @@ internal fun HomeShorts(
             scenes.first().title, Modifier.weight(1f), color = muted, fontSize = 14.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
         )
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = muted)
+        Icon(StashIcons.ChevronRight, null, Modifier.size(18.dp), tint = muted)
     }
 }

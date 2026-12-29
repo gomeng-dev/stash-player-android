@@ -19,10 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.PlayArrow
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.design.StashAction
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
@@ -387,7 +384,7 @@ fun SimilarSceneCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SimilarSceneActionButton(
-                        icon = Icons.Outlined.PlayArrow,
+                        icon = StashIcons.Play,
                         action = item.playAction,
                         onClick = { if (item.playAction.enabled) onPlayScene(item.sceneId) },
                     )
@@ -395,13 +392,13 @@ fun SimilarSceneCard(
                         val name = stashString(R.string.player_v5_play_next)
                         val available = item.playAction.enabled && item.sceneId != nextSceneId
                         SimilarSceneActionButton(
-                            icon = Icons.Outlined.SkipNext,
+                            icon = StashIcons.SkipForwardFilled,
                             action = SimilarSceneActionUiModel(name, name, enabled = available),
                             onClick = { if (available) onPlayNext(item.sceneId) },
                         )
                     }
                     SimilarSceneActionButton(
-                        icon = Icons.AutoMirrored.Outlined.PlaylistPlay,
+                        icon = StashIcons.ListVideo,
                         action = item.queueAction,
                         onClick = { if (item.queueAction.enabled) onAddToQueue(item.sceneId) },
                     )

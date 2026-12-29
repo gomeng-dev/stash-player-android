@@ -16,25 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
 import gomeng.dev.stashplayer.core.model.StashGalleryDisplayMode
@@ -180,19 +162,19 @@ internal fun <T> StashScenesToolbar(
                 val count = videoFilter.copy(randomShuffle = false, savedFilter = null).activeFilterCount
                 LibraryChip(
                     stashString(R.string.renewal_library_filters), { filterPanel.open() },
-                    icon = Icons.Outlined.Tune, count = count.takeIf { it > 0 },
+                    icon = StashIcons.SlidersHorizontal, count = count.takeIf { it > 0 },
                     active = count > 0, enabled = isConfigured,
                 )
                 if (onToggleHideCompleted != null) LibraryChip(
                     stashString(R.string.library_hide_completed), onToggleHideCompleted,
-                    icon = if (hideCompleted) Icons.Outlined.Check else Icons.Outlined.VisibilityOff,
+                    icon = if (hideCompleted) StashIcons.Check else StashIcons.EyeOff,
                     active = hideCompleted, enabled = isConfigured,
                 )
                 val savedDescription = stashScenesToolbarSavedFiltersContentDescription(savedFilterCount)
                 LibraryChip(
                     stashString(R.string.renewal_library_save_filters), filterPanel::showSaved,
                     modifier = Modifier.semantics { contentDescription = savedDescription },
-                    icon = Icons.Outlined.BookmarkBorder, enabled = isConfigured,
+                    icon = StashIcons.Bookmark, enabled = isConfigured,
                 )
                 listOf(
                     R.string.library_tag to StashDiscoveryFilterSection.Tags,
@@ -215,7 +197,7 @@ internal fun <T> StashScenesToolbar(
                     ) { menu = SceneMenu.Sort }
                     if (sortDirectionLabel != null && onToggleSortDirection != null) {
                         LibraryIconButton(
-                            if (sortDirection == StashSortDirection.Asc) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                            if (sortDirection == StashSortDirection.Asc) StashIcons.ArrowUp else StashIcons.ArrowDown,
                             stashScenesToolbarImmediateActionContentDescription(stashString(R.string.auto_kr_0401), sortDirectionLabel),
                             onToggleSortDirection, Modifier.width(buttonWidth), enabled = isConfigured, size = 18.dp,
                         )
@@ -226,17 +208,17 @@ internal fun <T> StashScenesToolbar(
                 }
             }
             LibraryIconButton(
-                Icons.Outlined.Shuffle, stashScenesToolbarRandomActionContentDescription(random), onToggleRandomShuffle,
+                StashIcons.Shuffle, stashScenesToolbarRandomActionContentDescription(random), onToggleRandomShuffle,
                 Modifier.width(buttonWidth).semantics { selected = random }, enabled = isConfigured,
                 tint = if (random) colors.primary else colors.onSurface,
             )
             LibraryIconButton(
-                if (viewMode == StashScenesViewMode.Grid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                if (viewMode == StashScenesViewMode.Grid) StashIcons.List else StashIcons.LayoutGrid,
                 viewMode.stashScenesToolbarViewModeContentDescription(), { onToggleViewMode?.invoke() },
                 Modifier.width(buttonWidth), enabled = isConfigured && onToggleViewMode != null,
             )
             LibraryIconButton(
-                Icons.Outlined.MoreHoriz, moreLabel, { menu = SceneMenu.Actions },
+                StashIcons.Ellipsis, moreLabel, { menu = SceneMenu.Actions },
                 Modifier.width(buttonWidth), enabled = isConfigured,
             )
         }
@@ -258,35 +240,35 @@ internal fun <T> StashScenesToolbar(
             if (visibleCount > 0) {
                 LibraryAction(
                     stashString(R.string.renewal_library_play_all), { menu = null; onPlaySelection?.invoke() },
-                    icon = Icons.Outlined.PlayArrow, enabled = onPlaySelection != null,
+                    icon = StashIcons.Play, enabled = onPlaySelection != null,
                 )
                 LibraryAction(
                     pluralStringResource(R.plurals.library_select_loaded, visibleCount, visibleCount), { menu = null; onSelectAll?.invoke() },
-                    icon = Icons.Outlined.SelectAll, enabled = onSelectAll != null,
+                    icon = StashIcons.ListChecks, enabled = onSelectAll != null,
                 )
                 LibraryAction(
                     stashString(R.string.auto_kr_0089), { menu = null; onInvertSelection?.invoke() },
-                    icon = Icons.Outlined.Check, enabled = onInvertSelection != null,
+                    icon = StashIcons.Check, enabled = onInvertSelection != null,
                 )
             }
             LibraryAction(
                 stashScenesToolbarRandomActionLabel(random), { menu = null; onToggleRandomShuffle() },
-                icon = Icons.Outlined.Shuffle,
+                icon = StashIcons.Shuffle,
             )
             if (onToggleHideCompleted != null) {
                 LibraryAction(
                     stashString(R.string.library_hide_completed), { menu = null; onToggleHideCompleted() },
-                    icon = Icons.Outlined.VisibilityOff, checked = hideCompleted,
+                    icon = StashIcons.EyeOff, checked = hideCompleted,
                 ) {
                     StashSwitch(checked = hideCompleted, onCheckedChange = null)
                 }
             }
             LibraryAction(
-                stashString(R.string.renewal_library_filters), { menu = null; filterPanel.open() }, icon = Icons.Outlined.Tune,
+                stashString(R.string.renewal_library_filters), { menu = null; filterPanel.open() }, icon = StashIcons.SlidersHorizontal,
             )
             LibraryAction(
                 stashString(R.string.renewal_library_save_filters), { menu = null; filterPanel.showSaved() },
-                icon = Icons.Outlined.BookmarkBorder,
+                icon = StashIcons.Bookmark,
             )
         }
         null -> Unit
@@ -314,7 +296,7 @@ private fun SceneMenuButton(
             value, Modifier.weight(1f, fill = false), color = colors.onSurface, fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
         )
-        Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.onSurface)
+        Icon(StashIcons.ChevronDown, null, Modifier.size(16.dp), tint = colors.onSurface)
     }
 }
 @Composable
@@ -371,7 +353,7 @@ fun StashGalleryToolbar(
                 )
             } else {
                 ToolbarDropdown(
-                    icon = Icons.AutoMirrored.Outlined.Sort,
+                    icon = StashIcons.ArrowDownUp,
                     label = stashString(R.string.auto_kr_0071),
                     value = sortOption.label,
                     enabled = isConfigured,
@@ -380,14 +362,14 @@ fun StashGalleryToolbar(
                     onSelect = onSelectSort,
                 )
                 ToolbarPillButton(
-                    icon = Icons.Outlined.SwapVert,
+                    icon = StashIcons.ArrowUpDown,
                     label = stashScenesToolbarDropdownLabel(stashString(R.string.auto_kr_0072), sortDirection.galleryDirectionLabel()),
                     contentDescription = stashScenesToolbarImmediateActionContentDescription(stashString(R.string.auto_kr_0401), sortDirection.galleryDirectionLabel()),
                     enabled = isConfigured,
                     onClick = onToggleSortDirection,
                 )
                 ToolbarPillButton(
-                    icon = Icons.Outlined.Shuffle,
+                    icon = StashIcons.Shuffle,
                     label = stashScenesToolbarRandomActionLabel(sortOption.isRandomSort()),
                     contentDescription = stashScenesToolbarRandomActionContentDescription(sortOption.isRandomSort()),
                     enabled = isConfigured,
@@ -395,7 +377,7 @@ fun StashGalleryToolbar(
                     onClick = onRandomAction,
                 )
                 ToolbarDropdown(
-                    icon = Icons.AutoMirrored.Outlined.ViewList,
+                    icon = StashIcons.List,
                     label = stashString(R.string.auto_kr_0074),
                     value = stashString(R.string.auto_kr_0398, pageSize),
                     enabled = isConfigured,
@@ -404,7 +386,7 @@ fun StashGalleryToolbar(
                     onSelect = onSelectPageSize,
                 )
                 ToolbarDropdown(
-                    icon = if (displayMode == StashGalleryDisplayMode.Grid) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
+                    icon = if (displayMode == StashGalleryDisplayMode.Grid) StashIcons.LayoutGrid else StashIcons.List,
                     label = stashString(R.string.auto_kr_0108),
                     value = displayMode.label(),
                     enabled = isConfigured,
@@ -501,7 +483,7 @@ private fun <T> ToolbarDropdown(
                 onClick = { expanded = true },
             ) {
                 Text(value, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp))
+                Icon(StashIcons.ChevronDown, null, Modifier.size(16.dp))
             }
         } else {
             ToolbarPillButton(
@@ -542,7 +524,7 @@ private fun GalleryOperationsOverflowMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         ToolbarPillButton(
-            icon = Icons.Outlined.MoreVert,
+            icon = StashIcons.EllipsisVertical,
             label = stashString(R.string.auto_kr_0075),
             contentDescription = pluralStringResource(R.plurals.gallery_toolbar_operations_content_description, visibleCount, visibleCount),
             enabled = enabled,
@@ -598,7 +580,7 @@ private fun GallerySelectionToolbarContents(
     onOpenRandomSelection: (() -> Unit)?,
 ) {
     CompactToolbarButton(
-        icon = Icons.Outlined.Clear,
+        icon = StashIcons.X,
         label = stashString(R.string.auto_kr_0077),
         enabled = onClearSelection != null,
         onClick = { onClearSelection?.invoke() },
@@ -612,19 +594,19 @@ private fun GallerySelectionToolbarContents(
         color = MiuixTheme.colorScheme.onPrimaryContainer,
     )
     CompactToolbarButton(
-        icon = Icons.Outlined.SelectAll,
+        icon = StashIcons.ListChecks,
         label = stashString(R.string.auto_kr_0079),
         enabled = onSelectAll != null,
         onClick = { onSelectAll?.invoke() },
     )
     CompactToolbarButton(
-        icon = Icons.Outlined.PlayArrow,
+        icon = StashIcons.Play,
         label = stashString(R.string.gallery_selection_open_action),
         enabled = onOpenSelection != null,
         onClick = { onOpenSelection?.invoke() },
     )
     CompactToolbarButton(
-        icon = Icons.Outlined.Shuffle,
+        icon = StashIcons.Shuffle,
         label = stashString(R.string.gallery_selection_random_action),
         enabled = onOpenRandomSelection != null,
         onClick = { onOpenRandomSelection?.invoke() },
@@ -632,7 +614,7 @@ private fun GallerySelectionToolbarContents(
     var expanded by remember { mutableStateOf(false) }
     Box {
         ToolbarPillButton(
-            icon = Icons.Outlined.MoreVert,
+            icon = StashIcons.EllipsisVertical,
             label = stashString(R.string.auto_kr_0082),
             contentDescription = stashString(R.string.auto_kr_0405),
             enabled = true,
@@ -701,7 +683,7 @@ private fun SelectionToolbarContents(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             LibraryIconButton(
-                Icons.Outlined.Clear, stashString(R.string.auto_kr_0077), { onClearSelection?.invoke() },
+                StashIcons.X, stashString(R.string.auto_kr_0077), { onClearSelection?.invoke() },
                 Modifier.width(35.dp), enabled = onClearSelection != null,
             )
             Text(
@@ -722,11 +704,11 @@ private fun SelectionToolbarContents(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LibraryPill(
                 stashString(R.string.auto_kr_0080), { onPlaySelection?.invoke() }, Modifier.weight(1f),
-                icon = Icons.Outlined.PlayArrow, primary = true, enabled = onPlaySelection != null,
+                icon = StashIcons.Play, primary = true, enabled = onPlaySelection != null,
             )
             LibraryPill(
                 stashString(R.string.auto_kr_0081), { onDeleteSelection?.invoke() }, Modifier.weight(1f),
-                icon = Icons.Outlined.Delete, destructive = true, enabled = onDeleteSelection != null,
+                icon = StashIcons.Trash2, destructive = true, enabled = onDeleteSelection != null,
             )
         }
     }

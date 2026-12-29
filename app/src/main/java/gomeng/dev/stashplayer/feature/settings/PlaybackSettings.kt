@@ -1,24 +1,19 @@
 package gomeng.dev.stashplayer.feature.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,19 +24,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.stashSettings
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.player.PlayerSideGestureLayout
+import gomeng.dev.stashplayer.core.player.SubtitleLanguagePreference
 import gomeng.dev.stashplayer.design.ModalBottomSheet
+import gomeng.dev.stashplayer.design.StashIcons
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -51,7 +51,10 @@ private enum class PlaybackPanel { Subtitles, Shorts }
 
 /** Also hosted by the player, which supplies its own scroll container. */
 @Composable
-internal fun PlaybackSettingsContent(onOpenSubtitles: (() -> Unit)? = null) {
+internal fun PlaybackSettingsContent(
+    onOpenSubtitles: (() -> Unit)? = null,
+    onCloseSettings: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val repository = context.stashSettings
     val write = rememberPreferenceWriter()
@@ -73,13 +76,18 @@ internal fun PlaybackSettingsContent(onOpenSubtitles: (() -> Unit)? = null) {
     )
 
     PhoneSettingCard {
-        PhoneSettingSwitch(R.string.settings_resume_playback_title, resume, icon = Icons.Outlined.History) {
+        PhoneSettingSwitch(R.string.settings_resume_playback_title, resume, icon = StashIcons.History) {
             write { repository.setResumePlaybackEnabled(it) }
         }
+        PhoneSettingDivider()
         PhoneSettingAction(
             title = R.string.settings_search_subtitles,
-            value = stringResource(SubtitleLanguageSettingCopy.labelFor(language)),
-            icon = Icons.Outlined.Subtitles,
+            value = stringResource(
+                if (language == SubtitleLanguagePreference.Auto) {
+                    R.string.settings_stream_preference_auto_label
+                } else SubtitleLanguageSettingCopy.labelFor(language),
+            ),
+            icon = StashIcons.Captions,
         ) {
             if (onOpenSubtitles != null) onOpenSubtitles()
             else panel = PlaybackPanel.Subtitles
@@ -92,7 +100,7 @@ internal fun PlaybackSettingsContent(onOpenSubtitles: (() -> Unit)? = null) {
         PhoneSettingAction(
             title = R.string.shorts_settings,
             value = stringResource(R.string.phone_playback_shorts_limit, duration),
-            icon = Icons.Outlined.Movie,
+            icon = StashIcons.Clapperboard,
         ) { panel = PlaybackPanel.Shorts }
     }
     PhoneSettingHeader(R.string.settings_search_advanced, Modifier.settingTarget(R.string.settings_search_advanced))
@@ -101,12 +109,27 @@ internal fun PlaybackSettingsContent(onOpenSubtitles: (() -> Unit)? = null) {
             title = R.string.phone_playback_stream,
             checked = debug,
             modifier = Modifier.settingTarget(PlayerDebugOverlaySettingCopy.title),
-            icon = Icons.Outlined.Info,
+            icon = StashIcons.Info,
         ) { write { repository.setPlayerDebugOverlayEnabled(it) } }
     }
     DeleteConfirmationSetting(repository)
 
-    panel?.let { PlaybackPanelSheet(it, onBack = { panel = null }) }
+    panel?.let { current ->
+        val title = if (current == PlaybackPanel.Subtitles) R.string.settings_search_subtitles else R.string.shorts_settings
+        PhoneSettingsSheet(
+            title,
+            onBack = { panel = null },
+            onClose = {
+                panel = null
+                onCloseSettings?.invoke()
+            },
+        ) {
+            when (current) {
+                PlaybackPanel.Subtitles -> SubtitleSettingsContent()
+                PlaybackPanel.Shorts -> ShortsSettingsContent()
+            }
+        }
+    }
 }
 
 @Composable
@@ -124,8 +147,9 @@ private fun PlaybackChoices(repository: StashSettingsRepository) {
     val streams = DefaultStreamPreferenceSettingCopy.options
     val actions = PlaybackEndActionSettingCopy.options
     val speeds = FastPlaybackHoldSpeedSettingCopy.options
-    PhoneSettingCard {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PhoneSettingChoice(
+            standalone = true,
             title = DefaultStreamPreferenceSettingCopy.title,
             labels = streams.map { it.label },
             selected = DefaultStreamPreferenceSettingCopy.labelFor(stream),
@@ -133,6 +157,7 @@ private fun PlaybackChoices(repository: StashSettingsRepository) {
             write { repository.setDefaultStreamPreference(streams.first { it.label == label }.preference) }
         }
         PhoneSettingChoice(
+            standalone = true,
             title = PlaybackEndActionSettingCopy.title,
             labels = actions.map { it.label },
             selected = PlaybackEndActionSettingCopy.labelFor(end),
@@ -140,6 +165,7 @@ private fun PlaybackChoices(repository: StashSettingsRepository) {
             write { repository.setPlaybackEndAction(actions.first { it.label == label }.action) }
         }
         PhoneSettingChoice(
+            standalone = true,
             title = FastPlaybackHoldSpeedSettingCopy.title,
             labels = speeds.map { it.label },
             selected = FastPlaybackHoldSpeedSettingCopy.labelFor(speed),
@@ -165,7 +191,7 @@ private fun PlaybackControls(repository: StashSettingsRepository) {
             checked = layout == PlayerSideGestureLayout.Reversed,
             modifier = Modifier.settingTarget(PlayerSideGestureLayoutSettingCopy.title),
             description = PlayerSideGestureLayoutSettingCopy.labelFor(layout),
-            icon = Icons.Outlined.SwapHoriz,
+            icon = StashIcons.MoveHorizontal,
         ) { reversed ->
             write {
                 repository.setPlayerSideGestureLayout(
@@ -173,8 +199,10 @@ private fun PlaybackControls(repository: StashSettingsRepository) {
                 )
             }
         }
+        PhoneSettingDivider()
         BackgroundPlaybackSwitch(repository)
-        PhoneSettingSwitch(PictureInPictureSettingCopy.title, pip, icon = Icons.Outlined.PictureInPictureAlt) {
+        PhoneSettingDivider()
+        PhoneSettingSwitch(PictureInPictureSettingCopy.title, pip, icon = StashIcons.PictureInPicture2) {
             write { repository.setPictureInPictureEnabled(it) }
         }
     }
@@ -189,44 +217,61 @@ internal fun BackgroundPlaybackSwitch(
         StashSettingsRepository.DEFAULT_BACKGROUND_PLAYBACK_ENABLED,
     )
     val write = rememberPreferenceWriter()
-    PhoneSettingSwitch(title, enabled, icon = Icons.Outlined.Headphones) {
+    PhoneSettingSwitch(title, enabled, icon = StashIcons.Headphones) {
         write { repository.setBackgroundPlaybackEnabled(it) }
     }
 }
 
 @Composable
-private fun PlaybackPanelSheet(panel: PlaybackPanel, onBack: () -> Unit) {
-    val title = if (panel == PlaybackPanel.Subtitles) R.string.settings_search_subtitles else R.string.shorts_settings
-    val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * .9f
+internal fun PhoneSettingsSheet(
+    @StringRes title: Int,
+    onBack: () -> Unit,
+    onClose: () -> Unit = onBack,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * .91f
     ModalBottomSheet(
         onDismissRequest = onBack,
-        modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight).navigationBarsPadding(),
+        modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight),
+        containerColor = MiuixTheme.colorScheme.background,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.settings_back_button))
-            }
-            Text(stringResource(title), Modifier.semantics { heading() }, style = MiuixTheme.textStyles.title3)
-        }
-        // The sheet and the underlying settings page have different layout roots and scroll states.
+        SettingsSheetHeader(title, onClose, onBack)
         val scroll = rememberScrollState()
         val viewport = remember(scroll) { SettingsViewport(scroll) }
-        CompositionLocalProvider(LocalSettingsViewport provides viewport) {
+        CompositionLocalProvider(LocalSettingsViewport provides viewport, LocalMediaSettingsSheet provides true) {
             Column(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                     .onGloballyPositioned { viewport.coordinates = it }
-                    .verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (panel) {
-                    PlaybackPanel.Subtitles -> SubtitleSettingsContent()
-                    PlaybackPanel.Shorts -> ShortsSettingsContent()
-                }
+                    .verticalScroll(scroll).padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SettingsSheetHeader(
+    @StringRes title: Int,
+    onClose: () -> Unit,
+    onBack: (() -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val icon = Modifier.size(36.dp).background(MiuixTheme.colorScheme.surfaceContainerHighest, CircleShape).padding(8.dp)
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(StashIcons.ChevronLeft, stringResource(R.string.settings_back_button), icon)
             }
+        } else Spacer(Modifier.size(48.dp))
+        Text(
+            stringResource(title), Modifier.weight(1f).semantics { heading() },
+            fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        )
+        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+            Icon(StashIcons.X, stringResource(R.string.renewal_close), icon)
         }
     }
 }

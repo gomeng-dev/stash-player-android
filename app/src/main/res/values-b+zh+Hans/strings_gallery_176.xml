@@ -1,0 +1,10 @@
+<resources>
+    <string name="gallery_album_search_title">搜索相册</string>
+    <string name="gallery_photo_search_title">搜索照片</string>
+    <string name="gallery_search_hint">搜索标题、标签、工作室</string>
+    <string name="gallery_search_apply">查看结果</string>
+    <string name="gallery_search_working">正在搜索…</string>
+    <string name="gallery_search_count">%1$d 个结果</string>
+    <string name="gallery_info_expanded">已展开</string>
+    <string name="gallery_info_collapsed">已折叠</string>
+</resources>

@@ -15,17 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -35,6 +31,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashServerProfile
@@ -136,12 +133,12 @@ internal fun HomeHero(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LibraryPill(
-                    playLabel, onPlay, icon = ImageVector.vectorResource(R.drawable.renewal_library_play),
+                    playLabel, onPlay, icon = StashIcons.PlayFilled,
                     primary = true, fontSize = 15.sp,
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                 )
                 LibraryIconButton(
-                    if (inLater) Icons.Filled.Bookmark else ImageVector.vectorResource(R.drawable.renewal_library_bookmark),
+                    if (inLater) StashIcons.BookmarkFilled else StashIcons.Bookmark,
                     watchLaterSceneCardActionCopy(inLater).contentDescription, { actions.onToggleWatchLater(scene) },
                     tint = Color.White, background = Color.White.copy(alpha = .2f), size = 21.dp,
                 )

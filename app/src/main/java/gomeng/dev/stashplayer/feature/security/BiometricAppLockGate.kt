@@ -5,8 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.design.StashAction
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -95,7 +94,7 @@ private fun BiometricLockScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
-                    Icons.Outlined.Lock,
+                    StashIcons.LockKeyhole,
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.primary,
                 )

@@ -1,40 +1,41 @@
 package gomeng.dev.stashplayer.feature.settings
 
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.network.AppUpdateNotice
+import gomeng.dev.stashplayer.design.StashIcons
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SettingsRoute(
@@ -43,10 +44,32 @@ fun SettingsRoute(
     onOpenSetting: (SettingsSection, String) -> Unit = { _, _ -> },
     onOpenSection: (String) -> Unit,
 ) {
-    SettingsSearchPanel(isFoldLikeLayout, onOpenSetting) {
-        SettingsGroups(hasAvailableUpdate, onOpenSection)
+    // Keep the settings list, query and scroll position mounted behind the two media sheets.
+    var sheet by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
+    var focus by rememberSaveable { mutableStateOf<String?>(null) }
+    fun open(section: SettingsSection, target: String?) {
+        when {
+            section.isMediaSheet -> {
+                sheet = section
+                focus = target
+            }
+            target != null -> onOpenSetting(section, target)
+            else -> onOpenSection(section.route)
+        }
+    }
+    SettingsSearchPanel(isFoldLikeLayout, ::open) {
+        SettingsGroups(hasAvailableUpdate) { open(it, null) }
+    }
+    sheet?.let { section ->
+        SettingsDetailRoute(
+            section, isFoldLikeLayout, focusSetting = focus,
+            onNavigateBack = { sheet = null }, onOpenOnboarding = {},
+        )
     }
 }
+
+private val SettingsSection.isMediaSheet: Boolean
+    get() = this == SettingsSection.Playback || this == SettingsSection.Shorts
 
 @Composable
 fun SettingsDetailRoute(
@@ -74,7 +97,7 @@ fun SettingsDetailRoute(
         ServerPage.Recommendations -> R.string.connection_plugin
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalSettingTarget provides target?.title) {
-        SettingsScreenScaffold(stringResource(title), isFoldLikeLayout, onNavigateBack) {
+        val content: @Composable ColumnScope.() -> Unit = {
             when (section) {
                 SettingsSection.Server -> when (page) {
                     ServerPage.Profile -> ServerSettingsContent(onOpenOnboarding, onServerPage)
@@ -83,7 +106,7 @@ fun SettingsDetailRoute(
                     ServerPage.Recommendations -> RecommendationSettings()
                 }
                 SettingsSection.Security -> SecuritySettingsContent(LocalStashSession.current.lockNow)
-                SettingsSection.Playback -> PlaybackSettingsContent()
+                SettingsSection.Playback -> PlaybackSettingsContent(onCloseSettings = onNavigateBack)
                 SettingsSection.Shorts -> ShortsSettingsContent()
                 SettingsSection.About -> AboutSettingsContent()
                 SettingsSection.Appearance -> AppearanceSettingsContent()
@@ -94,6 +117,12 @@ fun SettingsDetailRoute(
                     onUpdateNoticeChange = onUpdateNoticeChange,
                 )
             }
+        }
+        if (section.isMediaSheet) {
+            val sheetTitle = if (section == SettingsSection.Playback) R.string.playback_player_settings else R.string.shorts_settings
+            PhoneSettingsSheet(sheetTitle, onNavigateBack, content = content)
+        } else {
+            SettingsScreenScaffold(stringResource(title), isFoldLikeLayout, onNavigateBack, content)
         }
     }
 }
@@ -114,7 +143,7 @@ private fun SettingsScreenScaffold(
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                    StashIcons.ChevronLeft,
                     stringResource(R.string.settings_back_button),
                     modifier = Modifier.size(28.dp),
                 )

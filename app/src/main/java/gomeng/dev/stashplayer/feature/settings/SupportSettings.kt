@@ -7,10 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Feedback
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.AppUpdateChecker
 import gomeng.dev.stashplayer.core.network.AppUpdateInstaller
@@ -91,7 +88,7 @@ internal fun SupportSettingsContent(
     PhoneSettingCard {
         PhoneSettingAction(
             SupportSettingCopy.versionTitle,
-            icon = Icons.Outlined.Inventory2,
+            icon = StashIcons.Package,
             value = "v$version",
         ) {
             if (availableUpdateNotice == null) open(SupportSettingCopy.releasesUrl) else notes = availableUpdateNotice
@@ -105,10 +102,10 @@ internal fun SupportSettingsContent(
                 availableUpdateNotice != null -> stringResource(R.string.settings_new_version)
                 else -> null
             },
-            icon = Icons.Outlined.Refresh, onClick = ::check,
+            icon = StashIcons.RefreshCw, onClick = ::check,
         )
         HorizontalDivider(Modifier.padding(start = 50.dp, end = 16.dp), color = divider)
-        PhoneSettingAction(SupportSettingCopy.issueTitle, icon = Icons.Outlined.Feedback) { open(SupportSettingCopy.issuesUrl) }
+        PhoneSettingAction(SupportSettingCopy.issueTitle, icon = StashIcons.MessageSquareWarning) { open(SupportSettingCopy.issuesUrl) }
     }
     if (availableUpdateNotice != null) {
         UpdateActions(

@@ -20,9 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.GalleryLinkedGalleryModel
 import gomeng.dev.stashplayer.core.model.label
@@ -150,7 +148,7 @@ private fun GalleryFilmstripArrow(previous: Boolean, modifier: Modifier, onClick
         cornerRadius = 9.dp,
     ) {
         Icon(
-            imageVector = if (previous) Icons.AutoMirrored.Outlined.KeyboardArrowLeft else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            imageVector = if (previous) StashIcons.ChevronLeft else StashIcons.ChevronRight,
             contentDescription = stringResource(
                 if (previous) R.string.gallery_renewal_previous_page else R.string.gallery_renewal_next_page,
             ),

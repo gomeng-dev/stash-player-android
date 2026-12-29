@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.settings
 
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.app.stashSettings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -15,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -69,7 +68,7 @@ private fun SettingsSection.symbol(): Pair<Int, Long> = when (this) {
 @Composable
 internal fun SettingsGroups(
     hasAvailableUpdate: Boolean,
-    onOpen: (String) -> Unit,
+    onOpen: (SettingsSection) -> Unit,
 ) {
     val context = LocalContext.current
     val repository = context.stashSettings
@@ -116,7 +115,7 @@ internal fun SettingsGroups(
                     summary = serverInfo.takeIf { section == SettingsSection.Server },
                     value = value,
                     badge = hasAvailableUpdate && section == SettingsSection.Support,
-                    onClick = { onOpen(section.route) },
+                    onClick = { onOpen(section) },
                 )
             }
         }
@@ -181,6 +180,6 @@ internal fun PreferenceRow(
                 if (value != null) Text(value, style = MiuixTheme.textStyles.body1, color = secondary)
             }
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, modifier = Modifier.size(19.dp), tint = secondary)
+        Icon(StashIcons.ChevronRight, null, modifier = Modifier.size(19.dp), tint = secondary)
     }
 }

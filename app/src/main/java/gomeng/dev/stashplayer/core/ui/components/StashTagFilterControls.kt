@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
 import gomeng.dev.stashplayer.core.model.StashSelectedEntity
@@ -114,7 +113,7 @@ fun StashActiveVideoFilterChipsRow(
                     Text(label, color = colors.primary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 LibraryIconButton(
-                    Icons.Outlined.Close, stashString(R.string.renewal_library_remove_filter, label), { onClearSection(section) },
+                    StashIcons.X, stashString(R.string.renewal_library_remove_filter, label), { onClearSection(section) },
                     modifier = Modifier.size(36.dp, 40.dp), tint = colors.primary, size = 16.dp,
                 )
             }
@@ -188,7 +187,7 @@ fun StashEntityFilterSheet(
                     )
                     if (inlineActions) actions()
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Outlined.Close, contentDescription = stashString(R.string.renewal_library_close))
+                        Icon(StashIcons.X, contentDescription = stashString(R.string.renewal_library_close))
                     }
                 }
                 if (compact && !inlineActions) actions()

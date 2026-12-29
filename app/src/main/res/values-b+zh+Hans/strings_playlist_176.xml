@@ -1,0 +1,10 @@
+<resources>
+    <string name="playlist_save_current">保存当前播放列表</string>
+    <string name="playlist_save_title">保存播放列表</string>
+    <string name="playlist_save_name">列表名称</string>
+    <string name="playlist_save_resume">可从媒体库中已保存的播放列表从此处继续播放。</string>
+    <string name="playlist_save_copy">保存副本</string>
+    <string name="playlist_saving">正在保存…</string>
+    <string name="playlist_save_failed">保存失败，请重试。</string>
+    <string name="playlist_saved">播放列表已保存至媒体库。</string>
+</resources>

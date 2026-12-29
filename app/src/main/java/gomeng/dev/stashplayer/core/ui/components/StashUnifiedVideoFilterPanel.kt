@@ -17,9 +17,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryFilterSection
 import gomeng.dev.stashplayer.core.discovery.StashDiscoveryTagOptionsState
@@ -169,7 +167,7 @@ internal fun StashUnifiedVideoFilterSheet(
                         Modifier.weight(1f).padding(start = 6.dp), color = colors.onSurface,
                         fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    LibraryIconButton(Icons.Outlined.Close, stashString(R.string.renewal_library_close), onDismiss)
+                    LibraryIconButton(StashIcons.X, stashString(R.string.renewal_library_close), onDismiss)
                 }
                 if (!saved) FilterSectionTabs(section) { target ->
                     section = target
@@ -229,7 +227,7 @@ internal fun StashUnifiedVideoFilterSheet(
                     item("manage") {
                         LibraryAction(
                             label = stashString(R.string.renewal_library_filter_manage),
-                            icon = Icons.Outlined.BookmarkBorder,
+                            icon = StashIcons.Bookmark,
                             modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(colors.surface),
                             onClick = {
                                 saved = true

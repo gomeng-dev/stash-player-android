@@ -17,16 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -48,16 +38,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.LocalEditedScenes
 import gomeng.dev.stashplayer.app.LocalStashSession
 import gomeng.dev.stashplayer.core.local.SAVED_PLAYBACK_QUEUE_LIMIT
 import gomeng.dev.stashplayer.core.local.SavedPlaybackQueue
+import gomeng.dev.stashplayer.core.local.SavedQueueSnapshot
+import gomeng.dev.stashplayer.core.local.resumeItem
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashServerProfile
+import gomeng.dev.stashplayer.core.player.buildPlayerPlaybackQueue
 import gomeng.dev.stashplayer.core.player.formatPlayerPosition
 import gomeng.dev.stashplayer.core.ui.components.LibraryChip
 import gomeng.dev.stashplayer.core.ui.components.LibraryPill
+import gomeng.dev.stashplayer.core.ui.components.PlaylistSaveSheet
 import gomeng.dev.stashplayer.core.ui.components.StashFastScrollRail
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import gomeng.dev.stashplayer.design.LocalSnackbarHostState
@@ -115,6 +110,7 @@ fun QueueRoute(
     val actions = remember(repository, scope, snackbar) { LibraryQueueActions(repository, scope, snackbar) { currentDeleted } }
     val queueListState = rememberLazyListState()
     val scrolled by remember { derivedStateOf { queueListState.firstVisibleItemIndex > 0 || queueListState.firstVisibleItemScrollOffset > 32 } }
+    var draft by remember(savedProfile) { mutableStateOf<SavedQueueSnapshot?>(null) }
     var deleteCopy by remember(savedProfile) { mutableStateOf<SavedPlaybackQueue?>(null) }
     var retrySaved by remember { mutableIntStateOf(0) }
     val savedLoad = key(savedProfile, retrySaved) {
@@ -130,10 +126,27 @@ fun QueueRoute(
     val savedQueues = savedLoad?.entries
     val ready = queue != null && later != null && history != null && favorites != null &&
         (savedProfile == null || savedLoad != null)
+    val snapshot = draft
+    if (snapshot != null && savedProfile != null) {
+        PlaylistSaveSheet(
+            snapshot = snapshot,
+            server = server,
+            atCapacity = savedQueues.orEmpty().size >= SAVED_PLAYBACK_QUEUE_LIMIT,
+            onDismiss = { draft = null },
+            onSave = { name ->
+                if (snapshot.queue.items.any { it.sceneId in currentDeleted }) throw IOException()
+                repository.savePlaybackQueueCopy(savedProfile, snapshot.queue, snapshot.positionMs, name)
+            },
+            onSaved = {
+                draft = null
+                scope.launch { snackbar.showSnackbar(stashString(R.string.playlist_saved)) }
+            },
+        )
+    }
     deleteCopy?.let { saved ->
-        val first = saved.queue.items.first()
+        val current = saved.queue.resumeItem() ?: return@let
         ConfirmDeleteCopy(
-            edits[first.sceneId]?.title ?: first.title, onCancel = { deleteCopy = null },
+            saved.name ?: edits[current.sceneId]?.title ?: current.title, onCancel = { deleteCopy = null },
             onDelete = { deleteCopy = null; actions.deleteCopy(saved.id) },
         )
     }
@@ -219,10 +232,14 @@ fun QueueRoute(
                         LibraryHeading(
                             stashString(R.string.renewal_library_saved),
                             savedQueues?.let { stashString(R.string.saved_queues_capacity, it.size, SAVED_PLAYBACK_QUEUE_LIMIT) },
-                            heading, action = stashString(R.string.renewal_library_save_queue), actionIcon = Icons.Outlined.CreateNewFolder,
+                            heading, action = stashString(R.string.renewal_library_save_queue), actionIcon = StashIcons.FolderPlus,
                             actionEnabled = savedQueues != null && savedQueues.size < SAVED_PLAYBACK_QUEUE_LIMIT &&
-                                queueScenes.isNotEmpty() && !actions.saving,
-                            onAction = { actions.saveCopy(savedProfile, queueScenes) },
+                                queueScenes.isNotEmpty() && draft == null,
+                            onAction = {
+                                queueScenes.firstOrNull()?.let { first ->
+                                    draft = SavedQueueSnapshot(buildPlayerPlaybackQueue(queueScenes, first.id), 0L)
+                                }
+                            },
                         )
                     }
                     if (savedQueues.isNullOrEmpty()) {
@@ -238,18 +255,18 @@ fun QueueRoute(
                         }
                     }
                     itemsIndexed(savedQueues.orEmpty(), key = { _, row -> "saved-${row.id}" }) { index, saved ->
-                        val first = saved.queue.items.first()
-                        val title = edits[first.sceneId]?.title ?: first.title
+                        val current = saved.queue.resumeItem() ?: return@itemsIndexed
+                        val title = saved.name ?: edits[current.sceneId]?.title ?: current.title
                         val stamp = remember(saved.savedAt) {
                             DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(saved.savedAt))
                         }
                         QueueSceneRow(
-                            title, first.thumbnailUrl, server,
+                            title, current.thumbnailUrl, server,
                             stashString(R.string.renewal_library_from, saved.queue.items.size, formatPlayerPosition(saved.positionMs)),
                             index, savedQueues.orEmpty().size, onOpen = { onResumeSavedQueue(saved) }, detail = stamp, modifier = inset,
                         ) {
                             QueueButton(
-                                Icons.Outlined.DeleteOutline, stashString(R.string.renewal_library_remove_copy, title),
+                                StashIcons.Trash2, stashString(R.string.renewal_library_remove_copy, title),
                                 { deleteCopy = saved },
                             )
                         }
@@ -261,7 +278,7 @@ fun QueueRoute(
                         action = if (historyScenes.isEmpty()) null else stashString(
                             if (expanded) R.string.renewal_library_collapse else R.string.renewal_library_expand,
                         ),
-                        actionIcon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        actionIcon = if (expanded) StashIcons.ChevronUp else StashIcons.ChevronDown,
                         trailingIcon = true, onAction = { expanded = !expanded },
                     )
                 }
@@ -294,15 +311,15 @@ fun QueueRoute(
                             index, queueScenes.size, { openQueue(false, scene.id) }, modifier = inset, progress = scene.progress, current = current,
                         ) {
                             QueueButton(
-                                Icons.Outlined.ArrowUpward, stashString(R.string.auto_kr_0495, scene.title),
+                                StashIcons.ArrowUp, stashString(R.string.auto_kr_0495, scene.title),
                                 { actions.move(scene.id, QueueMoveDirection.Up) }, enabled = index > 0,
                             )
                             QueueButton(
-                                Icons.Outlined.ArrowDownward, stashString(R.string.auto_kr_0496, scene.title),
+                                StashIcons.ArrowDown, stashString(R.string.auto_kr_0496, scene.title),
                                 { actions.move(scene.id, QueueMoveDirection.Down) }, enabled = index < queueScenes.lastIndex,
                             )
                             QueueButton(
-                                Icons.Outlined.Close,
+                                StashIcons.X,
                                 stashString(R.string.renewal_library_remove, stashString(R.string.library_queue), scene.title),
                                 { actions.remove(scene.id) },
                             )
@@ -313,7 +330,7 @@ fun QueueRoute(
                     LibraryHeading(
                         stashString(R.string.library_later), laterScenes.size.toString(), inset.padding(top = 17.dp),
                         action = if (laterScenes.isEmpty()) null else stashString(R.string.renewal_library_add_all),
-                        actionIcon = Icons.AutoMirrored.Outlined.PlaylistAdd, actionEnabled = moreLater,
+                        actionIcon = StashIcons.ListPlus, actionEnabled = moreLater,
                         onAction = { actions.add(laterScenes) },
                     )
                 }
@@ -328,7 +345,7 @@ fun QueueRoute(
                         ) {
                             AddToQueueButton(scene, scene.id in queueIds) { actions.add(listOf(scene)) }
                             QueueButton(
-                                Icons.Outlined.Close,
+                                StashIcons.X,
                                 stashString(R.string.renewal_library_remove, stashString(R.string.library_later), scene.title),
                                 { actions.removeLater(scene) },
                             )
@@ -347,7 +364,7 @@ fun QueueRoute(
                             index, favoriteScenes.size, { onOpenScene(scene.id, favoriteScenes, false) }, modifier = inset, progress = scene.progress,
                         ) {
                             QueueButton(
-                                Icons.Filled.Favorite,
+                                StashIcons.HeartFilled,
                                 stashString(R.string.renewal_library_remove, stashString(R.string.library_favorites), scene.title),
                                 { actions.removeFavorite(scene) }, tint = colors.primary,
                             )

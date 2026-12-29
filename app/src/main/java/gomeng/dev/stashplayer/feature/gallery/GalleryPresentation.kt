@@ -16,8 +16,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,8 +28,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.design.ModalBottomSheet
 import gomeng.dev.stashplayer.design.StashAction
@@ -45,6 +45,9 @@ internal fun GallerySheet(
     title: String,
     onDismiss: () -> Unit,
     showDone: Boolean = false,
+    actionLabel: String? = null,
+    onAction: () -> Unit = onDismiss,
+    centerTitle: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -58,11 +61,13 @@ internal fun GallerySheet(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                title, Modifier.weight(1f).semantics { heading() }, style = MiuixTheme.textStyles.title2,
+                title, Modifier.weight(1f).padding(start = if (centerTitle) 48.dp else 0.dp).semantics { heading() },
+                style = MiuixTheme.textStyles.title2,
+                textAlign = if (centerTitle) TextAlign.Center else TextAlign.Start,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.gallery_photo_viewer_close_action))
+                Icon(StashIcons.X, stringResource(R.string.gallery_photo_viewer_close_action))
             }
         }
         Column(
@@ -70,9 +75,13 @@ internal fun GallerySheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
-        if (showDone) {
-            StashAction(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.gallery_renewal_done))
+        if (showDone || actionLabel != null) {
+            StashAction(
+                onClick = onAction,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                cornerRadius = if (actionLabel != null) 28.dp else 16.dp,
+            ) {
+                Text(actionLabel ?: stringResource(R.string.gallery_renewal_done))
             }
         }
     }

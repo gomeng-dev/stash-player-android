@@ -14,17 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.AspectRatio
-import androidx.compose.material.icons.outlined.Forward10
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.Replay10
-import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.Player
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.app.findHostActivity
 import gomeng.dev.stashplayer.core.player.AspectRatioMode
@@ -225,24 +215,24 @@ internal fun DeviceMoviePlayer(movie: DeviceMovie, files: PlayerDeviceFiles, set
                     .background(Color(0x77000000)).statusBarsPadding().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DeviceButton(Icons.AutoMirrored.Outlined.ArrowBack, R.string.playback_device_back, ::exit)
+                DeviceButton(StashIcons.ArrowLeft, R.string.playback_device_back, ::exit)
                 Text(title, Modifier.weight(1f), fontSize = 16.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 DeviceButton(
-                    if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+                    if (muted) StashIcons.VolumeX else StashIcons.Volume2,
                     if (muted) R.string.playback_device_sound else R.string.playback_device_mute,
                 ) {
                     interaction++
                     muted = !muted
                     controller.player.volume = if (muted) 0f else 1f
                 }
-                DeviceButton(Icons.Outlined.Subtitles, R.string.settings_search_subtitles) {
+                DeviceButton(StashIcons.Captions, R.string.settings_search_subtitles) {
                     files.panel = PlayerSettingsPanel.Subtitles
                 }
                 IconButton(onClick = {
                     interaction++
                     ratio = ratio.next()
                 }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.AspectRatio, playerAspectRatioToggleContentDescription(ratio), tint = Color.White)
+                    Icon(StashIcons.RectangleHorizontal, playerAspectRatioToggleContentDescription(ratio), tint = Color.White)
                 }
             }
             Column(
@@ -270,15 +260,15 @@ internal fun DeviceMoviePlayer(movie: DeviceMovie, files: PlayerDeviceFiles, set
                     },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                    DeviceButton(Icons.Outlined.Replay10, R.string.playback_back_ten) {
+                    DeviceButton(StashIcons.ChevronsLeft, R.string.playback_back_ten) {
                         interaction++
                         controller.seekBy(-10_000)
                     }
                     DeviceButton(
                         when {
-                            ended -> Icons.Outlined.Replay
-                            playing -> Icons.Filled.Pause
-                            else -> Icons.Filled.PlayArrow
+                            ended -> StashIcons.RotateCcw
+                            playing -> StashIcons.PauseFilled
+                            else -> StashIcons.PlayFilled
                         },
                         when {
                             ended -> R.string.playback_shorts_replay
@@ -287,7 +277,7 @@ internal fun DeviceMoviePlayer(movie: DeviceMovie, files: PlayerDeviceFiles, set
                         },
                         ::toggle,
                     )
-                    DeviceButton(Icons.Outlined.Forward10, R.string.playback_forward_ten) {
+                    DeviceButton(StashIcons.ChevronsRight, R.string.playback_forward_ten) {
                         interaction++
                         controller.seekBy(10_000)
                     }

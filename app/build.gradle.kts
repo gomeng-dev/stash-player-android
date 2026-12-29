@@ -60,8 +60,8 @@ android {
         applicationId = "gomeng.dev.stashplayer"
         minSdk = 29
         targetSdk = 37
-        versionCode = 77
-        versionName = "1.17.5"
+        versionCode = 78
+        versionName = "1.17.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -139,7 +139,6 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.preview)
-    implementation(libs.compose.icons)
     implementation(libs.navigation.runtime)
     implementation(libs.navigation.ui)
     implementation(libs.bundles.media3)

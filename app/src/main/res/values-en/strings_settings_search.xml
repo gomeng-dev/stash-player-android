@@ -30,11 +30,11 @@
     <string name="alias_settings_shorts_max_duration_title">shorts duration</string>
     <string name="alias_settings_shorts_recommendation_reset_title">shorts reset history</string>
     <string name="alias_settings_subtitle_language_title">captions language</string>
-    <string name="alias_settings_subtitle_font_scale_title">caption size subtitle size</string>
+    <string name="alias_settings_subtitle_font_scale_title">caption size subtitle size subtitlefontsize subtitletextsize</string>
     <string name="alias_settings_subtitle_font_scale_reset_button">reset subtitles</string>
     <string name="alias_settings_theme_mode_title">theme</string>
     <string name="alias_settings_accent_color_title">color</string>
-    <string name="alias_settings_ui_scale_title">scale size</string>
+    <string name="alias_settings_ui_scale_title">scale size fontsize textsize displaysize</string>
     <string name="alias_settings_ui_scale_reset_button">reset scale</string>
     <string name="alias_settings_skip_scene_delete_confirmation">delete confirmation original quick</string>
     <string name="alias_settings_language_title">app language</string>

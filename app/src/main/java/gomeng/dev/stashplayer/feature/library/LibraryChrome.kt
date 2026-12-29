@@ -8,19 +8,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.player.formatPlayerPosition
@@ -31,8 +29,6 @@ import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import kotlin.math.roundToLong
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -80,13 +76,13 @@ internal fun LibraryHeader(
         beforeSearch?.invoke()
         if (onOpenSearch != null) {
             LibraryIconButton(
-                if (searchOpen) Icons.AutoMirrored.Outlined.ArrowBack else MiuixIcons.Basic.Search,
+                if (searchOpen) StashIcons.ArrowLeft else StashIcons.Search,
                 if (searchOpen) stashString(R.string.settings_back_button) else searchLabel,
                 onOpenSearch, background = colors.surfaceContainerHigh, size = 24.dp,
             )
         }
         LibraryIconButton(
-            ImageVector.vectorResource(R.drawable.renewal_library_settings), stashString(R.string.navigation_settings_label), onOpenSettings,
+            StashIcons.Settings, stashString(R.string.navigation_settings_label), onOpenSettings,
             background = colors.surfaceContainerHigh, size = 23.dp,
         )
     }

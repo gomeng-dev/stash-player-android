@@ -525,7 +525,7 @@ fun buildPlayerExpandedStashActionRowItems(
                 stashString(R.string.auto_kr_0228)
             },
             visualState = if (isQueued) {
-                PlayerExpandedStashActionVisualState.Disabled
+                PlayerExpandedStashActionVisualState.Active
             } else {
                 PlayerExpandedStashActionVisualState.Inactive
             },

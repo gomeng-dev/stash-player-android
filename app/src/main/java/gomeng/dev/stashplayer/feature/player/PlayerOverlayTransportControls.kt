@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.core.player.PlayerOverlayCenterTransportVisualPolicy
 import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportAction
 import gomeng.dev.stashplayer.core.player.PlayerOverlayTransportButtonVisualStyle
@@ -55,7 +51,7 @@ fun PlayerOverlayTransportControls(
         ) {
             val style = visualStyles.styleFor(PlayerOverlayTransportAction.Previous)
             Icon(
-                Icons.Filled.SkipPrevious,
+                StashIcons.ChevronLeft,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = style.contentAlpha),
                 modifier = Modifier.size(style.iconSizeDp.dp),
@@ -69,7 +65,7 @@ fun PlayerOverlayTransportControls(
         ) {
             val style = visualStyles.styleFor(PlayerOverlayTransportAction.PlayPause)
             Icon(
-                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                imageVector = if (isPlaying) StashIcons.Pause else StashIcons.Play,
                 contentDescription = null,
                 tint = Color(0xFF05070D).copy(alpha = style.contentAlpha),
                 modifier = Modifier.size(style.iconSizeDp.dp),
@@ -83,7 +79,7 @@ fun PlayerOverlayTransportControls(
         ) {
             val style = visualStyles.styleFor(PlayerOverlayTransportAction.Next)
             Icon(
-                Icons.Filled.SkipNext,
+                StashIcons.ChevronRight,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = style.contentAlpha),
                 modifier = Modifier.size(style.iconSizeDp.dp),

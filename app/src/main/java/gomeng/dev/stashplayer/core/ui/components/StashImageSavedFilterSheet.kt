@@ -12,14 +12,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Search
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import gomeng.dev.stashplayer.design.StashIcons
 import gomeng.dev.stashplayer.design.ModalBottomSheet
 import gomeng.dev.stashplayer.design.StashField
 import top.yukonga.miuix.kmp.basic.Text
@@ -108,7 +105,7 @@ fun StashImageSavedFilterSheet(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, contentDescription = stashString(R.string.auto_kr_0348))
+                    Icon(StashIcons.X, contentDescription = stashString(R.string.auto_kr_0348))
                 }
             }
 
@@ -203,7 +200,7 @@ fun StashImageSavedFilterSheet(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = stashString(R.string.auto_kr_0359),
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        leadingIcon = { Icon(StashIcons.Search, contentDescription = null) },
                     )
                 }
 
@@ -243,7 +240,7 @@ fun StashImageSavedFilterSheet(
                                 }
                             }
                             IconButton(onClick = { onDeleteSavedFilter(savedFilter) }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = stashString(R.string.auto_kr_0362, savedFilter.name))
+                                Icon(StashIcons.Trash2, contentDescription = stashString(R.string.auto_kr_0362, savedFilter.name))
                             }
                         }
                     }

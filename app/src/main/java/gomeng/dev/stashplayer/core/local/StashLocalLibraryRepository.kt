@@ -354,8 +354,13 @@ internal class StashLocalLibraryRepository(
 
     fun savedPlaybackQueues(profile: StashServerProfile) = preferences.savedPlaybackQueues(profile)
 
-    suspend fun savePlaybackQueueCopy(profile: StashServerProfile, queue: PlayerPlaybackQueue, positionMs: Long) =
-        preferences.savePlaybackQueueCopy(profile, queue, positionMs)
+    suspend fun savePlaybackQueueCopy(
+        profile: StashServerProfile,
+        queue: PlayerPlaybackQueue,
+        positionMs: Long,
+        name: String? = null,
+    ) =
+        preferences.savePlaybackQueueCopy(profile, queue, positionMs, name)
 
     suspend fun updateSavedPlaybackQueuePosition(id: String, sceneId: String, positionMs: Long) =
         preferences.updateSavedPlaybackQueuePosition(id, sceneId, positionMs)
