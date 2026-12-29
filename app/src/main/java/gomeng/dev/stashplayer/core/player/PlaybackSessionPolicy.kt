@@ -51,25 +51,17 @@ internal class PlaybackSuspension {
     fun wantsPlayback(requested: Boolean): Boolean = if (suspended) resumeWhenAvailable else requested
 }
 
-/** Session-scoped end event. Widget disposal or reattachment never starts a second countdown. */
+/** An ended playback can advance once, even if the player UI is reattached. */
 internal class PlaybackEndVisit {
     private var ended = false
     var armed = false
         private set
     var consumed = false
         private set
-    var nextId: String? = null
-        private set
-    var remainingMillis = COUNTDOWN_MS
-        private set
 
     fun started() {
-        if (ended) {
-            ended = false
-            consumed = false
-            nextId = null
-            remainingMillis = COUNTDOWN_MS
-        }
+        ended = false
+        consumed = false
         armed = true
     }
 
@@ -79,26 +71,9 @@ internal class PlaybackEndVisit {
         return true
     }
 
-    fun select(id: String) {
-        if (id != nextId) {
-            nextId = id
-            remainingMillis = COUNTDOWN_MS
-        }
-    }
-
-    fun tick(id: String, elapsedMillis: Long) {
-        if (id == nextId && !consumed && ended) {
-            remainingMillis = (remainingMillis - elapsedMillis.coerceAtLeast(0L)).coerceAtLeast(0L)
-        }
-    }
-
-    fun consume(id: String? = null): Boolean {
-        if (consumed || !ended || !armed || (id != null && id != nextId)) return false
+    fun consume(): Boolean {
+        if (consumed || !ended || !armed) return false
         consumed = true
         return true
-    }
-
-    private companion object {
-        const val COUNTDOWN_MS = 5_000L
     }
 }

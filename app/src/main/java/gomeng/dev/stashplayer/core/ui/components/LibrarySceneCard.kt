@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,6 +61,9 @@ import gomeng.dev.stashplayer.core.discovery.buildStashDiscoveryFavoriteToggleDe
 import gomeng.dev.stashplayer.core.discovery.buildStashDiscoveryQueueAddDecision
 import gomeng.dev.stashplayer.core.discovery.buildStashDiscoveryWatchLaterToggleDecision
 import gomeng.dev.stashplayer.core.model.SceneCardModel
+import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChip
+import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChipModel
+import gomeng.dev.stashplayer.core.ui.designsystem.buildStashTagChipOverflowState
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import java.io.IOException
 import kotlinx.coroutines.launch
@@ -154,6 +159,7 @@ internal fun LibrarySceneCard(
     thumbnailModel: Any?,
     actions: LibrarySceneActions,
     modifier: Modifier = Modifier,
+    explore: Boolean = false,
     listView: Boolean = false,
     compact: Boolean = false,
     shelf: Boolean = false,
@@ -170,6 +176,7 @@ internal fun LibrarySceneCard(
     val colors = MiuixTheme.colorScheme
     val wide = currentWindowSizeDp().width > 540.dp
     val dense = !listView && !shelf && columns >= 3
+    val overlaySaves = !dense && !listView
     val shape = RoundedCornerShape(when {
         listView -> 12.dp
         columns == 4 -> 11.dp
@@ -213,10 +220,14 @@ internal fun LibrarySceneCard(
                     if (isSelected) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), Color.White)
                 }
             } else {
-                SceneBadges(
-                    scene.id, actions, if (dense && !wide) 5 - columns else 3,
-                    modifier = Modifier.align(Alignment.TopStart).padding(if (dense || listView) 5.dp else 8.dp),
-                )
+                if (!explore) {
+                    SceneBadges(
+                        scene.id, actions, if (dense && !wide) 5 - columns else 3,
+                        modifier = Modifier.align(Alignment.TopStart).padding(if (dense || listView) 5.dp else 8.dp),
+                    )
+                } else if (overlaySaves) {
+                    SceneQuickSaves(scene, actions, Modifier.align(Alignment.TopEnd), overlay = true)
+                }
                 if (dense) LibrarySceneMenu(
                     scene, actions, Modifier.align(Alignment.TopEnd), onSelect = onSelect, overlay = true,
                     thumbnailModel = thumbnailModel, onOpen = onClick, onRestart = onRestart,
@@ -242,35 +253,53 @@ internal fun LibrarySceneCard(
         val subtitle = listOfNotNull(
             scene.studio.takeIf(String::isNotBlank),
             scene.metadataBadges.firstOrNull { it.id == "resolution" }?.label,
-        ).joinToString(" · ").ifBlank { scene.tagChips.take(2).joinToString(" · ") { it.label } }
+        ).joinToString(" · ").ifBlank {
+            if (explore) "" else scene.tagChips.take(2).joinToString(" · ") { it.label }
+        }
         val details = scene.metadataBadges.filter { it.id in setOf("date", "format", "rating") }
             .joinToString(" · ") { if (it.id == "rating") "★ ${it.label}" else it.label }
-        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                Modifier.weight(1f).padding(top = when { listView -> 0.dp; dense -> 7.dp; else -> 10.dp }),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    scene.title, color = colors.onSurface,
-                    fontSize = when { columns == 4 && !wide -> 12.5.sp; dense -> 13.5.sp; else -> 15.5.sp },
-                    fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp,
-                    maxLines = if (listView || dense) 2 else 1, overflow = TextOverflow.Ellipsis,
-                )
-                if ((!dense || wide) && subtitle.isNotEmpty()) {
+        Column(modifier) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    Modifier.weight(1f).padding(top = when { listView -> 0.dp; dense -> 7.dp; else -> 10.dp }),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
                     Text(
-                        subtitle, color = colors.onSurfaceVariantSummary, fontSize = if (listView) 12.sp else 12.5.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        scene.title, color = colors.onSurface,
+                        fontSize = when { columns == 4 && !wide -> 12.5.sp; dense -> 13.5.sp; else -> 15.5.sp },
+                        fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp,
+                        maxLines = if (explore || listView || dense) 2 else 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if ((!dense || wide) && subtitle.isNotEmpty()) {
+                        Text(
+                            subtitle, color = colors.onSurfaceVariantSummary, fontSize = if (listView) 12.sp else 12.5.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (listView && details.isNotEmpty()) {
+                        Text(details, color = colors.onSurfaceVariantSummary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (!dense && !selecting) {
+                    LibrarySceneMenu(
+                        scene, actions, Modifier.width(34.dp).height(48.dp), onSelect = onSelect, thumbnailModel = thumbnailModel,
+                        onOpen = onClick, onRestart = onRestart,
                     )
                 }
-                if (listView && details.isNotEmpty()) {
-                    Text(details, color = colors.onSurfaceVariantSummary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (explore && scene.tagChips.isNotEmpty()) {
+                val tags = buildStashTagChipOverflowState(scene.tagChips.map { it.label }, maxVisible = 3)
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    tags.visibleTags.forEach { StashTagChip(it) }
+                    if (tags.hasOverflow) StashTagChip(StashTagChipModel(tags.overflowLabel))
                 }
             }
-            if (!dense && !selecting) {
-                LibrarySceneMenu(
-                    scene, actions, Modifier.width(34.dp).height(48.dp), onSelect = onSelect, thumbnailModel = thumbnailModel,
-                    onOpen = onClick, onRestart = onRestart,
-                )
+            if (explore && !selecting && !overlaySaves) {
+                SceneQuickSaves(scene, actions, Modifier, overlay = false)
             }
         }
     }
@@ -303,6 +332,51 @@ internal fun SceneProgress(fraction: Float, modifier: Modifier = Modifier) {
     if (!fraction.isFinite() || fraction <= 0f) return
     Box(modifier.fillMaxWidth().height(3.dp).background(Color.Black.copy(alpha = .3f))) {
         Box(Modifier.fillMaxWidth(fraction.coerceAtMost(1f)).fillMaxHeight().background(MiuixTheme.colorScheme.primary))
+    }
+}
+
+@Composable
+private fun SceneQuickSaves(
+    scene: SceneCardModel,
+    actions: LibrarySceneActions,
+    modifier: Modifier,
+    overlay: Boolean,
+) {
+    val colors = MiuixTheme.colorScheme
+    Row(modifier.widthIn(max = 144.dp).fillMaxWidth()) {
+        @Composable
+        fun Save(icon: ImageVector, copy: SceneCardOverlayActionCopy, toggle: (SceneCardModel) -> Unit) {
+            IconButton(
+                onClick = { toggle(scene) },
+                modifier = Modifier.weight(1f).height(48.dp).semantics { selected = copy.selected },
+            ) {
+                val tint = when {
+                    overlay -> Color.White
+                    copy.selected -> colors.primary
+                    else -> colors.onSurfaceVariantSummary
+                }
+                val background = when {
+                    !overlay -> Color.Transparent
+                    copy.selected -> colors.primary
+                    else -> Color.Black.copy(alpha = .64f)
+                }
+                Box(Modifier.size(32.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(icon, copy.contentDescription, Modifier.size(19.dp), tint)
+                }
+            }
+        }
+        val favorite = scene.id in actions.favoriteIds
+        val later = scene.id in actions.laterIds
+        val queued = scene.id in actions.queueIds
+        Save(
+            if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            favoriteSceneCardActionCopy(favorite), actions.onToggleFavorite,
+        )
+        Save(
+            if (later) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+            watchLaterSceneCardActionCopy(later), actions.onToggleWatchLater,
+        )
+        Save(Icons.AutoMirrored.Outlined.PlaylistPlay, queueSceneCardActionCopy(queued), actions.onToggleQueue)
     }
 }
 

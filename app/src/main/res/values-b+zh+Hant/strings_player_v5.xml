@@ -15,9 +15,6 @@
     <string name="player_v5_undo">復原</string>
     <string name="player_v5_precision">精細定位 · 1/%1$d</string>
     <string name="player_v5_drag_hint">向上拖動以精細定位</string>
-    <string name="player_v5_up_next">%1$d 秒後播放下一部影片</string>
-    <string name="player_v5_recommended">推薦 · %1$d 秒後播放</string>
-    <string name="player_v5_now">立即播放</string>
     <string name="player_v5_cancel">取消</string>
     <string name="player_v5_favorite">收藏</string>
     <string name="player_v5_later">稍後觀看</string>
@@ -30,7 +27,6 @@
     <string name="player_v5_retry">重試</string>
     <string name="player_v5_loading">準備播放</string>
     <string name="player_v5_load_error">無法載入影片</string>
-    <string name="player_v5_cancel_next">取消自動播放</string>
     <string name="player_v5_normal_speed">1× 預設</string>
     <string name="player_v5_guide_controls">顯示或隱藏控制項</string>
     <string name="player_v5_guide_left">點兩下左側</string>

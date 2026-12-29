@@ -111,16 +111,17 @@ object PlayerTransportController {
         controlsVisible: Boolean,
         fullscreenActive: Boolean = false,
         locked: Boolean = false,
-        countdownVisible: Boolean = false,
+        isLandscape: Boolean = false,
         zoomed: Boolean = false,
     ): PlayerBackAction = when {
         playbackOptionsOpen -> PlayerBackAction.DismissPlaybackOptions
         playlistDrawerOpen -> PlayerBackAction.DismissPlaylistDrawer
         debugSurfaceOpen -> PlayerBackAction.DismissDebugSurface
         locked -> PlayerBackAction.ShowUnlockHint
-        countdownVisible -> PlayerBackAction.CancelAutoAdvance
         zoomed -> PlayerBackAction.ResetZoom
+        fullscreenActive && isLandscape -> PlayerBackAction.ExitPlayer
         fullscreenActive -> PlayerBackAction.ExitFullscreen
+        controlsVisible -> PlayerBackAction.HideControls
         else -> PlayerBackAction.ExitPlayer
     }
 }

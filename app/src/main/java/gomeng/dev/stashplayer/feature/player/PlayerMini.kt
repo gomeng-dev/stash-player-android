@@ -54,7 +54,6 @@ internal fun PlaybackMiniPlayer(
     positionMs: Long,
     durationMs: Long,
     playbackRequested: Boolean,
-    upNext: PlayerUpNext?,
     hasNext: Boolean,
     onExpand: () -> Unit,
     onClose: () -> Unit,
@@ -75,7 +74,6 @@ internal fun PlaybackMiniPlayer(
         profile = profile,
         aspectRatioMode = aspectRatioMode,
         playing = playbackRequested && status != PlayerPlaybackUiStatus.Ended,
-        upNext = upNext,
         onPlayPause = onPlayPause,
         onNext = if (hasNext) onNext else null,
         onRetry = if (failed) onRetry else null,
@@ -94,7 +92,6 @@ internal fun PlayerMini(
     profile: StashServerProfile? = null,
     aspectRatioMode: AspectRatioMode = AspectRatioMode.Fit,
     playing: Boolean = false,
-    upNext: PlayerUpNext? = null,
     onPlayPause: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
@@ -134,26 +131,18 @@ internal fun PlayerMini(
                 }
                 Column {
                     Text(
-                        upNext?.label ?: title,
+                        title,
                         color = Color.White, fontSize = if (compact) 13.sp else 15.sp, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        upNext?.item?.title ?: progress,
-                        color = if (upNext == null) Color.LightGray else Color(0xFF87B6FF),
+                        progress,
+                        color = Color.LightGray,
                         fontSize = if (compact) 11.sp else 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             when {
-                upNext != null -> {
-                    IconButton(modifier = Modifier.size(48.dp), onClick = upNext.cancel) {
-                        Icon(Icons.Default.Pause, stashString(R.string.player_v5_cancel_next), tint = Color.White)
-                    }
-                    IconButton(modifier = Modifier.size(48.dp), onClick = upNext.play) {
-                        Icon(Icons.Default.SkipNext, stashString(R.string.player_v5_now), tint = Color.White)
-                    }
-                }
                 onRetry != null -> IconButton(modifier = Modifier.size(48.dp), onClick = onRetry) {
                     Icon(Icons.Default.Refresh, stashString(R.string.player_v5_retry), tint = Color.White)
                 }

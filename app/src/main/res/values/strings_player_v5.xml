@@ -15,9 +15,6 @@
     <string name="player_v5_undo">실행 취소</string>
     <string name="player_v5_precision">정밀 탐색 · 1/%1$d</string>
     <string name="player_v5_drag_hint">위로 끌어 정밀 탐색</string>
-    <string name="player_v5_up_next">다음 영상 · %1$d초 후 재생</string>
-    <string name="player_v5_recommended">추천 · %1$d초 후 재생</string>
-    <string name="player_v5_now">지금 재생</string>
     <string name="player_v5_cancel">취소</string>
     <string name="player_v5_favorite">즐겨찾기</string>
     <string name="player_v5_later">나중에 보기</string>
@@ -30,7 +27,6 @@
     <string name="player_v5_retry">다시 시도</string>
     <string name="player_v5_loading">재생 준비 중</string>
     <string name="player_v5_load_error">영상을 불러오지 못했어요</string>
-    <string name="player_v5_cancel_next">다음 재생 취소</string>
     <string name="player_v5_normal_speed">1× 기본</string>
     <string name="player_v5_guide_controls">조작부 표시·숨기기</string>
     <string name="player_v5_guide_left">왼쪽 두 번 탭</string>

@@ -50,7 +50,6 @@ import gomeng.dev.stashplayer.core.player.buildReusablePlayerSeekRowState
 import gomeng.dev.stashplayer.core.player.precisionDivisor
 import gomeng.dev.stashplayer.core.player.precisionSeek
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
-import kotlin.math.abs
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -190,11 +189,7 @@ fun ReusableThinPlayerSeekBar(
                     val down = awaitFirstDown()
                     val width = size.width.toFloat().coerceAtLeast(1f)
                     var lastX = down.position.x
-                    var target = if (precision != null && abs(lastX - currentFraction * width) <= 12.dp.toPx()) {
-                        currentFraction
-                    } else {
-                        (lastX / width).coerceIn(0f, 1f)
-                    }
+                    var target = (lastX / width).coerceIn(0f, 1f)
                     var released = false
                     try {
                         down.consume()

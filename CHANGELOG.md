@@ -6,6 +6,13 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
+## [1.17.5] - 2026-12-29
+
+- **English** Tap anywhere on the seek bar to jump to that position. Play Next advances immediately, even when locked or in PiP. Back hides visible controls on the watch page and exits the player in landscape fullscreen. Explore cards again offer one-tap favorites, Watch Later and queue actions, two-line titles and up to three tags.
+- **한국어** 재생 바를 누른 위치로 바로 이동합니다. 다음 영상은 잠금 상태와 PiP에서도 대기 없이 재생됩니다. 뒤로 가기를 누르면 일반 시청 화면에서는 보이는 조작부를 먼저 숨기고, 가로 전체화면에서는 플레이어를 나갑니다. 탐색 카드에 즐겨찾기·나중에 보기·대기열 바로가기와 두 줄 제목, 최대 세 개의 태그를 복구했습니다.
+- **简体中文** 点按进度条即可跳到对应位置。锁定播放器或使用画中画时也会立即播放下一部视频。在观看页按返回键会先隐藏控制栏，横屏全屏时会退出播放器。浏览卡片恢复了一键收藏、稍后观看和队列操作，并可显示两行标题和最多三个标签。
+- **繁體中文** 點按進度條即可跳到對應位置。鎖定播放器或使用子母畫面時也會立即播放下一部影片。在觀看頁按返回鍵會先隱藏控制列，橫向全螢幕時會離開播放器。瀏覽卡片恢復了一鍵收藏、稍後觀看和佇列操作，並可顯示兩行標題和最多三個標籤。
+
 ## [1.17.4] - 2026-12-29
 
 - **English** The player prepares seek thumbnails before you drag and reuses them across seeks.

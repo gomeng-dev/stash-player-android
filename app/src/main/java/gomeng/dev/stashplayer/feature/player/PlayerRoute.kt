@@ -820,14 +820,12 @@ private fun PlaybackPreferences.RealPlayerRoute(
         }
     }
 
-    val upNext = rememberPlayerUpNext(
+    PlayerAutoAdvanceEffect(
         visit = session.endVisit,
         sceneId = sceneId,
         status = playbackStatus,
         eligible = autoAdvanceArmed && PlayerTransportController.shouldAutoAdvanceOnEnded(playbackEndAction),
-        blocked = files.blocked || locked || playlistDrawerOpen || playerGesturesSuspendedByModalSurface || detailsVisible ||
-            playlist.confirming || tags.visible || externalSheetVisible ||
-            miniSuspended || pictureInPictureActive,
+        blocked = files.blocked || playlist.confirming || miniSuspended,
         queue = playbackQueue,
         recommendations = similarRecommendations,
         ensurePage = onPlaylistDrawerOpen,
@@ -837,15 +835,15 @@ private fun PlaybackPreferences.RealPlayerRoute(
             onOpenScene(it.nextSceneId)
         },
     )
-    val handleBack: () -> Unit = {
+    fun handleBack(systemBack: Boolean) {
         when (
             PlayerTransportController.resolveBackAction(
                 playlistDrawerOpen = playlistDrawerOpen,
                 infoDrawerExpanded = infoDrawerState == PlayerInfoDrawerState.Expanded,
-                controlsVisible = controlsVisible,
+                controlsVisible = systemBack && controlsVisible,
                 fullscreenActive = fullscreenPlayerActive,
                 locked = locked,
-                countdownVisible = upNext != null,
+                isLandscape = isLandscape,
                 zoomed = zoom.scale > 1f,
             )
         ) {
@@ -854,16 +852,15 @@ private fun PlaybackPreferences.RealPlayerRoute(
                 hudText = playerLockedTouchHint()
                 controlsVisible = true
             }
-            PlayerBackAction.CancelAutoAdvance -> upNext?.cancel?.invoke()
+            PlayerBackAction.HideControls -> controlsVisible = false
             PlayerBackAction.ResetZoom -> changeZoom(0f)
             PlayerBackAction.ExitFullscreen -> exitFullscreenToWatchPage()
             PlayerBackAction.ExitPlayer -> onExitPlayer()
             PlayerBackAction.DismissPlaybackOptions, PlayerBackAction.DismissDebugSurface -> Unit
         }
     }
-    BackHandler(enabled = !minimized && !externalSheetVisible && !files.blocked, onBack = handleBack)
-    BackHandler(enabled = minimized && !miniSuspended && upNext != null && !externalSheetVisible) {
-        upNext?.cancel?.invoke()
+    BackHandler(enabled = !minimized && !externalSheetVisible && !files.blocked) {
+        handleBack(systemBack = true)
     }
 
     val previewFrameFor: (Long) -> gomeng.dev.stashplayer.core.network.StashSpriteFrame? = remember(stream.spriteFrames) {
@@ -1134,7 +1131,7 @@ private fun PlaybackPreferences.RealPlayerRoute(
         if (resumePromptVisible) {
             startFromPrompt(resolvedResumeStartPositionMs)
         } else if (controller.player.playbackState == Player.STATE_ENDED) {
-            upNext?.cancel?.invoke()
+            session.endVisit.consume()
             performSeek(0L, resume = true)
         } else {
             controller.playPause()
@@ -1170,7 +1167,6 @@ private fun PlaybackPreferences.RealPlayerRoute(
                 positionMs = positionMs,
                 durationMs = durationMs,
                 playbackRequested = controller.playbackRequested,
-                upNext = upNext,
                 hasNext = nextTransportAction is PlayerNextAction.OpenNext,
                 onExpand = onExpand,
                 onClose = onExitPlayer,
@@ -1246,7 +1242,7 @@ private fun PlaybackPreferences.RealPlayerRoute(
     )
     val overlayCallbacks = PlayerOverlayCallbacks(
         onSeekPreview = updateSeekPreview,
-        onExitPlayer = handleBack,
+        onExitPlayer = { handleBack(systemBack = false) },
         onPlayPause = togglePlayback,
         onSeekTo = seekTo,
         onPreviousTransport = handlePreviousTransport,
@@ -1444,7 +1440,7 @@ private fun PlaybackPreferences.RealPlayerRoute(
                         previewFrameFor = previewFrameFor,
                         modifier = Modifier.fillMaxSize().onSizeChanged { viewport = it },
                         gestureExclusionBounds = playerGestureExclusionBounds,
-                        gesturesSuspendedByModalSurface = playerGesturesSuspended || (upNext != null && !locked),
+                        gesturesSuspendedByModalSurface = playerGesturesSuspended,
                         presentationMode = playerSurfacePresentationMode,
                         onPresentationDragUpdate = { update ->
                             markPlayerInteraction()
@@ -1454,7 +1450,7 @@ private fun PlaybackPreferences.RealPlayerRoute(
                         onPresentationDragRelease = ::releasePresentationDrag,
                     )
 
-                    if (!resumePromptVisible && seekPreview == null && hudText == null && upNext == null &&
+                    if (!resumePromptVisible && seekPreview == null && hudText == null &&
                         !(zoom.scale > 1f && controlsVisible)
                     ) {
                         val chromeVisible = controlsVisible && !locked && !playlistDrawerOpen
@@ -1468,9 +1464,7 @@ private fun PlaybackPreferences.RealPlayerRoute(
                         )
                     }
 
-                    if (!playlistDrawerOpen &&
-                        (upNext == null || locked || playerGesturesSuspendedByModalSurface)
-                    ) {
+                    if (!playlistDrawerOpen) {
                         PlayerOverlay(
                             state = overlayState,
                             bottomInset = with(LocalDensity.current) { noticeInsetPx.toDp() },
@@ -1517,9 +1511,6 @@ private fun PlaybackPreferences.RealPlayerRoute(
                         )
                     }
 
-                    if (!locked && !playerGesturesSuspended && upNext != null) {
-                        PlayerUpNextCard(upNext, profile, Modifier.align(Alignment.Center).padding(horizontal = 18.dp))
-                    }
 
                     if (resumePromptVisible && !resumeBlocked && !locked) {
                         ResumePlaybackPrompt(

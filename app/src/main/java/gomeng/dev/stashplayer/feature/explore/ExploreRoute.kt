@@ -885,6 +885,7 @@ private fun ExploreContent(
                     fun Card(scene: SceneCardModel) {
                         LibrarySceneCard(
                             scene = scene,
+                            explore = true,
                             thumbnailModel = rememberStashThumbnailModel(scene.thumbnailUrl, serverProfile),
                             actions = actions,
                             listView = viewMode == StashScenesViewMode.List,

@@ -15,9 +15,6 @@
     <string name="player_v5_undo">Undo</string>
     <string name="player_v5_precision">Fine seek · 1/%1$d</string>
     <string name="player_v5_drag_hint">Drag up for fine seeking</string>
-    <string name="player_v5_up_next">Up next in %1$d s</string>
-    <string name="player_v5_recommended">Suggested · in %1$d s</string>
-    <string name="player_v5_now">Play now</string>
     <string name="player_v5_cancel">Cancel</string>
     <string name="player_v5_favorite">Favorite</string>
     <string name="player_v5_later">Watch later</string>
@@ -30,7 +27,6 @@
     <string name="player_v5_retry">Retry</string>
     <string name="player_v5_loading">Preparing playback</string>
     <string name="player_v5_load_error">Could not load video</string>
-    <string name="player_v5_cancel_next">Cancel autoplay</string>
     <string name="player_v5_normal_speed">1× Default</string>
     <string name="player_v5_guide_controls">Show or hide controls</string>
     <string name="player_v5_guide_left">Double-tap left</string>

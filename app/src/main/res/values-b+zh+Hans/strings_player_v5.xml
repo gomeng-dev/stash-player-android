@@ -15,9 +15,6 @@
     <string name="player_v5_undo">撤消</string>
     <string name="player_v5_precision">精细定位 · 1/%1$d</string>
     <string name="player_v5_drag_hint">向上拖动以精细定位</string>
-    <string name="player_v5_up_next">%1$d 秒后播放下一个视频</string>
-    <string name="player_v5_recommended">推荐 · %1$d 秒后播放</string>
-    <string name="player_v5_now">立即播放</string>
     <string name="player_v5_cancel">取消</string>
     <string name="player_v5_favorite">收藏</string>
     <string name="player_v5_later">稍后观看</string>
@@ -30,7 +27,6 @@
     <string name="player_v5_retry">重试</string>
     <string name="player_v5_loading">准备播放</string>
     <string name="player_v5_load_error">无法加载视频</string>
-    <string name="player_v5_cancel_next">取消自动播放</string>
     <string name="player_v5_normal_speed">1× 默认</string>
     <string name="player_v5_guide_controls">显示或隐藏控件</string>
     <string name="player_v5_guide_left">双击左侧</string>
