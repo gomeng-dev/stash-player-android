@@ -6,6 +6,13 @@ When bumping `versionName`, add a new section for the release version and summar
 
 ## [Unreleased]
 
+## [1.17.7] - 2026-12-30
+
+- **English** Fixed disabled library scan buttons when an idle Stash server returns a null job queue. Active jobs and failed queue checks still block duplicate scans.
+- **한국어** 서버에 대기 중인 작업이 없어도 라이브러리 스캔 버튼이 비활성화되던 문제를 수정했습니다. 진행 중인 작업이 있거나 작업 큐를 확인할 수 없을 때는 중복 스캔을 계속 차단합니다.
+- **简体中文** 修复了服务器没有待处理任务时媒体库扫描按钮仍不可用的问题。已有任务或无法查询任务队列时，仍会阻止重复扫描。
+- **繁體中文** 修正伺服器沒有待處理工作時媒體庫掃描按鈕仍無法使用的問題。已有工作或無法查詢工作佇列時，仍會防止重複掃描。
+
 ## [1.17.6] - 2026-12-29
 
 - **English** Name playlist copies and preview the video and time you’ll resume. Saved lists now show the right thumbnail, and queued videos have a checkmark. Album and photo search have separate history, suggestions and previews. Expand photo details in place. Open server settings directly from Home, find display size by searching for font size, and use compact playback and Shorts settings. Controls now use the prototype’s Lucide icons.

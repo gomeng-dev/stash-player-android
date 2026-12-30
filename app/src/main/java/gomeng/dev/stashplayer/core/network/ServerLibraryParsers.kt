@@ -32,8 +32,10 @@ data class StashJob(
 fun parseJobQueueResponse(json: String): List<StashJob> {
     val envelope = parseJson<JobQueueEnvelope>(json)
     envelope.throwIfErrors()
-    // A missing payload conveys no queue state. Only an explicit empty list is idle.
-    val jobs = envelope.data?.jobQueue ?: error("Stash jobQueue returned no queue")
+    // Stash can return an explicit null for an idle queue. Missing data cannot establish that it is idle.
+    val data = envelope.data
+    check(data != null && "jobQueue" in data) { "Stash jobQueue returned no queue" }
+    val jobs = data["jobQueue"].orEmpty()
     val parsed = jobs.mapNotNull { it.toDomainOrNull() }
     // An unidentifiable entry cannot prove the queue is idle. Keep usable active jobs visible.
     check(parsed.size == jobs.size || parsed.any { it.status.active }) { "Stash jobQueue contained invalid jobs" }
@@ -188,11 +190,10 @@ private data class FindJobEnvelope(
 ) : GraphQlEnvelope
 
 private data class JobQueueEnvelope(
-    val data: JobQueueData? = null,
+    val data: Map<String, List<ApiJob>?>? = null,
     override val errors: List<GraphQlError>? = null,
 ) : GraphQlEnvelope
 
-private data class JobQueueData(val jobQueue: List<ApiJob>? = null)
 private data class ApiJob(
     val id: String? = null,
     val status: String? = null,
